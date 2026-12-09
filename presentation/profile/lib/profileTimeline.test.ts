@@ -94,3 +94,10 @@ test("groupProfileTimelineItems agrupa por día calendario de Bogotá sin altera
   assert.deepEqual(groups[0].items.map((item) => item.id), ["site-night", "event-morning"]);
   assert.deepEqual(groups[1].items.map((item) => item.id), ["like-previous"]);
 });
+
+test("groupItemsByType junta por tipo en orden fijo y omite tipos vacíos", async () => {
+  const { groupItemsByType } = await import("./profileTimeline");
+  const mk = (type: string, id: string) => ({ type, id }) as never;
+  const out = groupItemsByType([mk("like", "a"), mk("event", "b"), mk("like", "c")]);
+  assert.deepEqual(out.map((g) => [g.type, g.items.length]), [["event", 1], ["like", 2]]);
+});

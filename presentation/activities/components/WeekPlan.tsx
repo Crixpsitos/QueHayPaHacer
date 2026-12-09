@@ -7,6 +7,7 @@ import { Button } from "@/app/components/ui/button/button"
 import { buildWeekPlan, weekPlanText, type PlanSlot, type WeekDay } from "@/domain/entities/activities/weekPlan"
 import { planWeekPoster } from "@/domain/entities/activities/weekPoster"
 import { WeekPosterDialog } from "./WeekPosterDialog"
+import { writeSnapshot } from "@/presentation/plans/weekSnapshot"
 import { bogotaDateIso } from "@/domain/entities/activities/value-objects/occurrences"
 import { SITE_URL } from "@/app/lib/site"
 import { categoryStyle } from "@/presentation/activities/lib/categoryStyle"
@@ -34,6 +35,20 @@ export function WeekPlan({ cards, removableIds = [], onRemove, slots = {}, onSlo
     const t = setTimeout(() => { const now = new Date(); setWeek(buildWeekPlan(cards.map((c) => ({ id: c.id, title: c.title, schedule: c.schedule, slot: slots[c.id] })), bogotaDateIso(now), now)) }, 0)
     return () => clearTimeout(t)
   }, [cards, slots])
+
+  // Resumen para la barra «Tu semana» de las demás páginas (sin lecturas extra): planes por día, sin repetir los de «todo el día».
+  useEffect(() => {
+    if (!rawWeek) return
+    const live = new Set(cards.map((c) => c.id))
+    const seen = new Map<string, { n: number; timed: boolean }>()
+    for (const d of rawWeek) for (const b of d.blocks) { const x = seen.get(b.id) ?? { n: 0, timed: false }; x.n++; if (b.startMin !== null) x.timed = true; seen.set(b.id, x) }
+    const days: Record<string, number> = {}
+    for (const d of rawWeek) {
+      const n = new Set(d.blocks.filter((b) => live.has(b.id) && !(seen.get(b.id)!.n >= 4 && !seen.get(b.id)!.timed)).map((b) => b.id)).size
+      if (n > 0) days[d.date] = n
+    }
+    writeSnapshot({ days, total: cards.length })
+  }, [rawWeek, cards])
 
   if (!rawWeek) return <div className="h-40 animate-pulse rounded-3xl bg-muted" aria-hidden />
   const byId = new Map(cards.map((c) => [c.id, c]))

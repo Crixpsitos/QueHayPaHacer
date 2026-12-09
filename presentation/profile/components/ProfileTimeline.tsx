@@ -13,16 +13,18 @@ import {
 } from "./TimelineRelatedContent";
 import {
   buildProfileTimelineItems,
+  groupItemsByType,
   groupProfileTimelineItems,
   type ProfileTimelineItem,
 } from "@/presentation/profile/lib/profileTimeline";
 
+// `chip` = resumen del día ("Publicaste 2"); `title` = encabezado del subgrupo.
 const ACTIVITY_META = {
-  event: { title: "Aportaste un evento", icon: CalendarDays },
-  site: { title: "Aportaste un sitio", icon: MapPin },
-  like: { title: "Vas a ir a un evento", icon: CalendarCheck },
-  badge: { title: "Obtuviste una insignia", icon: Award },
-} satisfies Record<ProfileTimelineItem["type"], { title: string; icon: typeof CalendarDays }>;
+  event: { chip: "Publicaste", title: "Aportaste eventos", icon: CalendarDays },
+  site: { chip: "Aportaste un sitio", title: "Aportaste sitios", icon: MapPin },
+  like: { chip: "Vas a ir", title: "Te gustó / Vas a ir", icon: CalendarCheck },
+  badge: { chip: "Insignia", title: "Obtuviste insignias", icon: Award },
+} satisfies Record<ProfileTimelineItem["type"], { chip: string; title: string; icon: typeof CalendarDays }>;
 
 const formatActivityDate = (date: Date) =>
   new Intl.DateTimeFormat("es-CO", {
@@ -75,39 +77,48 @@ export function ProfileTimeline() {
                 {formatActivityDate(group.date)}
               </time>
 
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {groupItemsByType(group.items).map((sub) => (
+                  <span key={sub.type} className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-semibold text-primary">
+                    {ACTIVITY_META[sub.type].chip}{sub.items.length > 1 ? ` · ${sub.items.length}` : ""}
+                  </span>
+                ))}
+              </div>
+
               <ol className="mt-4 ml-4 border-l border-border">
-                {group.items.map((item) => {
-                  const meta = ACTIVITY_META[item.type];
+                {groupItemsByType(group.items).map((sub) => {
+                  const meta = ACTIVITY_META[sub.type];
                   const Icon = meta.icon;
 
                   return (
-                    <li key={item.id} className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] pb-7 pl-6 last:pb-0 sm:pl-8">
+                    <li key={sub.type} className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] pb-7 pl-6 last:pb-0 sm:pl-8">
                       <span className="absolute -left-4 top-0 flex size-8 items-center justify-center rounded-full border border-border bg-background text-primary shadow-sm">
                         <Icon className="size-4" aria-hidden />
                       </span>
                       <div className="min-w-0 space-y-3">
-                        <p className="pt-1 text-sm font-semibold text-foreground">{meta.title}</p>
-
-                        {item.type === "event" && (
-                          <TimelineEventCard
-                            event={item.event}
-                            href={`/eventos/${item.event.id}`}
-                            contributed
-                          />
-                        )}
-                        {item.type === "site" && <TimelineSiteCard site={item.site} />}
-                        {item.type === "like" && (
-                          item.interaction.event ? (
-                            <TimelineEventCard
-                              event={item.interaction.event}
-                              href={`/eventos/${item.interaction.eventId}`}
-                              showAuthor
-                            />
-                          ) : (
-                            <MissingEventCard />
-                          )
-                        )}
-                        {item.type === "badge" && <TimelineBadgeCard badge={item.badge} />}
+                        <p className="pt-1 text-sm font-semibold text-foreground">
+                          {meta.title} <span className="font-normal text-muted-foreground">({sub.items.length})</span>
+                        </p>
+                        {sub.items.map((item) => (
+                          <div key={item.id}>
+                            {item.type === "event" && (
+                              <TimelineEventCard event={item.event} href={`/eventos/${item.event.id}`} contributed />
+                            )}
+                            {item.type === "site" && <TimelineSiteCard site={item.site} />}
+                            {item.type === "like" && (
+                              item.interaction.event ? (
+                                <TimelineEventCard
+                                  event={item.interaction.event}
+                                  href={`/eventos/${item.interaction.eventId}`}
+                                  showAuthor
+                                />
+                              ) : (
+                                <MissingEventCard />
+                              )
+                            )}
+                            {item.type === "badge" && <TimelineBadgeCard badge={item.badge} />}
+                          </div>
+                        ))}
                       </div>
                     </li>
                   );

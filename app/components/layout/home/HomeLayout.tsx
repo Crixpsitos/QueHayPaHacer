@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
+import { BottomNav } from "./BottomNav";
+import { WeekDock } from "./WeekDock";
 import { PageContent } from "../shared/PageContent";
 
 interface HomeLayoutProps {
@@ -21,6 +23,8 @@ export const HomeLayout = ({ children }: HomeLayoutProps) => {
         {children}
       </PageContent>
       <Footer />
+      <WeekDock />
+      <BottomNav />
     </div>
   );
 };

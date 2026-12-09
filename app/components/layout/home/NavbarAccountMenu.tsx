@@ -2,14 +2,11 @@
 
 import Link from "@/app/components/ui/navigation/IntentLink"
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { BadgeCheck, Bell, Bookmark, CalendarDays, Compass, ChevronDown, Home, LayoutDashboard, LogOut, MailPlus, MapPin, MessageSquareDiff, Settings, Sparkles, Ticket, User as UserIcon } from "lucide-react";
+import { BadgeCheck, Bookmark, CalendarDays, ChevronDown, Home, LogOut, Settings, User as UserIcon } from "lucide-react";
 
-import { hasTeamEventsAction } from "@/app/actions/studio/get-my-team-access.action";
 import { getPendingInvitationsCountAction } from "@/app/actions/studio/get-pending-invitations-count.action";
 import { getPendingSiteSuggestionsCountAction } from "@/app/actions/site-suggestions/get-pending-site-suggestions-count.action";
-import { logoutAction } from "@/app/actions/auth/logout.action";
-import { clearClientCache } from "@/app/lib/clientCache/clientCache";
+import { useLogout } from "./useLogout";
 import { useAuth } from "@/app/store/auth/AuthContext";
 import { cn } from "@/app/lib/utils/cn";
 import { Button } from "../../ui/button/button";
@@ -51,14 +48,11 @@ export function NavbarAccountMenu({
   compact?: boolean;
   showHome?: boolean;
 } = {}) {
-  const router = useRouter();
-  const { user, isHydrating, setUser } = useAuth();
+  const { user, isHydrating } = useAuth();
+  const handleLogout = useLogout();
   const [rawPending, setPendingInvites] = useState(0);
   const [rawSuggestions, setPendingSuggestions] = useState(0);
   const uid = user?.uid;
-  const [rawHasTeam, setHasTeam] = useState(false);
-  const isPremiumPlan = user?.profile?.plan === "premium";
-  const hasTeamEvents = uid && !isPremiumPlan ? rawHasTeam : false;
   const pendingInvites = uid ? rawPending : 0; // logout oculta el punto sin setState en efecto
   const pendingSuggestions = uid ? rawSuggestions : 0;
   const pendingAlerts = pendingInvites + pendingSuggestions; // el punto del botón avisa de ambos
@@ -67,8 +61,6 @@ export function NavbarAccountMenu({
   const refreshInvites = () => {
     void getPendingInvitationsCountAction().then(setPendingInvites).catch(() => {});
     void getPendingSiteSuggestionsCountAction().then(setPendingSuggestions).catch(() => {});
-    // Sin Premium propio: el acceso a "Eventos del equipo" depende de ser miembro de algún evento.
-    if (!isPremiumPlan) void hasTeamEventsAction().then(setHasTeam).catch(() => {});
   };
   useEffect(() => {
     if (uid) refreshInvites();
@@ -90,17 +82,6 @@ export function NavbarAccountMenu({
   const avatarUrl = user?.profile?.photoURL ?? user?.photoURL;
   const avatarFallback = displayName[0]?.toUpperCase();
 
-  const handleLogout = async () => {
-    await clearClientCache(); // no dejar datos de la persona en este equipo
-    setUser(null);
-    // Cerrar también la sesión del SDK cliente; si no, onIdTokenChanged puede restaurar la cookie.
-    // Import dinámico: el contenedor arrastra Firestore y no debe cargarse en cada página.
-    const { createClientContainer } = await import("@/infraestructure/di/container.client");
-    await createClientContainer().authService.logout().catch(() => {});
-    await logoutAction();
-    await clearClientCache(); // otra vez: barre lo que una petición en vuelo escribió mientras tanto
-    router.refresh();
-  };
 
   return (
     <DropdownMenu onOpenChange={(open) => open && uid && refreshInvites()}>
@@ -204,27 +185,15 @@ export function NavbarAccountMenu({
         {user && (
           <>
             <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/profile" className={cn("flex items-center gap-2")}>
+              <Link prefetch={false} href="/profile" className={cn("flex items-center gap-2 font-semibold")}>
                 <UserIcon className="size-4" aria-hidden="true" />
                 Mi perfil
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/mis-eventos" className={cn("flex items-center gap-2")}>
-                <CalendarDays className="size-4" aria-hidden="true" />
-                Mis eventos
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/mis-inscripciones" className={cn("flex items-center gap-2")}>
-                <Ticket className="size-4" aria-hidden="true" />
-                Mis inscripciones
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/actividades/mis" className={cn("flex items-center gap-2")}>
-                <Compass className="size-4" aria-hidden="true" />
-                Mis actividades
+                {pendingAlerts > 0 && (
+                  <span className="ml-auto rounded-full bg-[#D42F3C] px-1.5 text-xs font-semibold text-white">
+                    <span className="sr-only">{pendingAlerts} pendientes: </span>
+                    {pendingAlerts}
+                  </span>
+                )}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
@@ -234,67 +203,11 @@ export function NavbarAccountMenu({
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/avisos" className={cn("flex items-center gap-2")}>
-                <Bell className="size-4" aria-hidden="true" />
-                Mis avisos
+              <Link prefetch={false} href="/mis-eventos" className={cn("flex items-center gap-2")}>
+                <CalendarDays className="size-4" aria-hidden="true" />
+                Mis eventos
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/mis-invitaciones" className={cn("flex items-center gap-2")}>
-                <MailPlus className="size-4" aria-hidden="true" />
-                Mis invitaciones
-                {pendingInvites > 0 && (
-                  <span className="ml-auto rounded-full bg-[#D42F3C] px-1.5 text-xs font-semibold text-white">
-                    <span className="sr-only">{pendingInvites} pendientes: </span>
-                    {pendingInvites}
-                  </span>
-                )}
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link prefetch={false} href="/sites" className={cn("flex items-center gap-2")}>
-                <MapPin className="size-4" aria-hidden="true" />
-                Mis sitios
-              </Link>
-            </DropdownMenuItem>
-            {pendingSuggestions > 0 && (
-              <DropdownMenuItem asChild>
-                <Link prefetch={false} href="/sites?sugerencias=1" className={cn("flex items-center gap-2")}>
-                  <MessageSquareDiff className="size-4" aria-hidden="true" />
-                  Sugerencias recibidas
-                  <span className="ml-auto rounded-full bg-[#D42F3C] px-1.5 text-xs font-semibold text-white">
-                    <span className="sr-only">{pendingSuggestions} pendientes: </span>
-                    {pendingSuggestions}
-                  </span>
-                </Link>
-              </DropdownMenuItem>
-            )}
-            {isPremium ? (
-              <DropdownMenuItem asChild>
-                <Link prefetch={false} href="/studio" className={cn("flex items-center gap-2")}>
-                  <LayoutDashboard className="size-4" aria-hidden="true" />
-                  Ir a estudio
-                </Link>
-              </DropdownMenuItem>
-            ) : (
-              <>
-              {hasTeamEvents && (
-                <DropdownMenuItem asChild>
-                  <Link prefetch={false} href="/studio/events" className={cn("flex items-center gap-2")}>
-                    <LayoutDashboard className="size-4" aria-hidden="true" />
-                    Eventos del equipo
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem asChild>
-                <Link prefetch={false} href="/premium" className={cn("flex items-center gap-2 font-medium text-primary")}>
-                  <Sparkles className="size-4" aria-hidden="true" />
-                  Mejorar a Premium
-                </Link>
-              </DropdownMenuItem>
-              </>
-            )}
-            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link prefetch={false} href="/profile?ajustes=1" className={cn("flex items-center gap-2")}>
                 <Settings className="size-4" aria-hidden="true" />

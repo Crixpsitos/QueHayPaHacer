@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Award,
@@ -13,6 +13,7 @@ import {
   Mail,
   MessageCircle,
   Music2,
+  Settings,
   Users,
   Video,
 } from "lucide-react";
@@ -21,7 +22,7 @@ import { Button } from "@/app/components/ui/button";
 import { useProfileConfigStore } from "@/app/store/profile/profileConfig.store";
 import { createClientContainer } from "@/infraestructure/di/container.client";
 import type { SocialLinkEntry, SocialPlatform } from "@/domain/entities/user/User";
-import type { UserBadge } from "@/domain/repository/profile/IProfileRepository";
+import Link from "@/app/components/ui/navigation/IntentLink";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfileStats } from "./ProfileStats";
 import { ShareProfileButton } from "./ShareProfileButton";
@@ -48,28 +49,23 @@ interface ProfileHeaderProps {
     sitesCount: number;
     badgesCount: number;
   }>;
-  badgesPromise: (uid: string) => Promise<UserBadge[]>;
 }
 
-export const ProfileHeader = ({ statsPromise, badgesPromise }: ProfileHeaderProps) => {
+export const ProfileHeader = ({ statsPromise }: ProfileHeaderProps) => {
   const { user, isHydrating } = useAuth();
   const { onOpenSettings, onSelectSectionSetting } = useProfileConfigStore();
   const statsPromiseRef = useRef(statsPromise);
-  const badgesPromiseRef = useRef(badgesPromise);
   const [resolvedStats, setResolvedStats] = useState<ReturnType<typeof statsPromise> | null>(null);
-  const [resolvedBadges, setResolvedBadges] = useState<ReturnType<typeof badgesPromise> | null>(null);
   const [isVerifyingEmail, setIsVerifyingEmail] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
 
   useEffect(() => {
     statsPromiseRef.current = statsPromise;
-    badgesPromiseRef.current = badgesPromise;
-  }, [badgesPromise, statsPromise]);
+  }, [statsPromise]);
 
   useEffect(() => {
     if (!user?.uid) return;
     setResolvedStats(statsPromiseRef.current(user.uid));
-    setResolvedBadges(badgesPromiseRef.current(user.uid));
   }, [user?.uid]);
 
   if (isHydrating) return <ProfileHeaderSkeleton />;
@@ -110,7 +106,13 @@ export const ProfileHeader = ({ statsPromise, badgesPromise }: ProfileHeaderProp
         <ProfileBanner bannerUrl={user.profile?.bannerUrl} editable uid={user.uid}>
           <div className="absolute right-3 top-3 flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={openEditProfile} className="bg-white/85">
-              Editar perfil
+              Editar
+            </Button>
+            <Button asChild variant="outline" size="sm" className="bg-white/85">
+              <Link prefetch={false} href={`/profile/${username}`}>Ver público</Link>
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => onOpenSettings(true)} className="size-8 bg-white/85" aria-label="Ajustes">
+              <Settings className="size-4" aria-hidden />
             </Button>
             <ShareProfileButton username={username} variant="icon" />
           </div>
@@ -197,13 +199,6 @@ export const ProfileHeader = ({ statsPromise, badgesPromise }: ProfileHeaderProp
           </div>
         )}
 
-        {resolvedBadges && (
-          <div className="border-t border-border px-4 py-4 sm:px-6">
-            <Suspense fallback={<BadgesSkeleton />}>
-              <BadgesPreview badgesPromise={resolvedBadges} />
-            </Suspense>
-          </div>
-        )}
       </div>
 
       {!user.emailVerified && (
@@ -247,34 +242,8 @@ function SocialProfileLink({
   );
 }
 
-function BadgesPreview({ badgesPromise }: { badgesPromise: Promise<UserBadge[]> }) {
-  const badges = use(badgesPromise);
-
-  return (
-    <div className="space-y-3">
-      <p className="text-sm font-semibold text-foreground">Insignias</p>
-      {badges.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aún no tienes insignias.</p>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {badges.map((badge) => (
-            <span key={badge.id} title={badge.description} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium">
-              <span aria-hidden>{badge.icon ?? "*"}</span>
-              {badge.name}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function StatsSkeleton() {
   return <div className="h-20 animate-pulse bg-muted/40" />;
-}
-
-function BadgesSkeleton() {
-  return <div className="h-12 animate-pulse rounded bg-muted/40" />;
 }
 
 function ProfileHeaderSkeleton() {

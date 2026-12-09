@@ -2,17 +2,17 @@
 
 import Link from "@/app/components/ui/navigation/IntentLink"
 import Image from "next/image";
-import { Menu, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { NavLink } from "../../ui/navigation/NavLink";
 import { Button } from "../../ui/button/button";
 import { NavbarAccountMenu } from "./NavbarAccountMenu";
 import { NotificationBell } from "./NotificationBell";
+import { CreateSheet, useCreateOptions } from "./CreateSheet";
 import { Container } from "../shared/Container";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
 import { useAuth } from "@/app/store/auth/AuthContext";
@@ -50,10 +50,9 @@ export const Navbar = () => {
     { name: "Eventos", href: "/eventos" },
     { name: "Actividades", href: "/actividades" },
     { name: "¿Dónde ir?", href: "/donde-ir" },
-    { name: "Contáctanos", href: "/contactanos" },
   ];
+  const createOptions = useCreateOptions();
 
-  const isCreator = user?.profile?.participation === "creator";
 
   const handleLoginSuccess = async () => {
     try {
@@ -129,32 +128,7 @@ export const Navbar = () => {
           </ul>
 
           <div className="flex items-center justify-self-end gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  className="lg:hidden"
-                  aria-label="Abrir menu de navegacion"
-                >
-                  <Menu className="size-4" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={10} className="w-56 lg:hidden">
-                {routes.map((route) => (
-                  <DropdownMenuItem asChild key={route.name}>
-                    <Link prefetch={false} href={route.href}>{route.name}</Link>
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link prefetch={false} href="/eventos/create">{isCreator ? "Crear evento" : "Aportar evento"}</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link prefetch={false} href="/sites/create">{isCreator ? "Crear sitio" : "Proponer sitio"}</Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <CreateSheet />
 
             {isHydrating ? (
               <Skeleton className="hidden h-10 w-36 lg:inline-flex rounded-xl" />
@@ -165,30 +139,34 @@ export const Navbar = () => {
                     className="hidden! lg:inline-flex! bg-primary-dark text-white hover:bg-wine"
                   >
                     <Plus className="size-4" aria-hidden="true" />
-                    {isCreator ? "Crear evento" : "Aportar"}
+                    Crear
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={8}>
-                  <DropdownMenuItem asChild>
-                    {user ? (
-                      <Link prefetch={false} href="/eventos/create">{isCreator ? "Crear evento" : "Aportar evento"}</Link>
-                    ) : (
-                      <button type="button" onClick={openLoginModal}>{isCreator ? "Crear evento" : "Aportar evento"}</button>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    {user ? (
-                      <Link prefetch={false} href="/sites/create">{isCreator ? "Crear sitio" : "Proponer sitio"}</Link>
-                    ) : (
-                      <button type="button" onClick={openLoginModal}>{isCreator ? "Crear sitio" : "Proponer sitio"}</button>
-                    )}
-                  </DropdownMenuItem>
+                <DropdownMenuContent align="end" sideOffset={8} className="w-64">
+                  {createOptions.map(({ href, title, text, icon: Icon }) => (
+                    <DropdownMenuItem asChild key={href}>
+                      {user ? (
+                        <Link prefetch={false} href={href} className="flex items-center gap-3 py-2">
+                          <Icon className="size-4 text-primary-dark" aria-hidden />
+                          <span><span className="block font-medium">{title}</span><span className="block text-xs text-muted-foreground">{text}</span></span>
+                        </Link>
+                      ) : (
+                        <button type="button" onClick={openLoginModal} className="flex w-full items-center gap-3 py-2 text-left">
+                          <Icon className="size-4 text-primary-dark" aria-hidden />
+                          <span><span className="block font-medium">{title}</span><span className="block text-xs text-muted-foreground">{text}</span></span>
+                        </button>
+                      )}
+                    </DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
 
             <NotificationBell />
-            <NavbarAccountMenu />
+            {/* En celular la cuenta vive en la pestaña «Tú» de la barra inferior. */}
+            <div className="hidden lg:block">
+              <NavbarAccountMenu />
+            </div>
           </div>
         </div>
       </Container>
