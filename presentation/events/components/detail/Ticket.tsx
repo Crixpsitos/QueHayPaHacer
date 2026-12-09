@@ -93,7 +93,8 @@ export function MobileCtaBar({ price, sub, children, watchId = "ticket-cta" }: {
     <div
       inert={!show}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-[#E4E4E7] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-300 ease-out motion-reduce:transition-none lg:hidden",
+        // encima de la barra inferior de secciones (BottomNav)
+        "fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 border-t border-[#E4E4E7] bg-white/95 px-4 py-3 backdrop-blur transition-transform duration-300 ease-out motion-reduce:transition-none lg:hidden",
         show ? "translate-y-0" : "translate-y-full",
       )}
     >

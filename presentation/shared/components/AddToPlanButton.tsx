@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/app/lib/utils/cn"
 import { addToPlanAction, getPlanItemAction, removeFromPlanAction } from "@/app/actions/activities/plan-items.action"
 import { getMyActivityEngagementAction, setActivityPlanSlotAction, setActivitySavedAction } from "@/app/actions/activities/engagement.action"
+import { bumpSnapshot } from "@/presentation/plans/weekSnapshot"
 
 type Kind = "event" | "site" | "activity"
 interface Props {
@@ -62,10 +63,12 @@ export function AddToPlanButton({ kind, id, title, when, hasSchedule, className 
         if (!s.success) { setBusy(false); return setError(s.error ?? "No se pudo guardar el día.") }
       }
       setInPlan(true)
+      bumpSnapshot(1, wantsDay ? date : null)
     } else {
       const r = await addToPlanAction(kind, id, kind === "site" && wantsDay ? { date, time: time || null } : null)
       if (!r.success) { setBusy(false); return r.authRequired ? goLogin() : setError(r.error) }
       setInPlan({ date: r.item.date, time: r.item.time })
+      bumpSnapshot(1, r.item.date ?? null)
     }
     setBusy(false); setDone(true)
   }
@@ -74,7 +77,7 @@ export function AddToPlanButton({ kind, id, title, when, hasSchedule, className 
     setBusy(true)
     const r = kind === "activity" ? await setActivitySavedAction(id, false) : await removeFromPlanAction(kind, id)
     setBusy(false)
-    if (r.success) { setInPlan(false); setDone(false); setOpen(false) } else setError("error" in r && r.error ? r.error : "No se pudo quitar.")
+    if (r.success) { bumpSnapshot(-1, typeof inPlan === "object" ? inPlan.date : null); setInPlan(false); setDone(false); setOpen(false) } else setError("error" in r && r.error ? r.error : "No se pudo quitar.")
   }
 
   const planned = inPlan !== false

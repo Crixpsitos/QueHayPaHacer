@@ -92,3 +92,10 @@ export function groupProfileTimelineItems(
 
   return [...groups.values()];
 }
+
+const TYPE_ORDER: ProfileTimelineItem["type"][] = ["event", "site", "like", "badge"];
+
+/** Dentro de un día: lo mismo junto (aportes, «voy a ir», insignias), en orden fijo y sin grupos vacíos. */
+export function groupItemsByType(items: ProfileTimelineItem[]) {
+  return TYPE_ORDER.map((type) => ({ type, items: items.filter((i) => i.type === type) })).filter((g) => g.items.length > 0);
+}
