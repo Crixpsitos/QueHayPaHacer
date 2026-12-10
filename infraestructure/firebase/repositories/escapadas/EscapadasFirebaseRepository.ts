@@ -1,5 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
-import type { Escapada } from "@/domain/entities/escapadas/Escapada";
+import { parseFacts, type Escapada } from "@/domain/entities/escapadas/Escapada";
 import { FirebaseBaseRepository } from "../FirebaseBaseRepository";
 
 export class EscapadasFirebaseRepository extends FirebaseBaseRepository {
@@ -23,6 +23,11 @@ export class EscapadasFirebaseRepository extends FirebaseBaseRepository {
           coverUrl: typeof x.coverUrl === "string" && x.coverUrl ? x.coverUrl : null,
           eventIds: Array.isArray(x.eventIds) ? x.eventIds.filter((i: unknown): i is string => typeof i === "string") : [],
           order: Number(x.order ?? 0),
+          department: typeof x.department === "string" && x.department ? x.department : null,
+          lat: typeof x.lat === "number" ? x.lat : null,
+          lng: typeof x.lng === "number" ? x.lng : null,
+          blurb: typeof x.blurb === "string" && x.blurb ? x.blurb : null,
+          facts: parseFacts(x.facts),
         };
       })
       .filter((e) => e.name)

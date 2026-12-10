@@ -60,12 +60,12 @@ test("escapaditas: cuenta los planes que siguen, muestra el próximo y oculta pu
   const v = buildHomeView({
     events: [], activities: [], sites: [], now: NOW,
     escapadas: [
-      { id: "j", name: "Juntas", minutesAway: 40, coverUrl: null, plans: [plan("caminata", "2026-11-15"), plan("mercado", "2026-11-14"), plan("pasado", "2026-11-01")] },
-      { id: "h", name: "Honda", minutesAway: 150, coverUrl: null, plans: [plan("viejo", "2026-10-01")] },
+      { id: "j", slug: "juntas", name: "Juntas", minutesAway: 40, coverUrl: null, plans: [plan("caminata", "2026-11-15"), plan("mercado", "2026-11-14"), plan("pasado", "2026-11-01")] },
+      { id: "h", slug: "honda", name: "Honda", minutesAway: 150, coverUrl: null, plans: [plan("viejo", "2026-10-01")] },
     ],
   })
   assert.equal(v.escapadas.length, 1)
-  assert.deepEqual(v.escapadas[0], { id: "j", href: "/eventos/mercado", name: "Juntas", far: "A 40 min", plans: "2 planes", next: "Sáb 14: mercado", cover: null })
+  assert.deepEqual(v.escapadas[0], { id: "j", href: "/escapadas/juntas", name: "Juntas", far: "A 40 min", cover: null })
 })
 
 test("un evento de varias fechas cuenta solo el día de cada función; en el finde sale completo y una sola vez", async () => {

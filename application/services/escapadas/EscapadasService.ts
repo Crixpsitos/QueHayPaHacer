@@ -7,4 +7,9 @@ export class EscapadasService {
   listActive(): Promise<Escapada[]> {
     return this.repository.findActive();
   }
+
+  /** Son pocas: se busca entre las activas (una escapada apagada no tiene página). */
+  async getBySlug(slug: string): Promise<Escapada | null> {
+    return (await this.repository.findActive()).find((e) => e.slug === slug) ?? null;
+  }
 }

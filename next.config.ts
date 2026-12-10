@@ -102,6 +102,7 @@ const nextConfig: NextConfig = {
       // `/eventos/create` queda fuera (privado); el editor `/eventos/:id/edit` tiene más segmentos y tampoco coincide.
       { source: "/eventos/:id((?!create$)[^/]+)", headers: edge("public, max-age=0, s-maxage=300, stale-while-revalidate=900") },
       { source: "/eventos/:id/sessions/:sessionId", headers: edge("public, max-age=0, s-maxage=300, stale-while-revalidate=900") },
+      { source: "/escapadas/:slug", headers: edge("public, max-age=0, s-maxage=300, stale-while-revalidate=900") },
       { source: "/donde-ir/:id", headers: edge("public, max-age=0, s-maxage=300, stale-while-revalidate=900") },
       { source: "/actividades/:slug((?!crear$|mis$)[^/]+)", headers: edge("public, max-age=0, s-maxage=300, stale-while-revalidate=900") },
       { source: "/:coleccion(eventos-.*-ibague|donde-ir-.*-ibague|que-hay-hoy-ibague)", headers: edge("public, max-age=0, s-maxage=300, stale-while-revalidate=900") },

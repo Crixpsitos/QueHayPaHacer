@@ -7,7 +7,7 @@ export interface EventIn { id: string; slug: string; title: string; startsAt: nu
 export interface ActivityIn { id: string; slug: string; title: string; place: string; price: string; coverUrl: string | null; occ: Partial<Record<MomentKey, { date: string; hhmm: string | null }>> }
 export interface SiteIn { id: string; slug: string; name: string; kind: string; coverUrl: string | null; isOpen: boolean; /** "21:00" si hoy cierra, "17:00" si hoy abre más tarde. */ at: string | null; /** Para la tarjeta completa del carril (todo opcional: las filas del momento no lo usan). */ address?: string; /** "Hoy 10:00 am – 9:00 pm" */ hours?: string; likes?: number; eventCount?: number; photos?: number }
 
-export interface EscapadaIn { id: string; name: string; minutesAway: number; coverUrl: string | null; plans: { title: string; href: string; startsAt: number; endsAt: number }[] }
+export interface EscapadaIn { id: string; slug: string; name: string; minutesAway: number; coverUrl: string | null; plans: { title: string; href: string; startsAt: number; endsAt: number }[] }
 
 export interface RowView { kind: "Evento" | "Actividad" | "Sitio"; key: string; href: string; title: string; place: string; price: string | null; cover: string | null; pre: string; time: string; ampm: string }
 export interface LeadView { kind: "Evento" | "Actividad"; href: string; title: string; meta: string; cover: string | null; wd: string; day: string; mon: string; badge: string }
@@ -30,7 +30,7 @@ export interface UpcomingView {
   total: number
 }
 export interface SiteTodayView { id: string; href: string; name: string; kind: string; cover: string | null; open: string; live: string | null; address: string; hours: string | null; likes: number; eventCount: number; photos: number }
-export interface EscapadaView { id: string; /** Lleva al próximo plan del pueblo (no hay página por pueblo todavía). */ href: string; name: string; far: string; plans: string; next: string; cover: string | null }
+export interface EscapadaView { id: string; /** Su página: /escapadas/<slug>. */ href: string; name: string; far: string; cover: string | null }
 export interface HomeView { dateLabel: string; /** Próximos eventos (los que no han terminado), del más cercano al más lejano: van en tarjetas completas. */ upcomingIds: string[]; escapadas: EscapadaView[]; /** Sitios abiertos ahora (el carril muestra los primeros 8). */ sitesOpenCount: number; moments: MomentView[]; upcoming: UpcomingView; sites: SiteTodayView[]; activitiesTitle: string; activities: { key: string; href: string; time: string; title: string; meta: string }[] }
 
 const TZ = "America/Bogota"
@@ -141,11 +141,9 @@ export function buildHomeView(input: { events: EventIn[]; activities: ActivityIn
     moments, upcoming, sites: sitesView, sitesOpenCount: sites.filter((s) => s.isOpen).length,
     upcomingIds: uniqueIds(events.filter((e) => e.endsAt >= now.getTime()).sort((a, b) => a.startsAt - b.startsAt)).slice(0, 8),
     escapadas: escapadas.flatMap((x): EscapadaView[] => {
-      const plans = x.plans.filter((p) => p.endsAt >= now.getTime()).sort((a, b) => a.startsAt - b.startsAt)
-      if (!plans.length) return [] // un pueblo sin planes próximos no se dibuja
-      const n = plans[0]
-      const when = bogotaDateIso(new Date(n.startsAt)) === today ? "Hoy" : cap(fmt({ weekday: "short", day: "numeric" }).format(n.startsAt).replace(".", ""))
-      return [{ id: x.id, href: n.href, name: x.name, far: farLabel(x.minutesAway), plans: plural(plans.length, "plan", "planes"), next: `${when}: ${n.title}`, cover: x.coverUrl }]
+      // una escapada sin eventos próximos no se dibuja
+      if (!x.plans.some((p) => p.endsAt >= now.getTime())) return []
+      return [{ id: x.id, href: `/escapadas/${x.slug}`, name: x.name, far: farLabel(x.minutesAway), cover: x.coverUrl }]
     }),
     activitiesTitle: todayActs.length ? "Actividades de hoy" : "Actividades de esta semana",
     activities: actList.sort((a, b) => (a.occ[actKey]!.hhmm ?? "99").localeCompare(b.occ[actKey]!.hhmm ?? "99")).map((a) => ({ key: a.id, href: `/actividades/${a.slug}`, time: a.occ[actKey]!.hhmm ? clockText(a.occ[actKey]!.hhmm!) : "Todo el día", title: a.title, meta: [a.place, a.price].filter(Boolean).join(" · ") })),

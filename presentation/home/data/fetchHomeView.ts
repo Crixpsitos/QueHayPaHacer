@@ -96,7 +96,7 @@ async function loadEscapadas(): Promise<EscapadaIn[]> {
   const list = await createServerContainer().escapadasService.listActive()
   return Promise.all(list.map(async (e) => {
     const events = (await Promise.all(e.eventIds.map(fetchEvent))).filter((x): x is Events => !!x && x.status === "published")
-    return { id: e.id, name: e.name, minutesAway: e.minutesAway, coverUrl: e.coverUrl, plans: events.map((x) => ({ title: x.title, href: `/eventos/${x.slug || x.id}`, startsAt: x.startDate.getTime(), endsAt: x.endDate.getTime() })) }
+    return { id: e.id, slug: e.slug, name: e.name, minutesAway: e.minutesAway, coverUrl: e.coverUrl, plans: events.map((x) => ({ title: x.title, href: `/eventos/${x.slug || x.id}`, startsAt: x.startDate.getTime(), endsAt: x.endDate.getTime() })) }
   }))
 }
 
