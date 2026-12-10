@@ -2,13 +2,13 @@ import { cacheLife, cacheTag } from "next/cache"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { farLabel, type EscapadaFact } from "@/domain/entities/escapadas/Escapada"
 import { fetchEvent } from "@/presentation/home/data/fetchHomeView"
-import { formatPrice } from "@/presentation/events/components/detail/format"
+import { EventViewModelMapper } from "@/presentation/events/mapper/EventViewModelMapper"
+import type { EventViewModel } from "@/presentation/events/view-models/EventViewModel"
 import type { EscapadaView } from "@/presentation/home/lib/buildHomeView"
 
-export interface EscapadaEventRow { id: string; href: string; title: string; category: string; venue: string; startsAt: number; price: string; free: boolean }
 export interface EscapadaPageData {
   name: string; slug: string; far: string; cover: string | null; department: string | null; blurb: string | null
-  lat: number | null; lng: number | null; facts: EscapadaFact[]; events: EscapadaEventRow[]
+  lat: number | null; lng: number | null; facts: EscapadaFact[]; events: EventViewModel[]
   /** Las demás escapadas con eventos próximos. */ others: EscapadaView[]
 }
 
@@ -22,10 +22,7 @@ export async function fetchEscapadaPage(slug: string): Promise<EscapadaPageData 
   if (!e) return null
   const now = Date.now()
   const events = async (ids: string[]) => (await Promise.all(ids.map(fetchEvent))).filter((x) => !!x && x.status === "published" && !!x.endDate && x.endDate.getTime() >= now)
-  const mine = (await events(e.eventIds)).flatMap((x): EscapadaEventRow[] => !x ? [] : [{
-    id: x.id, href: `/eventos/${x.slug || x.id}`, title: x.title, category: x.categoryInfo?.title ?? "Evento", venue: x.location?.venue ?? "",
-    startsAt: x.startDate.getTime(), price: formatPrice(x.price), free: !!x.price && (x.price.isFree || !x.price.amount),
-  }]).sort((a, b) => a.startsAt - b.startsAt)
+  const mine = (await events(e.eventIds)).flatMap((x) => (x ? [x] : [])).sort((a, b) => a.startDate.getTime() - b.startDate.getTime()).map((x) => EventViewModelMapper.toViewModel(x))
   const others = (await Promise.all(list.filter((x) => x.slug !== slug).map(async (x): Promise<EscapadaView[]> =>
     (await events(x.eventIds)).length ? [{ id: x.id, href: `/escapadas/${x.slug}`, name: x.name, far: farLabel(x.minutesAway), cover: x.coverUrl }] : []))).flat()
   return { name: e.name, slug: e.slug, far: farLabel(e.minutesAway), cover: e.coverUrl, department: e.department, blurb: e.blurb, lat: e.lat, lng: e.lng, facts: e.facts, events: mine, others }

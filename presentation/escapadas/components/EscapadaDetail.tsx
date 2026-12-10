@@ -2,39 +2,18 @@ import Image from "next/image"
 import Link from "@/app/components/ui/navigation/IntentLink"
 import { Calendar, CalendarDays, Car, ChevronRight, Clock, ExternalLink, Mountain, Navigation, Plus, Sun, Users, MapPin } from "lucide-react"
 import { PlaceMapLazy } from "@/presentation/activities/components/detail/PlaceMapLazy"
+import { EventCardInteractive } from "@/presentation/events/components/card/EventCardInteractive"
 import { EscapadaCard } from "@/presentation/home/components/EscapadasSection"
 import type { EscapadaFactIcon } from "@/domain/entities/escapadas/Escapada"
 import type { EscapadaPageData } from "../data/fetchEscapada"
 
 const FACT_ICON = { sun: Sun, mountain: Mountain, users: Users, clock: Clock, car: Car, calendar: Calendar } satisfies Record<EscapadaFactIcon, typeof Sun>
-const TZ = "America/Bogota"
-const day = (ms: number) => new Intl.DateTimeFormat("es-CO", { timeZone: TZ, weekday: "short", day: "numeric" }).format(ms).replace(".", "")
-const hour = (ms: number) => new Intl.DateTimeFormat("es-CO", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(ms).replace(/\s?([ap])\.?\s?m\.?/i, " $1m")
-
 function Stat({ icon: Icon, label, value }: { icon: typeof Sun; label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-primary-light px-3 py-3">
       <span className="flex items-center gap-1.5 text-xs font-semibold text-primary-dark"><Icon aria-hidden className="size-3.5" />{label}</span>
       <span className="mt-1 block font-heading text-xl font-extrabold leading-tight">{value}</span>
     </div>
-  )
-}
-
-function EventRow({ e }: { e: EscapadaPageData["events"][number] }) {
-  return (
-    <Link href={e.href} className="grid grid-cols-[2.25rem_minmax(0,1fr)_7rem] overflow-hidden rounded-[1.25rem] border border-border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:grid-cols-[4.5rem_minmax(0,1fr)_7.5rem]">
-      <span aria-hidden className="bg-primary" />
-      <span className="flex min-w-0 flex-col justify-center gap-0.5 py-3 pl-3.5 pr-2.5">
-        <span className="text-xs font-semibold text-primary">{e.category}</span>
-        <span className="text-[0.9375rem] font-semibold leading-snug">{e.title}</span>
-        {e.venue && <span className="text-[0.8125rem] text-muted-foreground">{e.venue}</span>}
-      </span>
-      <span className="flex flex-col items-center justify-center border-l-2 border-dashed border-border px-1.5 py-2.5 text-center">
-        <span className="text-xs capitalize text-muted-foreground">{day(e.startsAt)}</span>
-        <span className="font-heading text-lg font-bold leading-none">{hour(e.startsAt)}</span>
-        <span className="mt-1.5 text-[0.8125rem] font-bold text-primary-dark">{e.free ? "Gratis" : e.price}</span>
-      </span>
-    </Link>
   )
 }
 
@@ -96,11 +75,9 @@ export function EscapadaDetail({ d }: { d: EscapadaPageData }) {
             <h2 className="font-heading text-2xl font-extrabold sm:text-3xl">Eventos en {d.name}</h2>
             <span className="text-sm font-semibold text-primary-dark">{d.events.length} {d.events.length === 1 ? "próximo" : "próximos"}</span>
           </div>
-          {d.events.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">Por ahora no hay eventos próximos aquí.</p>
-          ) : (
-            <ul className="mt-4 flex flex-col gap-2.5">{d.events.map((e) => <li key={e.id}><EventRow e={e} /></li>)}</ul>
-          )}
+          <div className="mt-4">
+            <EventCardInteractive events={d.events} variant="vertical" columns={2} info={{ title: "Por ahora no hay eventos próximos aquí", description: "Sube el primero y aparecerá en esta página." }} />
+          </div>
 
           {d.others.length > 0 && (
             <section aria-labelledby="otras-escapaditas" className="mt-9">
