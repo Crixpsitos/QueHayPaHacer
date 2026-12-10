@@ -76,7 +76,7 @@ export function EscapadaDetail({ d }: { d: EscapadaPageData }) {
             <span className="text-sm font-semibold text-primary-dark">{d.events.length} {d.events.length === 1 ? "próximo" : "próximos"}</span>
           </div>
           <div className="mt-4">
-            <EventCardInteractive events={d.events} variant="vertical" columns={2} info={{ title: "Por ahora no hay eventos próximos aquí", description: "Sube el primero y aparecerá en esta página." }} />
+            <EventCardInteractive events={d.events} variant="vertical" columns={3} info={{ title: "Por ahora no hay eventos próximos aquí", description: "Sube el primero y aparecerá en esta página." }} />
           </div>
 
           {d.others.length > 0 && (
