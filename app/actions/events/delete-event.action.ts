@@ -5,6 +5,7 @@ import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
 import { getTokens } from "next-firebase-auth-edge";
 import { cookies } from "next/headers";
 import { revalidateTag, updateTag } from "next/cache";
+import { snapshotDeleted } from "@/app/actions/studio/_snapshotHooks";
 import { resolveEventRole, can } from "@/domain/entities/events/teamAccess";
 import { refreshSitesOfEvent } from "./lib/refreshSites";
 import { linkedSiteIds } from "@/app/lib/sites/siteEvents";
@@ -33,6 +34,7 @@ export async function deleteEventAction(eventId: string): Promise<DeleteEventRes
     await Promise.all(sessions.map((s) => eventSessionService.deleteSession(eventId.trim(), s.id)));
     await eventsService.deleteEvent(eventId.trim());
     await refreshSitesOfEvent(sitesBefore);
+    await snapshotDeleted(event.author?.id, eventId.trim());
 
     updateTag("event-list");
     revalidateTag("explore", "max");

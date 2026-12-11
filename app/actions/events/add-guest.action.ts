@@ -6,6 +6,7 @@ import { SITE_URL } from "@/app/lib/site";
 import { entryMessage, entryPath } from "@/domain/entities/EventRegistration/guest";
 import { resolvePayment, payTiers } from "@/domain/entities/EventRegistration/payment";
 import { updateTag } from "next/cache";
+import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
 import { studioRegistrationsTag } from "@/presentation/studio/lib/cachedStudioData";
 
 export type AddGuestResult =
@@ -34,6 +35,7 @@ export async function addGuestAction(eventId: string, input: { name: string; pho
     if (tiers.length && !pay) return { success: false, error: "Esa categoría no existe en el evento." };
     const r = await eventGuestService.add(id, access.uid, input, pay?.tier ?? null);
     if (!r.ok) return { success: false, error: r.error };
+    await snapshotDirty(access.ownerId, id);
     updateTag(`event-${id}`);
     updateTag(studioRegistrationsTag(id)); // la tabla de Studio la trae de caché: sin esto la persona agregada no aparece
     const url = `${SITE_URL}${entryPath(id, r.code)}`;

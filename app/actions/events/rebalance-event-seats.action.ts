@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { snapshotDirty, ownerOfEvent } from "@/app/actions/studio/_snapshotHooks";
 import { studioRegistrationsTag } from "@/presentation/studio/lib/cachedStudioData";
 import { createServerContainer } from "@/infraestructure/di/container";
 import { requireEventPermission } from "@/app/actions/_session";
@@ -12,6 +13,7 @@ async function run(eventId: string, force: boolean): Promise<number> {
   const { eventRegistrationService, notifyUser } = createServerContainer();
   const r = await eventRegistrationService.rebalanceExternalSeats(eventId, force);
   if (!r.changes.length) return 0;
+  await snapshotDirty(await ownerOfEvent(eventId), eventId);
   updateTag(`event-${eventId}`);
   updateTag(studioRegistrationsTag(eventId));
   // Un aviso (campanita + push si lo autorizó) por persona y por cambio; el id lo hace idempotente.

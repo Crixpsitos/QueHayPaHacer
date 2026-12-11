@@ -12,6 +12,7 @@ import { EventViewModelMapper } from "@/presentation/events/mapper/EventViewMode
 import { EventViewModel } from "@/presentation/events/view-models/EventViewModel";
 import { getTokens } from "next-firebase-auth-edge";
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
+import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
 import { cookies } from "next/headers";
 import { toSlug } from "@/app/lib/utils/slug";
 import { safeParse } from "valibot";
@@ -234,6 +235,7 @@ export async function publishEventAction(
     }
 
     invalidateTeamAccess(changedUids);
+    await snapshotDirty(ownerId, publishedEvent.id || parsedData.id);
     updateTag("event-list");
     updateTag(`event-${publishedEvent.id || parsedData.id}`);
     updateTag(`profile-events-${userId}`);

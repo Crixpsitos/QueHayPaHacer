@@ -13,6 +13,7 @@ import { EventViewModelMapper } from "@/presentation/events/mapper/EventViewMode
 import { EventViewModel } from "@/presentation/events/view-models/EventViewModel";
 import { getTokens } from "next-firebase-auth-edge";
 import { revalidatePath, updateTag } from "next/cache";
+import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
 import { cookies } from "next/headers";
 import { safeParse } from "valibot";
 import { requireEventPermission } from "@/app/actions/_session";
@@ -153,6 +154,7 @@ export async function updateEventAction(
       revalidatePath("/eventos", "page");
     }
     revalidatePath(`/eventos/${eventId}`, "page");
+    await snapshotDirty(access.ownerId, eventId); // fechas/estado cambian la curva y los datos del archivo
     updateTag(`event-${eventId}`);
     invalidateTeamAccess(changedUids);
     updateTag(`profile-events-${access.ownerId}`);

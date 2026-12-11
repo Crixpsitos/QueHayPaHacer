@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
 import { requireEventPermission } from "@/app/actions/_session";
 import { parseCheckInPayload } from "@/domain/entities/EventRegistration/checkIn";
 import { createServerContainer } from "@/infraestructure/di/container";
@@ -51,7 +52,10 @@ export async function checkInByCodeAction(input: {
 
     const res = await createServerContainer().studioService.checkInByCode(eventId, parsed.code, sessionId, access.uid);
     if (res.result !== "ok" && res.result !== "already") return { success: false, error: ERRORS[res.result] };
-    if (res.result === "ok") updateTag(studioRegistrationsTag(eventId, sessionId));
+    if (res.result === "ok") {
+      await snapshotDirty(access.ownerId, eventId, sessionId);
+      updateTag(studioRegistrationsTag(eventId, sessionId));
+    }
     return { success: true, name: res.name, ...(res.result === "already" ? { alreadyConfirmed: true } : {}), ...(res.result === "ok" && res.paid ? { paid: res.paid } : {}) };
   } catch (error) {
     console.error("[CHECK-IN BY CODE ERROR]", error);
