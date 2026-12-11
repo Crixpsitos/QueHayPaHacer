@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { snapshotDirty, ownerOfEvent } from "@/app/actions/studio/_snapshotHooks";
 import { getSessionUid } from "@/app/actions/_session";
 import { createServerContainer } from "@/infraestructure/di/container";
 import {
@@ -56,6 +57,7 @@ export async function cancelRegistrationAction(
       updateTag(`event-registration-${uid}-${eventId}`);
     }
     // Studio del organizador: la inscrita deja de contar como asistente.
+    if (!sessionId) await snapshotDirty(await ownerOfEvent(eventId), eventId);
     updateTag(studioRegistrationsTag(eventId, sessionId));
     updateTag(studioStatsTag(eventId, sessionId));
     if (sessionId) updateTag(studioMultiDateTag(eventId));

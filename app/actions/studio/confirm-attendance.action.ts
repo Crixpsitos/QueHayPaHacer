@@ -3,6 +3,7 @@
 import { requireEventPermission } from "@/app/actions/_session";
 
 import { updateTag } from "next/cache";
+import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
 import { createServerContainer } from "@/infraestructure/di/container";
 import { resolvePayment } from "@/domain/entities/EventRegistration/payment";
 import { studioRegistrationsTag } from "@/presentation/studio/lib/cachedStudioData";
@@ -36,6 +37,7 @@ export async function confirmAttendanceAction(
       }
     }
     await studioService.confirmAttendance(eventId, userId, sessionId, access.uid, payment);
+    await snapshotDirty(access.ownerId, eventId, sessionId);
     // Solo cambia la fila (checkedInAt), no los contadores → basta con la tabla.
     updateTag(studioRegistrationsTag(eventId, sessionId));
     updateTag(`event-income-${eventId}`);

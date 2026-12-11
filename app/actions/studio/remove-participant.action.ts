@@ -3,6 +3,7 @@
 import { requireEventPermission } from "@/app/actions/_session";
 
 import { updateTag } from "next/cache";
+import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
 import { createServerContainer } from "@/infraestructure/di/container";
 import {
   studioMultiDateTag,
@@ -22,9 +23,12 @@ export async function removeParticipantAction(
   sessionId?: string,
 ): Promise<ActionResult> {
   try {
-    if (!(await requireEventPermission(eventId, "remove_participant"))) return { success: false, error: "No autorizado." };
+    const access = await requireEventPermission(eventId, "remove_participant");
+    if (!access) return { success: false, error: "No autorizado." };
     const { studioService } = createServerContainer();
     await studioService.removeParticipant(eventId, userId, sessionId);
+
+    await snapshotDirty(access.ownerId, eventId, sessionId);
 
     // El caché del Estudio es agresivo: sin invalidar, la tabla seguiría
     // mostrando al participante eliminado y el contador sin decrementar.

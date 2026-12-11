@@ -4,6 +4,7 @@ import { createServerContainer } from "@/infraestructure/di/container";
 import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
 import { getTokens } from "next-firebase-auth-edge";
 import { updateTag } from "next/cache";
+import { snapshotRegistered } from "@/app/actions/studio/_snapshotHooks";
 import { eventRegistrationConfirmedNotification, eventRegistrationNotification } from "@/domain/entities/notification/messages";
 import { cookies } from "next/headers";
 
@@ -75,6 +76,9 @@ export async function registerEventAction(
       registrationType,
       ...(formData ? { formData } : {}),
     });
+
+    // JSON de Studio al día (suma exacta; nunca rompe la inscripción).
+    await snapshotRegistered(event?.author?.id, eventId.trim(), sessionId);
 
     // Invalidate the event/session cache (analytics.registrations changed) and the per-user registration status
     if (sessionId) {
