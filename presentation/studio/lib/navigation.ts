@@ -32,7 +32,7 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
     title: "Principal",
     items: [
       { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true },
-      { label: "Mis eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays },
+      { label: "Eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays },
       { label: "Calendario", short: "Calendario", href: "/studio/calendar", icon: CalendarRange, desktopOnly: true },
     ],
   },
@@ -47,7 +47,7 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
     title: "Cuenta",
     items: [
       { label: "Colaboradores", short: "Equipo", href: "/studio/collaborators", icon: Users },
-      { label: "Soporte prioritario", short: "Soporte", href: "/studio/support", icon: LifeBuoy },
+      { label: "Soporte", short: "Soporte", href: "/studio/support", icon: LifeBuoy },
     ],
   },
 ];

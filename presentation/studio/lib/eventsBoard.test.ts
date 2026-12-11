@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { boardRows, countByFilter, parseFilter } from "./eventsBoard"
 import type { EventRow } from "@/domain/entities/studio/insights/eventRows"
 
-const r = (id: string, title: string, state: EventRow["state"], impact = 0): EventRow => ({ id, title, status: state === "draft" ? "draft" : "published", startDate: 1, endDate: null, views: 0, registered: 0, capacity: null, fillPct: null, waitlist: null, healthScore: null, tip: null, impact, state })
+const r = (id: string, title: string, state: EventRow["state"], impact = 0): EventRow => ({ id, title, status: state === "draft" ? "draft" : "published", startDate: 1, endDate: null, views: 0, registered: 0, capacity: null, fillPct: null, daysAhead: null, waitlist: null, healthScore: null, tip: null, tipKind: null, impact, state })
 const rows = [r("a", "Festival de jazz", "rhythm", 5), r("b", "Cine foro: Cóndores", "done"), r("c", "Feria", "draft"), r("d", "Salsa", "soldout", 9)]
 
 test("filtros por estado", () => {

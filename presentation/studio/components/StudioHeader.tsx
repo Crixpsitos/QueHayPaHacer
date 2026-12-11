@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "@/app/components/ui/navigation/IntentLink"
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Home, UserRound, ChevronRight, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/app/components/ui/avatar";
-import { useAuth } from "@/app/store/auth/AuthContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,11 +12,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/app/components/ui/dropdown-menu";
-import { logoutAction } from "@/app/actions/auth/logout.action";
-import { clearClientCache } from "@/app/lib/clientCache/clientCache";
-import { createClientContainer } from "@/infraestructure/di/container.client";
 import { SITE_NAME } from "@/app/lib/site";
 import { getActiveSectionLabel } from "../lib/navigation";
+import { useStudioLogout } from "./useStudioLogout";
 
 interface StudioHeaderProps {
   displayName: string;
@@ -29,23 +26,13 @@ interface StudioHeaderProps {
 
 export function StudioHeader({ displayName, email, photoURL, limited = false }: StudioHeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { setUser } = useAuth();
+  const logout = useStudioLogout();
   const section = getActiveSectionLabel(pathname, limited);
   const initials = displayName.slice(0, 2).toUpperCase();
 
-  const handleLogout = async () => {
-    await clearClientCache(); // no dejar datos de la persona en este equipo
-    setUser(null);
-    // Cerrar también el SDK cliente (autenticado con custom token), no solo la cookie.
-    await createClientContainer().authService.logout().catch(() => {});
-    await logoutAction();
-    await clearClientCache(); // otra vez: barre lo que una petición en vuelo escribió mientras tanto
-    router.push("/");
-  };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 sm:px-6">
+    <header className="sticky top-0 z-40 flex h-14 items-center lg:hidden justify-between gap-4 border-b border-gray-200 bg-white px-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <Link href={limited ? "/studio/events" : "/studio"} className="shrink-0 font-heading text-base font-bold tracking-tight text-zinc-950">
           {SITE_NAME}
@@ -104,7 +91,7 @@ export function StudioHeader({ displayName, email, photoURL, limited = false }: 
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() => {
-                void handleLogout();
+                void logout();
               }}
               className="cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
             >

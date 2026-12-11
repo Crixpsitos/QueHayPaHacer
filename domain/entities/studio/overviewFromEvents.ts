@@ -10,6 +10,8 @@ export interface OverviewEventRow {
   /** Opcionales: los usa la lista/calendario de `studio-events-calendar`. */
   startDate?: Date | null
   capacity?: number | null
+  venue?: string | null
+  publishedAt?: Date | null
   registrationType: string
   views: number
   registrations: number

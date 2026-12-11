@@ -20,6 +20,8 @@ export interface AccountInsights {
   cartelera: { score: number | null; fillAvgPct: number | null; daysAheadAvg: number | null; noFormCount: number; eventsConsidered: number }
   opportunities: Opportunity[]
   activeEvents: ActiveEventRow[]
+  /** Salud (0–100, null = pocos datos) de cada evento publicado leído. */
+  healthById: Record<string, number | null>
   headline: { text: string; cta: { label: string; href: string | null } } | null
 }
 
@@ -98,5 +100,6 @@ export function buildAccountInsights(all: EventSnapshot[], now: number): Account
     cartelera: { score: scores.length ? Math.round(avg(scores) as number) : null, fillAvgPct: withCap.length ? Math.round(avg(withCap.map((s) => pct1(s.counts.registrations, s.capacity as number))) as number) : null,
       daysAheadAvg: snaps.length ? Math.round(avg(snaps.map(daysAheadOf)) as number) : null, noFormCount: withForm.filter((s) => (s.formQuestions ?? 0) === 0).length, eventsConsidered: snaps.length },
     opportunities, activeEvents, headline,
+    healthById: Object.fromEntries(snaps.map((s, i) => [s.eventId, healths[i].score])),
   }
 }

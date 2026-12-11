@@ -243,7 +243,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
     const snap = await this.db
       .collection("events")
       .where("author.id", "==", uid)
-      .select("title", "status", "createdAt", "startDate", "endDate", "capacity", "registrationType", "analytics")
+      .select("title", "status", "createdAt", "startDate", "endDate", "capacity", "location.venue", "publishedAt", "registrationType", "analytics")
       .get();
     const date = (v: unknown): Date | null =>
       v && typeof (v as { toDate?: () => Date }).toDate === "function" ? (v as { toDate: () => Date }).toDate() : null;
@@ -257,6 +257,8 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
         startDate: date(d.get("startDate")),
         endDate: date(d.get("endDate")),
         capacity: Number(d.get("capacity")) > 0 ? Number(d.get("capacity")) : null,
+        venue: (d.get("location.venue") as string | undefined) || null,
+        publishedAt: date(d.get("publishedAt")),
         registrationType: String(d.get("registrationType") ?? ""),
         views: Number(an.views ?? 0),
         registrations: Number(an.registrations ?? 0),

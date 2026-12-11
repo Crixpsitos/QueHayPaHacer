@@ -29,3 +29,17 @@ export function monthGrid(month: string, rows: EventRow[]): { weeks: DayCell[][]
   })
   return { weeks: Array.from({ length: total / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7)) }
 }
+
+/** Día + n días (AAAA-MM-DD, sin zona horaria). */
+export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+export const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`))
+/** Lunes de la semana de `day`. */
+export const mondayOf = (day: string): string => addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7))
+
+/** Los siete días (lunes a domingo) de la semana de `day`, con sus eventos. */
+export function weekGrid(day: string, rows: EventRow[]): DayCell[] {
+  const start = mondayOf(day)
+  const byDay = new Map<string, EventRow[]>()
+  for (const r of rows) if (r.startDate !== null) { const k = bogotaDay(r.startDate); byDay.set(k, [...(byDay.get(k) ?? []), r]) }
+  return Array.from({ length: 7 }, (_, i) => { const d = addDays(start, i); return { day: d, inMonth: true, events: (byDay.get(d) ?? []).sort((a, b) => (a.startDate ?? 0) - (b.startDate ?? 0)) } })
+}

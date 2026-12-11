@@ -18,7 +18,7 @@ test("la barra móvil cabe en 5 ítems", () => {
 })
 test("etiqueta de sección activa y modo limitado", () => {
   assert.equal(getActiveSectionLabel("/studio"), "Resumen")
-  assert.equal(getActiveSectionLabel("/studio/events/abc"), "Mis eventos")
+  assert.equal(getActiveSectionLabel("/studio/events/abc"), "Eventos")
   assert.equal(getActiveSectionLabel("/studio/links"), "Visitas y enlaces")
   assert.equal(getActiveSectionLabel("/studio/calendar"), "Calendario")
   assert.equal(getActiveSectionLabel("/studio/events", true), "Eventos del equipo")
