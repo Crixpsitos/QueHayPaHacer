@@ -1,12 +1,12 @@
 # Tareas: studio-growth
-- [ ] T1 registrationSource guarda link:/amb: completos + tope de 60 claves en regsBySource (pruebas)
-- [ ] T2 channelTable: filas por canal, etiquetas, mejor canal y comparación entre canales (pruebas)
-- [ ] T3 namedLinks: clics, inscritos y costo por inscrito (pruebas)
-- [ ] T4 ambassador: recompensa (cortesía/monto/reconocimiento), conversión, progreso (pruebas)
-- [ ] T5 LinksService/repo: investment opcional + acción para guardarlo (pruebas)
-- [ ] T6 Panel /studio/links: KPIs, tabla por canal, comparación, enlaces con nombre
-- [ ] T7 AmbassadorsService + repo Firestore (crear, listar con cifras, recompensa, entregar, desactivar) (pruebas)
-- [ ] T8 /r/amb/[code] + captura `amb` en el cliente de inscripción
-- [ ] T9 /studio/ambassadors + acciones + ítem en el sidebar
-- [ ] T10 /embajador/[code]?t= (sin datos personales)
-- [ ] T11 Verificación en vivo, typecheck, test, eslint, build
+- [x] T1 registrationSource guarda link:/amb: completos + tope de 60 claves en regsBySource (pruebas)
+- [x] T2 channelTable: filas por canal, etiquetas, mejor canal y comparación entre canales (pruebas)
+- [x] T3 namedLinks: clics, inscritos y costo por inscrito (pruebas)
+- [x] T4 ambassador: recompensa (cortesía/monto/reconocimiento), conversión, progreso (pruebas)
+- [x] T5 LinksService/repo: investment opcional + acción para guardarlo (pruebas)
+- [x] T6 Panel /studio/links: KPIs, tabla por canal, comparación, enlaces con nombre
+- [x] T7 AmbassadorsService + repo Firestore (crear, listar con cifras, recompensa, entregar, desactivar) (pruebas)
+- [x] T8 /r/amb/[code] + captura `amb` en el cliente de inscripción
+- [x] T9 /studio/ambassadors + acciones + ítem en el sidebar
+- [x] T10 /embajador/[code]?t= (sin datos personales)
+- [x] T11 Verificación en vivo, typecheck, test, eslint, build

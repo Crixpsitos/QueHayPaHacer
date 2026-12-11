@@ -30,3 +30,10 @@ test("mejor canal y comparación", () => {
   assert.equal(c.best.key, "link"); assert.equal(c.worst.key, "instagram"); assert.equal(c.times, 10)
 })
 test("sin dos canales con muestra no compara", () => assert.equal(compareChannels(buildChannelRows([snap(10, { whatsapp: 10 }, { whatsapp: 200 })])), null))
+
+test("directo, búsqueda y otros no se etiquetan ni se comparan", () => {
+  const rows = buildChannelRows([snap(10, { direct: 5, whatsapp: 5 }, { direct: 100, whatsapp: 1000 })])
+  assert.equal(rows.find((r) => r.key === "direct")!.tag, null)
+  assert.equal(rows.find((r) => r.key === "whatsapp")!.tag, "best")
+  assert.equal(compareChannels(rows), null)
+})

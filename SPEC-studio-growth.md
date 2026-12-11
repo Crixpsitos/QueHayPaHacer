@@ -45,3 +45,10 @@ Lógica pura sin I/O; la UI solo pinta; español claro; marca vinotinto/rojo/ama
 
 ## Fuera de alcance (decidido)
 Cruce «cómo te enteraste» × canal · inversión por canal automático (solo enlaces con nombre) · invitar al embajador por correo (el organizador copia el enlace) · pagos a embajadores · embajadores para sitios/actividades · «Exportar».
+
+## Desviaciones y decisiones tomadas al construir
+- «Directo», «Búsqueda» y «Otros» no se etiquetan (Mejor/Bien/Mejorar) ni se comparan: llegan solos, no son un canal que se trabaje.
+- La pantalla del embajador responde con la página «no encontrada» pero estado HTTP 200 (la respuesta ya empezó a transmitirse dentro de `Suspense`); lleva `noindex`.
+- Los KPIs de arriba son de la cuenta (12 eventos con más visitas); el panel por ficha de arriba no cambió.
+- «Embajadores» solo escritorio en la barra inferior del celular (se rehace en `studio-polish`). La tarjeta oscura «Siguiente paso» del panel viejo sigue (polish).
+- Por verificar en desplegado: que `?amb=` llegue a `src` en una inscripción real (probado con pruebas unitarias y datos sembrados, no con un clic de navegador completo).

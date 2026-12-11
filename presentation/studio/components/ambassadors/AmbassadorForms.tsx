@@ -61,8 +61,8 @@ export function AmbassadorRowActions({ code, url, panelUrl, active, canDeliver, 
   })
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
-      <CopyButton text={url} ariaLabel="Copiar enlace del embajador" />
-      <CopyButton text={panelUrl} ariaLabel="Copiar el enlace a su pantalla" />
+      <CopyButton text={url} label="Su enlace" ariaLabel="Copiar el enlace del embajador" />
+      <CopyButton text={panelUrl} label="Su pantalla" ariaLabel="Copiar el enlace a su pantalla" />
       {canDeliver && <button type="button" disabled={pending} onClick={() => run(() => deliverAmbassadorRewardAction(code), "Marcada.")} className="rounded-full px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50" style={{ background: BRAND.wine }}>{kind === "amount" ? "Pagado" : "Entregada"}</button>}
       <button type="button" disabled={pending} onClick={() => run(() => setAmbassadorActiveAction(code, !active), active ? "Desactivado." : "Activado.")} className="rounded-full border border-zinc-300 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50">{active ? "Desactivar" : "Activar"}</button>
     </div>
