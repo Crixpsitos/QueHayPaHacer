@@ -140,8 +140,8 @@ export class StudioSnapshotService {
   // ---------- resumen de la cuenta ----------
 
   async getAccountSummary(ownerUid: string): Promise<AccountSummaryResult> {
-    const cur = await this.safeRead<AccountSummary>(snapshotPaths.summary(ownerUid))
-    const stale = (await this.safeRead(snapshotPaths.stale(ownerUid))) !== null
+    const [cur, staleMarker] = await Promise.all([this.safeRead<AccountSummary>(snapshotPaths.summary(ownerUid)), this.safeRead(snapshotPaths.stale(ownerUid))])
+    const stale = staleMarker !== null
     if (cur && cur.value.schema === SNAPSHOT_SCHEMA && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false }
     return this.recompute(ownerUid, cur, false)
   }
