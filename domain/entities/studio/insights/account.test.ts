@@ -36,10 +36,14 @@ test("serie diaria de 30 días con ceros", () => {
   assert.equal(r.series.views.reduce((s, v) => s + v, 0), 300)
   assert.equal(r.series.regs.reduce((s, v) => s + v, 0), 40)
 })
-test("embudo con totales de los eventos y 3 pasos mientras no se mida el toque", () => {
-  const r = buildAccountInsights([snap("a"), snap("b")], NOW)
+test("embudo: eventos por venir no tienen «Llegaron»; con uno terminado sí, medido solo contra sus inscritos", () => {
+  const up = buildAccountInsights([snap("a"), snap("b")], NOW)
+  assert.deepEqual(up.funnel.stages.map((s) => s.key), ["view", "registered"])
+  assert.equal(up.funnel.stages[0].count, 2000)
+  const past = snap("p", { startDate: NOW - 5 * DAY, endDate: NOW - 5 * DAY + 3_600_000, counts: { ...snap("x").counts, registrations: 50, attended: 36 } })
+  const r = buildAccountInsights([snap("a"), past], NOW)
   assert.deepEqual(r.funnel.stages.map((s) => s.key), ["view", "registered", "attended"])
-  assert.equal(r.funnel.stages[0].count, 2000)
+  assert.equal(r.funnel.stages[1].toNextPct, 72)
 })
 test("orígenes agregados con su %", () => {
   const r = buildAccountInsights([snap("a"), snap("b")], NOW)

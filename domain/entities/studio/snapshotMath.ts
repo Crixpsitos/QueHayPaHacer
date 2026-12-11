@@ -28,7 +28,7 @@ export const hoursBefore = (startMs: number, registeredAt: number): number => Ma
 
 const bump = (m: Record<string, number>, k: string, by = 1) => { m[k] = (m[k] ?? 0) + by }
 
-/** Todo lo que sale de las inscripciones, calculado en memoria con UNA lectura. Canceladas no cuentan en curva ni serie. */
+/** Todo lo que sale de las inscripciones, calculado en memoria con UNA lectura. Canceladas no cuentan en curva ni serie; la lista de espera tampoco en la serie por día. */
 export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: number) {
   const rampByHour: Record<string, number> = {}
   const regsByDay: Record<string, number> = {}
@@ -39,7 +39,8 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
     if (r.status === "canceled") continue
     if (r.status === "waitlist") waitlist++
     if (r.checkedIn || r.status === "accepted") attended++
-    bump(regsByDay, bogotaDay(r.registeredAt))
+    // La lista de espera es demanda sin cupo: no cuenta como «inscritos por día» (sí en la curva de ritmo, como antes).
+    if (r.status !== "waitlist") bump(regsByDay, bogotaDay(r.registeredAt))
     if (r.registeredAt <= endMs) bump(rampByHour, String(hoursBefore(startMs, r.registeredAt)))
     if (r.tier && (r.paidAmount ?? 0) > 0) {
       const t = (byTier[r.tier] ??= { count: 0, amount: 0 })

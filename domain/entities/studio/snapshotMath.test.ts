@@ -27,7 +27,7 @@ test("aggregateRegistrations: excluye canceladas de la curva y cuenta asistentes
   assert.equal(a.attended, 1)
   assert.equal(a.waitlist, 1)
   assert.deepEqual(a.byTier, { VIP: { count: 1, amount: 50000 } })
-  assert.equal(Object.values(a.regsByDay).reduce((x, y) => x + y, 0), 4)
+  assert.equal(Object.values(a.regsByDay).reduce((x, y) => x + y, 0), 3)
 })
 test("aggregateRegistrations ignora inscripciones posteriores al fin del evento", () => {
   const a = aggregateRegistrations([row(2), { registeredAt: START + 10 * H, status: "registered", checkedIn: false }], START, START + 4 * H)

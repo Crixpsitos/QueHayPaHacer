@@ -10,9 +10,9 @@
 - [x] **T6 · Resumen de la cuenta con insights** — series (≤12 eventos × 60 días), orígenes, KPIs con variación, oportunidades, salud; guardado en `summary.json`.
 ### Checkpoint 2: datos verdes con dobles (hecho)
 ## Etapa 3 – Pantallas
-- [ ] **T7 · Gráficas con paleta de marca** — área, barras, anillo de salud, barras de orígenes.
-- [ ] **T8 · Resumen: hero, KPIs, embudo, salud** 
-- [ ] **T9 · Resumen: gráficas, orígenes, oportunidades, eventos activos**
+- [x] **T7 · Gráficas con paleta de marca** — área, barras, anillo de salud, barras de orígenes.
+- [x] **T8 · Resumen: hero, KPIs, embudo, salud** 
+- [x] **T9 · Resumen: gráficas, orígenes, oportunidades, eventos activos**
 - [ ] **T10 · Rendimiento del evento** — por qué funciona, qué falta, salud, categorías, embudo, ritmo.
 ### Checkpoint 3: pantallas en develop, escritorio
 ## Etapa 4 – Medición

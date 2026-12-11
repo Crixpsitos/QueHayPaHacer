@@ -35,3 +35,12 @@ test("conteos inconsistentes no rompen (siguiente > actual se limita a 100 %)", 
   const f = buildFunnel({ views: 10, opened: null, registered: 20, attended: 0 })
   assert.equal(f.stages[0].toNextPct, 100)
 })
+test("asistencia se mide contra los inscritos de eventos ya terminados", () => {
+  const f = buildFunnel({ views: 6100, opened: null, registered: 165, attended: 36, attendedBase: 50 })
+  assert.equal(f.stages[1].toNextPct, 72)
+  assert.equal(f.stages[2].count, 36)
+})
+test("sin eventos terminados con inscritos se omite «Llegaron»", () => {
+  const f = buildFunnel({ views: 6100, opened: null, registered: 165, attended: 0, attendedBase: 0 })
+  assert.deepEqual(f.stages.map((s) => s.key), ["view", "registered"])
+})
