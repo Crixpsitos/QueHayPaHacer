@@ -66,4 +66,6 @@ export interface AccountSummary {
   computedAt: number
   /** Resumen en el formato que ya consume el panel. */
   overview: import("./Studio").OrganizerOverview
+  /** Análisis del Resumen profesional (`studio-insights`). Los resúmenes anteriores no lo traen: se recalculan al abrir. */
+  insights?: import("./insights/account").AccountInsights
 }

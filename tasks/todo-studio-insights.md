@@ -4,11 +4,11 @@
 - [x] **T2 · Salud desglosada** — `insights/health.ts` (+test): 5 componentes con pesos, redistribución sin cupo, «pocos datos» < 30 vistas.
 - [x] **T3 · Oportunidades** — `insights/opportunities.ts` (+test): lista de espera, origen, anticipación, pregunta de origen, asistencia baja; mínimos de datos; orden por impacto.
 - [x] **T4 · Por qué funciona / qué falta** — `insights/strengths.ts` (+test) comparando con el promedio de la cuenta.
-### Checkpoint 1: motor verde
+### Checkpoint 1: motor verde (hecho)
 ## Etapa 2 – Datos
-- [ ] **T5 · Archivo del evento ampliado** — snapshot: `formQuestions`, `publishedAt`, `bySource`; fuente y reconciliación; lectura tolerante.
-- [ ] **T6 · Resumen de la cuenta con insights** — series (≤12 eventos × 60 días), orígenes, KPIs con variación, oportunidades, salud; guardado en `summary.json`.
-### Checkpoint 2: datos verdes con dobles
+- [x] **T5 · Archivo del evento ampliado** — snapshot: `formQuestions`, `publishedAt`, `bySource`; fuente y reconciliación; lectura tolerante.
+- [x] **T6 · Resumen de la cuenta con insights** — series (≤12 eventos × 60 días), orígenes, KPIs con variación, oportunidades, salud; guardado en `summary.json`.
+### Checkpoint 2: datos verdes con dobles (hecho)
 ## Etapa 3 – Pantallas
 - [ ] **T7 · Gráficas con paleta de marca** — área, barras, anillo de salud, barras de orígenes.
 - [ ] **T8 · Resumen: hero, KPIs, embudo, salud** 

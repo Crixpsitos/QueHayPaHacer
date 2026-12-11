@@ -8,10 +8,13 @@ import {
 } from "@/domain/entities/studio/snapshotMath"
 import { foldStats, STATS_WINDOW_DAYS } from "@/domain/entities/studio/insights/statsFold"
 import { bogotaDay } from "@/domain/entities/studio/snapshotMath"
+import { buildAccountInsights } from "@/domain/entities/studio/insights/account"
 import { overviewFromEvents } from "@/domain/entities/studio/overviewFromEvents"
 
 const LOCK_TTL = 60_000
 const MAX_TRIES = 3
+/** Eventos que alimentan el análisis del Resumen (tope de lecturas de Storage por recálculo). */
+const INSIGHT_EVENTS = 12
 const DAY_MS = 86_400_000
 
 /** `now` = hora del servicio al responder (la pantalla la usa para «hace X» sin llamar a Date.now() al renderizar). */
@@ -154,7 +157,7 @@ export class StudioSnapshotService {
   async getAccountSummary(ownerUid: string): Promise<AccountSummaryResult> {
     const [cur, staleMarker] = await Promise.all([this.safeRead<AccountSummary>(snapshotPaths.summary(ownerUid)), this.safeRead(snapshotPaths.stale(ownerUid))])
     const stale = staleMarker !== null
-    if (cur && cur.value.schema === SNAPSHOT_SCHEMA && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false, now: this.clock() }
+    if (cur && cur.value.schema === SNAPSHOT_SCHEMA && cur.value.insights && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false, now: this.clock() }
     return this.recompute(ownerUid, cur, false)
   }
 
@@ -183,13 +186,18 @@ export class StudioSnapshotService {
 
     // Serie por día: inscripciones de este mes de los eventos creados este mes, desde sus archivos (no desde un pipeline).
     const monthEvents = rows.filter((r) => r.createdAt && r.createdAt >= bounds.startOfCurrentMonth)
-    const snaps = await Promise.all(monthEvents.map(async (r) => (force ? this.reconcile(ownerUid, r.id, await this.safeRead(snapshotPaths.event(ownerUid, r.id))) : this.getEventSnapshot(ownerUid, r.id))))
+    // Para el análisis: además, los 12 publicados con más vistas (tope de lecturas; todo sale de archivos, no de pipelines).
+    const top = rows.filter((r) => r.status === "published").sort((a, b) => b.views - a.views).slice(0, INSIGHT_EVENTS)
+    const picked = [...new Map([...monthEvents, ...top].map((r) => [r.id, r])).values()]
+    const snaps = await Promise.all(picked.map(async (r) => (force ? this.reconcile(ownerUid, r.id, await this.safeRead(snapshotPaths.event(ownerUid, r.id))) : this.getEventSnapshot(ownerUid, r.id))))
     const days = Math.round((bounds.startOfNextMonth.getTime() - bounds.startOfCurrentMonth.getTime()) / DAY_MS)
+    const monthIds = new Set(monthEvents.map((r) => r.id))
     const registrationsTimeline = Array.from({ length: days }, (_, i) => {
       const date = new Date(bounds.startOfCurrentMonth.getTime() + DAY_MS * i).toISOString().split("T")[0]
-      return { date, registrations: snaps.reduce((sum, s) => sum + (s?.snapshot.regsByDay[date] ?? 0), 0) }
+      return { date, registrations: snaps.reduce((sum, s) => sum + (s && monthIds.has(s.snapshot.eventId) ? s.snapshot.regsByDay[date] ?? 0 : 0), 0) }
     })
-    return { schema: SNAPSHOT_SCHEMA, computedAt: nowMs, overview: { ...computed, registrationsTimeline } }
+    const insights = buildAccountInsights(snaps.flatMap((s) => (s ? [s.snapshot] : [])), nowMs)
+    return { schema: SNAPSHOT_SCHEMA, computedAt: nowMs, overview: { ...computed, registrationsTimeline }, insights }
   }
 
   // ---------- utilidades ----------

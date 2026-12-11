@@ -185,3 +185,19 @@ test("si fallan las estadísticas, el archivo se arma igual y conserva las serie
   const r = await svc.getEventSnapshot("u1", "e1")
   assert.deepEqual(r!.snapshot.viewsBySource, { instagram: 6, direct: 4 })
 })
+
+test("el resumen incluye análisis y lee como máximo 12 eventos por recálculo", async () => {
+  const { svc, source } = setup()
+  source.eventRows = Array.from({ length: 15 }, (_, i) => ({ id: `e${i}`, title: `E${i}`, status: "published", createdAt: new Date(NOW0 - 90 * 24 * H), endDate: new Date(NOW0 + 24 * H), registrationType: "internal", views: i * 10, registrations: 0, likes: 0, shares: 0, score: 0 }))
+  const r = await svc.getAccountSummary("u1")
+  assert.ok(r.summary.insights)
+  assert.equal(r.summary.insights!.periodDays, 30)
+  assert.equal(source.eventReads, 12)
+  assert.equal(source.statReads, 12)
+})
+test("un resumen guardado sin análisis (versión anterior) se recalcula", async () => {
+  const { svc, store, source } = setup()
+  await store.write(snapshotPaths.summary("u1"), { schema: 1, computedAt: NOW0, overview: {} }, null)
+  await svc.getAccountSummary("u1")
+  assert.equal(source.listReads, 1)
+})

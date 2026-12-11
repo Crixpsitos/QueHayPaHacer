@@ -1,0 +1,71 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { buildAccountInsights } from "./account"
+import { emptyEventSnapshot } from "../snapshotMath"
+import type { EventSnapshot } from "../snapshot"
+
+const DAY = 86_400_000
+const NOW = Date.UTC(2026, 11, 10, 15, 0)
+const dayStr = (back: number) => new Date(NOW - back * DAY - 5 * 3_600_000).toISOString().slice(0, 10)
+
+function snap(id: string, o: Partial<EventSnapshot> = {}): EventSnapshot {
+  const s = emptyEventSnapshot(id, "u1", NOW)
+  return { ...s, title: `Evento ${id}`, status: "published", startDate: NOW + 5 * DAY, endDate: NOW + 5 * DAY + 3_600_000, registrationType: "internal", capacity: 100,
+    createdAt: NOW - 20 * DAY, publishedAt: NOW - 20 * DAY, minPrice: 0, formQuestions: 0, counts: { views: 1000, likes: 10, clicks: 0, shares: 2, registrations: 60, attended: 0, waitlist: 0 },
+    viewsByDay: { [dayStr(2)]: 300, [dayStr(40)]: 100 }, viewsBySource: { instagram: 700, whatsapp: 300 }, regsByDay: { [dayStr(3)]: 40, [dayStr(45)]: 10 }, ...o }
+}
+
+test("sin eventos: sin titular ni oportunidades", () => {
+  const r = buildAccountInsights([], NOW)
+  assert.equal(r.headline, null)
+  assert.deepEqual(r.opportunities, [])
+  assert.equal(r.kpis.views.value, 0)
+})
+test("KPIs: 30 días vs 30 anteriores; sin anterior no hay flecha", () => {
+  const r = buildAccountInsights([snap("a")], NOW)
+  assert.equal(r.kpis.views.value, 300)
+  assert.equal(r.kpis.views.previous, 100)
+  assert.equal(r.kpis.views.direction, "up")
+  assert.equal(r.kpis.registrations.value, 40)
+  const none = buildAccountInsights([snap("a", { viewsByDay: { [dayStr(2)]: 50 }, regsByDay: { [dayStr(3)]: 5 } })], NOW)
+  assert.equal(none.kpis.views.direction, null)
+})
+test("serie diaria de 30 días con ceros", () => {
+  const r = buildAccountInsights([snap("a")], NOW)
+  assert.equal(r.series.days.length, 30)
+  assert.equal(r.series.views.reduce((s, v) => s + v, 0), 300)
+  assert.equal(r.series.regs.reduce((s, v) => s + v, 0), 40)
+})
+test("embudo con totales de los eventos y 3 pasos mientras no se mida el toque", () => {
+  const r = buildAccountInsights([snap("a"), snap("b")], NOW)
+  assert.deepEqual(r.funnel.stages.map((s) => s.key), ["view", "registered", "attended"])
+  assert.equal(r.funnel.stages[0].count, 2000)
+})
+test("orígenes agregados con su %", () => {
+  const r = buildAccountInsights([snap("a"), snap("b")], NOW)
+  assert.equal(r.sources[0].key, "instagram")
+  assert.equal(r.sources[0].views, 1400)
+  assert.equal(r.sources[0].pct, 70)
+})
+test("cartelera: nota, cupo promedio, anticipación y eventos sin pregunta", () => {
+  const r = buildAccountInsights([snap("a"), snap("b", { formQuestions: 2 })], NOW)
+  assert.equal(r.cartelera.fillAvgPct, 60)
+  assert.equal(r.cartelera.noFormCount, 1)
+  assert.ok(r.cartelera.score !== null)
+})
+test("eventos activos: solo los no terminados, por vistas, máx. 5", () => {
+  const list = [1, 2, 3, 4, 5, 6].map((n) => snap(`e${n}`, { counts: { ...snap("x").counts, views: n * 100 } }))
+  list.push(snap("old", { startDate: NOW - 10 * DAY, endDate: NOW - 9 * DAY }))
+  const r = buildAccountInsights(list, NOW)
+  assert.equal(r.activeEvents.length, 5)
+  assert.equal(r.activeEvents[0].id, "e6")
+  assert.ok(!r.activeEvents.some((e) => e.id === "old"))
+})
+test("lista de espera grande genera oportunidad y titular la menciona", () => {
+  const r = buildAccountInsights([snap("a", { counts: { ...snap("x").counts, waitlist: 17 }, minPrice: 40000 })], NOW)
+  assert.equal(r.opportunities[0].id, "waitlist:a")
+  assert.ok(r.headline)
+})
+test("borradores no cuentan", () => {
+  assert.equal(buildAccountInsights([snap("a", { status: "draft" })], NOW).funnel.stages[0].count, 0)
+})
