@@ -24,7 +24,7 @@ export function VerdictCard({ detail }: { detail: PanelDetail }) {
   const { verdict: v, kpis: k } = detail;
   const delta = k.viewsDeltaPct;
   return (
-    <section aria-label="Resumen" className="grid gap-6 rounded-[20px] border border-slate-200 bg-white p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-8">
+    <section aria-label="Resumen" className="grid gap-6 rounded-3xl border border-border bg-white p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-8">
       <div>
         <span className={cn("inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold", CHIP[v.level])}>
           <span aria-hidden className="size-2 rounded-full bg-current" /> {v.label}

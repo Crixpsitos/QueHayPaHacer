@@ -34,7 +34,7 @@ export function ChannelLinksCard({ detail, baseUrl }: { detail: PanelDetail; bas
   };
 
   return (
-    <section className="rounded-[20px] border border-slate-200 bg-white p-5 sm:p-7">
+    <section className="rounded-3xl border border-border bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="text-[22px] font-semibold text-slate-900">Tus enlaces, ya listos</h3>

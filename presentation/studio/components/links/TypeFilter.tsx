@@ -12,14 +12,14 @@ export function TypeFilter({ counts }: { counts: PanelVM["counts"] }) {
   const { nav, go } = usePanelNav();
   if ([counts.event, counts.site, counts.activity].filter(Boolean).length < 2) return null;
   return (
-    <div role="group" aria-label="Mostrar" className="flex w-fit gap-1 rounded-[10px] bg-slate-200 p-1">
+    <div role="group" aria-label="Mostrar" className="flex w-fit gap-1 rounded-full border border-border bg-white p-1">
       {TABS.filter((t) => t.id === "all" || counts[t.id] > 0).map((t) => (
         <button
           key={t.id}
           type="button"
           onClick={() => go({ t: t.id })}
           aria-pressed={nav.t === t.id}
-          className={cn("min-h-11 rounded-[7px] px-4 text-sm focus-visible:outline-2 focus-visible:outline-primary", nav.t === t.id ? "bg-white font-semibold text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}
+          className={cn("min-h-11 rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-primary", nav.t === t.id ? "bg-primary font-semibold text-white" : "text-slate-600 hover:text-slate-900")}
         >
           {t.label} <span className="tabular-nums text-slate-500">({counts[t.id]})</span>
         </button>

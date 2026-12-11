@@ -4,12 +4,12 @@ import { fmt } from "./format";
 /** Del vistazo a la acción, con barras a escala real (si pocas personas llegan al final, se ve pequeño: eso es lo honesto). */
 export function FunnelCard({ kpis }: { kpis: PanelDetail["kpis"] }) {
   const steps = [
-    { label: "Vieron la ficha", sub: "", n: kpis.views, w: 100, color: "bg-slate-900" },
-    { label: "Se interesaron", sub: "compartieron o miraron cómo llegar", n: kpis.interest, w: kpis.views ? (kpis.interest / kpis.views) * 100 : 0, color: "bg-slate-600" },
-    { label: "Hicieron clic en una acción", sub: "comprar, reservar, escribir", n: kpis.action, w: kpis.views ? (kpis.action / kpis.views) * 100 : 0, color: "bg-primary" },
+    { label: "Vieron la ficha", sub: "", n: kpis.views, w: 100, color: "bg-primary-dark" },
+    { label: "Se interesaron", sub: "compartieron o miraron cómo llegar", n: kpis.interest, w: kpis.views ? (kpis.interest / kpis.views) * 100 : 0, color: "bg-[#E56B76]" },
+    { label: "Hicieron clic en una acción", sub: "comprar, reservar, escribir", n: kpis.action, w: kpis.views ? (kpis.action / kpis.views) * 100 : 0, color: "bg-[#E56B76]" },
   ];
   return (
-    <section className="rounded-[20px] border border-slate-200 bg-white p-5 sm:p-7">
+    <section className="rounded-3xl border border-border bg-white p-5 sm:p-7">
       <h3 className="text-xl font-semibold text-slate-900">Del vistazo a la acción</h3>
       <p className="mt-1.5 mb-5 text-sm text-slate-600">Cuántas personas llegan a cada paso. Las barras están a escala real.</p>
       <ol className="flex flex-col gap-[18px]">

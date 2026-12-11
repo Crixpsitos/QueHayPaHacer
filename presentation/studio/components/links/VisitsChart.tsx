@@ -7,7 +7,7 @@ export function VisitsChart({ series, periodDays }: { series: PanelDetail["serie
   const total = points.reduce((n, p) => n + p.views, 0);
   const mid = points[Math.floor(points.length / 2)];
   return (
-    <section className="rounded-[20px] border border-slate-200 bg-white p-5 sm:p-7">
+    <section className="rounded-3xl border border-border bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h3 className="text-xl font-semibold text-slate-900">Visitas por día</h3>
         <span className="text-sm text-slate-500">Últimos {periodDays} días</span>
@@ -21,7 +21,7 @@ export function VisitsChart({ series, periodDays }: { series: PanelDetail["serie
           <div
             key={p.day}
             title={`${shortDay(p.day)}: ${fmt(p.views)}`}
-            className={`min-w-0 flex-1 rounded-t ${peak && p.day === peak.day ? "bg-primary" : "bg-slate-300"}`}
+            className={`min-w-0 flex-1 rounded-t ${peak && p.day === peak.day ? "bg-primary" : "bg-[#F1B7BE]"}`}
             style={{ height: `${Math.max((p.views / max) * 100, p.views > 0 ? 3 : 1)}%` }}
           />
         ))}
