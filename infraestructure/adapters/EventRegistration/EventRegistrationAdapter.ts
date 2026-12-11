@@ -40,6 +40,7 @@ export class EventRegistrationAdapter implements IEventRegistrationRepository {
         registeredAt: Timestamp.now(),
         registrationType: input.registrationType,
         status: "registered",
+        ...(input.source ? { source: input.source } : {}),
         ...(input.formData ? { formData: input.formData } : {}),
       },
       input.sessionId,

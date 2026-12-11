@@ -104,3 +104,13 @@ test("snapshotToEventStats: misma forma que EventStats (curva desde rampByHour; 
   const none = snapshotToEventStats({ ...s, startDate: null, endDate: null, rampByHour: {} })
   assert.equal(none.date.getTime(), 0); assert.deepEqual(none.registrationRamp, [])
 })
+
+test("regsBySource: cuenta el origen de inscritos (no canceladas ni espera) y applyRegistered lo suma", () => {
+  const a = aggregateRegistrations([
+    row(2, { source: "instagram" }), row(3, { source: "instagram" }), row(4, { source: "whatsapp" }), row(5, { status: "canceled", source: "instagram" }), row(6, { status: "waitlist", source: "x" }), row(7),
+  ], START, START + 4 * H)
+  assert.deepEqual(a.regsBySource, { instagram: 2, whatsapp: 1 })
+  const s = applyRegistered({ ...emptyEventSnapshot("e", "u", 0), startDate: START, endDate: START + 4 * H }, START - 2 * H, 1, "instagram")
+  assert.deepEqual(s.regsBySource, { instagram: 1 })
+  assert.deepEqual(applyRegistered(s, START - 2 * H, 2).regsBySource, { instagram: 1 })
+})

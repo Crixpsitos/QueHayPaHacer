@@ -73,3 +73,11 @@ test("lista de espera grande genera oportunidad y titular la menciona", () => {
 test("borradores no cuentan", () => {
   assert.equal(buildAccountInsights([snap("a", { status: "draft" })], NOW).funnel.stages[0].count, 0)
 })
+test("con inscritos que traen origen, cada canal muestra su conversión y la oportunidad de origen puede salir", () => {
+  const mk = (id: string) => snap(id, { counts: { ...snap("x").counts, views: 5000, registrations: 100 }, viewsBySource: { instagram: 4000, whatsapp: 1000 }, regsBySource: { instagram: 20, whatsapp: 80 } })
+  const r = buildAccountInsights([mk("a"), mk("b")], NOW)
+  const ig = r.sources.find((s) => s.key === "instagram")!
+  assert.equal(ig.convPct, 0.5)
+  assert.equal(r.sources.find((s) => s.key === "whatsapp")!.convPct, 8)
+  assert.ok(r.opportunities.some((o) => o.id === "source:instagram"))
+})

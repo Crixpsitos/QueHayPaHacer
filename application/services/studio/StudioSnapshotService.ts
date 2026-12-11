@@ -85,7 +85,7 @@ export class StudioSnapshotService {
       capacity: d.capacity, score: d.score,
       createdAt: d.createdAt, publishedAt: d.publishedAt, minPrice: d.minPrice, formQuestions: d.formQuestions,
       counts: { ...d.analytics, attended: agg.attended, waitlist: agg.waitlist },
-      byTier: agg.byTier, rampByHour: noStart ? {} : agg.rampByHour, regsByDay: agg.regsByDay,
+      byTier: agg.byTier, regsBySource: agg.regsBySource, rampByHour: noStart ? {} : agg.rampByHour, regsByDay: agg.regsByDay,
       truncated: d.truncated, dirty: false, rev: base.rev + 1, updatedAt: now, reconciledAt: now, volatileAt: now,
     }
   }
@@ -99,8 +99,8 @@ export class StudioSnapshotService {
   // ---------- escritura desde las acciones (nunca lanzan) ----------
 
   /** Inscripción interna nueva: suma exacta. */
-  applyRegistered(ownerUid: string, eventId: string, registeredAt: number): Promise<void> {
-    return this.mutate(ownerUid, eventId, (s, now) => applyRegistered(s, registeredAt, now))
+  applyRegistered(ownerUid: string, eventId: string, registeredAt: number, source?: string): Promise<void> {
+    return this.mutate(ownerUid, eventId, (s, now) => applyRegistered(s, registeredAt, now, source))
   }
 
   /** Cualquier otro cambio de inscripciones (cancelar, asistencia, lista de espera…): se reconcilia al abrir. */

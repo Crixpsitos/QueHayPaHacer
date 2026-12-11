@@ -4,6 +4,7 @@ import { createServerContainer } from "@/infraestructure/di/container";
 import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
 import { getTokens } from "next-firebase-auth-edge";
 import { updateTag } from "next/cache";
+import { registrationSource } from "@/domain/entities/analytics/trafficSource";
 import { snapshotRegistered } from "@/app/actions/studio/_snapshotHooks";
 import { eventRegistrationConfirmedNotification, eventRegistrationNotification } from "@/domain/entities/notification/messages";
 import { cookies } from "next/headers";
@@ -14,6 +15,8 @@ export interface RegisterEventActionInput {
   sessionId?: string;
   registrationType: "internal" | "form";
   formData?: Record<string, string | string[] | number | boolean | null | Record<string, unknown>>;
+  /** Origen de la visita (landing) tal como lo calcula el navegador; se valida contra la lista cerrada. */
+  src?: string;
 }
 
 export interface RegisterEventActionResult {
@@ -27,6 +30,7 @@ export async function registerEventAction(
   input: RegisterEventActionInput,
 ): Promise<RegisterEventActionResult> {
   const { eventId, sessionId, registrationType, formData } = input;
+  const source = registrationSource(input.src);
 
   if (!eventId?.trim()) {
     return { error: "El id del evento es requerido." };
@@ -74,11 +78,12 @@ export async function registerEventAction(
       name: name ?? "Usuario",
       email: email ?? "",
       registrationType,
+      ...(source ? { source } : {}),
       ...(formData ? { formData } : {}),
     });
 
     // JSON de Studio al día (suma exacta; nunca rompe la inscripción).
-    await snapshotRegistered(event?.author?.id, eventId.trim(), sessionId);
+    await snapshotRegistered(event?.author?.id, eventId.trim(), sessionId, source ?? undefined);
 
     // Invalidate the event/session cache (analytics.registrations changed) and the per-user registration status
     if (sessionId) {

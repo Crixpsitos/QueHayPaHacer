@@ -3,6 +3,7 @@ import { bogotaDay } from "../snapshotMath"
 import { buildFunnel } from "./funnel"
 import { eventHealth, type Health } from "./health"
 import { pct1 } from "./period"
+import { sourceConversion } from "./sourceConversion"
 import { eventStrengths, type Note } from "./strengths"
 
 const DAY = 86_400_000
@@ -30,7 +31,8 @@ export function eventPerformance(s: EventSnapshot, avg: AccountAverages, now: nu
   const attendancePct = finished && regs > 0 ? r1(pct1(s.counts.attended, regs)) : null
   const daysAhead = s.startDate !== null ? Math.max(0, Math.floor((s.startDate - (s.publishedAt ?? s.createdAt ?? s.startDate)) / DAY)) : 0
   const hasForm = s.formQuestions === null || s.formQuestions === undefined || s.formQuestions > 0
-  const sources = Object.entries(s.viewsBySource ?? {}).map(([key, views]) => ({ label: ({ instagram: "Instagram", whatsapp: "WhatsApp", facebook: "Facebook", tiktok: "TikTok", x: "X", google: "Búsqueda en QHPA", direct: "Directo", link: "Tus enlaces", qr: "Afiche con QR" } as Record<string, string>)[key] ?? key, views, convPct: null as number | null }))
+  const bySrcConv = sourceConversion([s])
+  const sources = Object.entries(s.viewsBySource ?? {}).map(([key, views]) => ({ label: ({ instagram: "Instagram", whatsapp: "WhatsApp", facebook: "Facebook", tiktok: "TikTok", x: "X", google: "Búsqueda en QHPA", direct: "Directo", link: "Tus enlaces", qr: "Afiche con QR" } as Record<string, string>)[key] ?? key, views, convPct: bySrcConv[key] ?? null }))
 
   const health = eventHealth({ views: s.counts.views, capacity: s.capacity ?? 0, registered: regs, attended: s.counts.attended, convPct: conv, avgConvPct: avg.convPct, daysAhead, hasFormQuestion: hasForm, finished })
   const { good, gaps } = eventStrengths({ views: s.counts.views, capacity: s.capacity ?? 0, registered: regs, convPct: conv, avgConvPct: avg.convPct, attendancePct, avgAttendancePct: avg.attendancePct, daysAhead, waitlist: s.counts.waitlist, minPrice: s.minPrice ?? 0, hasFormQuestion: hasForm, sources })

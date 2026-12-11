@@ -16,7 +16,7 @@
 - [x] **T10 · Rendimiento del evento** — por qué funciona, qué falta, salud, categorías, embudo, ritmo.
 ### Checkpoint 3: pantallas en develop, escritorio (hecho)
 ## Etapa 4 – Medición
-- [ ] **T11 · `source` en la inscripción** (cliente → acción → fila → archivo).
+- [x] **T11 · `source` en la inscripción** (cliente → acción → fila → archivo).
 - [ ] **T12 · `register_open`** (seguimiento del botón «Inscribirme» → embudo de 4 pasos y oportunidad de origen).
 ## Etapa 5
 - [ ] **T13 · Verificación final** — develop con evento de prueba, typecheck, test, build, memoria, push.

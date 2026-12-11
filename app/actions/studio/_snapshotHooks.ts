@@ -14,8 +14,8 @@ const run = async (what: string, fn: () => Promise<unknown>) => {
 }
 
 /** Inscripción interna nueva: suma exacta. */
-export const snapshotRegistered = (ownerUid: string | undefined, eventId: string, sessionId?: string) =>
-  ownerUid && !sessionId ? run("registered", () => createServerContainer().studioSnapshotService.applyRegistered(ownerUid, eventId, Date.now())) : Promise.resolve()
+export const snapshotRegistered = (ownerUid: string | undefined, eventId: string, sessionId?: string, source?: string) =>
+  ownerUid && !sessionId ? run("registered", () => createServerContainer().studioSnapshotService.applyRegistered(ownerUid, eventId, Date.now(), source)) : Promise.resolve()
 
 /** Cambio en inscripciones que no se aplica por diferencia (cancelar, asistencia, lista de espera…): se reconcilia al abrir. */
 export const snapshotDirty = (ownerUid: string | undefined, eventId: string, sessionId?: string) =>

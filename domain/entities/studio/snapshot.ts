@@ -6,6 +6,8 @@ export interface RegRow {
   registeredAt: number
   status: "registered" | "waitlist" | "accepted" | "canceled"
   checkedIn: boolean
+  /** Origen de la visita (solo inscripciones nuevas). */
+  source?: string | null
   tier?: string | null
   paidAmount?: number
 }
@@ -45,6 +47,8 @@ export interface EventSnapshot {
   minPrice?: number
   /** Preguntas del formulario de inscripción; null = el evento no usa formulario (no aplica). */
   formQuestions?: number | null
+  /** Inscritos por origen (solo inscripciones nuevas, que traen `source`). Con `viewsBySource` da la conversión por canal. */
+  regsBySource?: Record<string, number>
   /** Vistas por día (Bogotá) y por origen de los últimos 60 días, desde `events/{id}/stats`. */
   viewsByDay?: Record<string, number>
   viewsBySource?: Record<string, number>

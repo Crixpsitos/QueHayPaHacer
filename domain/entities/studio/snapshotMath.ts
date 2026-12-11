@@ -33,6 +33,7 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
   const rampByHour: Record<string, number> = {}
   const regsByDay: Record<string, number> = {}
   const byTier: Record<string, { count: number; amount: number }> = {}
+  const regsBySource: Record<string, number> = {}
   let attended = 0
   let waitlist = 0
   for (const r of rows) {
@@ -40,7 +41,10 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
     if (r.status === "waitlist") waitlist++
     if (r.checkedIn || r.status === "accepted") attended++
     // La lista de espera es demanda sin cupo: no cuenta como «inscritos por día» (sí en la curva de ritmo, como antes).
-    if (r.status !== "waitlist") bump(regsByDay, bogotaDay(r.registeredAt))
+    if (r.status !== "waitlist") {
+      bump(regsByDay, bogotaDay(r.registeredAt))
+      if (r.source) bump(regsBySource, r.source)
+    }
     if (r.registeredAt <= endMs) bump(rampByHour, String(hoursBefore(startMs, r.registeredAt)))
     if (r.tier && (r.paidAmount ?? 0) > 0) {
       const t = (byTier[r.tier] ??= { count: 0, amount: 0 })
@@ -48,7 +52,7 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
       t.amount += r.paidAmount ?? 0
     }
   }
-  return { rampByHour, regsByDay, byTier, attended, waitlist }
+  return { rampByHour, regsByDay, regsBySource, byTier, attended, waitlist }
 }
 
 /** Curva de ritmo: acumulado continuo hasta la hora/día 0. Eje por horas si el horizonte es ≤48 h; si no, por días. */
@@ -73,13 +77,15 @@ export function rampFromHours(rampByHour: Record<string, number>): { unit: "hour
 }
 
 /** Una inscripción interna nueva: suma exacta sin releer Firestore. Sin fecha de inicio no se puede ubicar en la curva → dirty. */
-export function applyRegistered(s: EventSnapshot, registeredAt: number, now: number): EventSnapshot {
+export function applyRegistered(s: EventSnapshot, registeredAt: number, now: number, source?: string): EventSnapshot {
   if (s.startDate === null) return markDirty(s, now)
   const rampByHour = { ...s.rampByHour }
   const regsByDay = { ...s.regsByDay }
   if (s.endDate === null || registeredAt <= s.endDate) bump(rampByHour, String(hoursBefore(s.startDate, registeredAt)))
   bump(regsByDay, bogotaDay(registeredAt))
-  return { ...s, counts: { ...s.counts, registrations: s.counts.registrations + 1 }, rampByHour, regsByDay, rev: s.rev + 1, updatedAt: now }
+  const regsBySource = { ...(s.regsBySource ?? {}) }
+  if (source) bump(regsBySource, source)
+  return { ...s, counts: { ...s.counts, registrations: s.counts.registrations + 1 }, rampByHour, regsByDay, regsBySource, rev: s.rev + 1, updatedAt: now }
 }
 
 export const markDirty = (s: EventSnapshot, now: number): EventSnapshot => ({ ...s, dirty: true, rev: s.rev + 1, updatedAt: now })

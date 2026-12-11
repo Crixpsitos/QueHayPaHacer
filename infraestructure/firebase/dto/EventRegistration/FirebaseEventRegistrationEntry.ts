@@ -27,5 +27,7 @@ export interface FirebaseEventRegistrationEntry {
   status: "registered" | "waitlist" | "accepted" | "canceled";
   /** Secreto de check-in (12 chars Crockford base32). Se crea al pedir el QR; se borra al cancelar. */
   checkInCode?: string;
+  /** Origen de la visita que terminó en esta inscripción (instagram, whatsapp, link…). Solo inscripciones nuevas. */
+  source?: string;
   formData?: Record<string, string | string[] | number | boolean | null | Record<string, unknown>>;
 }

@@ -21,6 +21,8 @@ export interface RegisterEventInput {
   name: string;
   email: string;
   registrationType: "internal" | "form";
+  /** De dónde llegó quien se inscribe (lista cerrada, ya validada). */
+  source?: string;
   formData?: Record<string, string | string[] | number | boolean | null | Record<string, unknown>>;
 }
 

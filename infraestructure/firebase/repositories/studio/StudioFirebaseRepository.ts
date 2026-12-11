@@ -184,7 +184,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
       const LIMIT = 5000;
       const regs = await ref
         .collection("registrations")
-        .select("registeredAt", "status", "checkedInAt", "tier", "paidAmount")
+        .select("registeredAt", "status", "checkedInAt", "tier", "paidAmount", "source")
         .limit(LIMIT + 1)
         .get();
       truncated = regs.size > LIMIT;
@@ -194,6 +194,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
         checkedIn: d.get("checkedInAt") != null,
         tier: (d.get("tier") as string | null | undefined) ?? null,
         paidAmount: n(d.get("paidAmount")),
+        source: (d.get("source") as string | null | undefined) ?? null,
       }));
     }
     return {

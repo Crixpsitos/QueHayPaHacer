@@ -4,6 +4,7 @@ import { buildFunnel } from "./funnel"
 import { eventHealth } from "./health"
 import { buildOpportunities, type EventFacts, type Opportunity } from "./opportunities"
 import { change, pct1, type Change } from "./period"
+import { sourceConversion } from "./sourceConversion"
 
 const DAY = 86_400_000
 export const PERIOD_DAYS = 30
@@ -53,8 +54,9 @@ export function buildAccountInsights(all: EventSnapshot[], now: number): Account
   const bySource: Record<string, number> = {}
   for (const e of snaps) for (const [k, v] of Object.entries(e.viewsBySource ?? {})) bySource[k] = (bySource[k] ?? 0) + v
   const srcTotal = Object.values(bySource).reduce((s, v) => s + v, 0)
+  const conv = sourceConversion(snaps)
   const sources: SourceRow[] = Object.entries(bySource).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 6)
-    .map(([key, v]) => ({ key, label: LABELS[key] ?? key, views: v, pct: Math.floor((v / srcTotal) * 100), convPct: null }))
+    .map(([key, v]) => ({ key, label: LABELS[key] ?? key, views: v, pct: Math.floor((v / srcTotal) * 100), convPct: conv[key] ?? null }))
 
   const avgConv = totals.views > 0 ? pct1(totals.regs, totals.views) : null
   const healths = snaps.map((s) => eventHealth({

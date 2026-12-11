@@ -35,3 +35,22 @@ export function trafficSource(i: { utm_source?: string; ref?: string; qr?: strin
   if (isHostOrSub(host, OWN_HOST)) return "direct"
   return HOSTS.find(([, d]) => isHostOrSub(host, d))?.[0] ?? "other"
 }
+
+/** Canal automático → plataforma. Una sola tabla para que visitas e inscripciones agrupen igual. */
+const CHANNEL_PLATFORM: Record<Channel, string> = { ig: "instagram", ig_h: "instagram", wa: "whatsapp", wc: "whatsapp", fb: "facebook", x: "x", tt: "tiktok", qr: "qr", em: "email" }
+
+/** Clave de `viewsBy`/`bySource` (`ch_ig`, `instagram`, `link`…) → plataforma (`instagram`…). Lo demás pasa tal cual. */
+export function platformOfKey(key: string): string {
+  return key.startsWith("ch_") && isChannel(key.slice(3)) ? CHANNEL_PLATFORM[key.slice(3) as Channel] : key
+}
+
+const REG_SOURCES = new Set<string>([...SOURCES, "link", "qr", "email"])
+/** Origen que se guarda en una inscripción. Entrada del navegador (no confiable): solo claves de la lista cerrada, si no `null`. */
+export function registrationSource(raw: unknown): string | null {
+  if (typeof raw !== "string" || raw.length > 40) return null
+  const s: TrafficSource | null = SOURCES.includes(raw as never) || /^link:[A-Za-z0-9]{7}$/.test(raw) || /^ch:[a-z_]{1,4}$/.test(raw) ? (raw as TrafficSource) : null
+  if (!s) return null
+  if (s.startsWith("ch:") && !isChannel(s.slice(3))) return null
+  const key = platformOfKey(sourceKey(s))
+  return REG_SOURCES.has(key) ? key : null
+}

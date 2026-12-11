@@ -8,7 +8,7 @@ import { Section } from "@/app/components/layout/shared/Section";
 import { cn } from "@/app/lib/utils/cn";
 import type { EventViewModel } from "../view-models/EventViewModel";
 import { registerEventAction } from "@/app/actions/events/register-event.action";
-import { trackEventAction } from "@/app/lib/eventTrack";
+import { landingSource, trackEventAction } from "@/app/lib/eventTrack";
 import { eventOutHref } from "@/app/r/_lib/outHref";
 import { EventAttendeesDialog } from "./EventAttendeesDialog";
 import { expressInterestAction } from "@/app/actions/events/express-interest.action";
@@ -287,6 +287,7 @@ export function EventDetailClient({
                 eventId: event.id,
                 ...(sessionId ? { sessionId } : {}),
                 registrationType: event.registrationType as "internal" | "form",
+                src: landingSource({ href: window.location.href, referrer: document.referrer }),
                 ...(formData ? { formData: formData as Record<string, string | string[] | number | boolean | null | Record<string, unknown>> } : {}),
               });
               void invalidateMyData();

@@ -72,3 +72,17 @@ test("sourceKey: ch:ig → ch_ig (clave cerrada, sin texto libre)", () => {
   assert.equal(sourceKey("ch:wa"), "ch_wa");
   assert.equal(sourceKey("instagram"), "instagram");
 });
+
+test("registrationSource: solo claves de la lista cerrada, canales por plataforma, basura = null", async () => {
+  const { registrationSource, platformOfKey } = await import("./trafficSource")
+  assert.equal(registrationSource("instagram"), "instagram")
+  assert.equal(registrationSource("ch:ig_h"), "instagram")
+  assert.equal(registrationSource("ch:wc"), "whatsapp")
+  assert.equal(registrationSource("link:Ab12Cd3"), "link")
+  assert.equal(registrationSource("ch:zzz"), null)
+  assert.equal(registrationSource("<script>"), null)
+  assert.equal(registrationSource(undefined), null)
+  assert.equal(registrationSource("x".repeat(80)), null)
+  assert.equal(platformOfKey("ch_tt"), "tiktok")
+  assert.equal(platformOfKey("google"), "google")
+})
