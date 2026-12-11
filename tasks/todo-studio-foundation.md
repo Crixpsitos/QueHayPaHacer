@@ -39,7 +39,7 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
 - [ ] Premium cae en Studio desde `/mis-eventos` · [ ] un fallo simulado no muestra ceros · [ ] build limpio (`pnpm build`, segundo intento) · [ ] revisión con el usuario
 
 ## Fase 4 — Marco
-- [ ] **T7 · Modelo de navegación con grupos** (S) · dep: —
+- [x] **T7 · Modelo de navegación con grupos** (S) · dep: —
   - Acepta: `STUDIO_NAV` pasa a grupos (Principal: Resumen, Eventos · Crecimiento: Visitas y enlaces · Cuenta: Colaboradores, Soporte); helper de ítems planos para la barra móvil (máx. 5 por ahora); `getActiveSectionLabel` y modo limitado siguen igual; todo probado.
   - Verifica: `pnpm test` (nuevo `navigation.test.ts`).
   - Archivos: `presentation/studio/lib/navigation.ts`, `presentation/studio/lib/navigation.test.ts`.

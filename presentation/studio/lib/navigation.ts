@@ -17,13 +17,35 @@ export interface StudioNavItem {
   exact?: boolean;
 }
 
-export const STUDIO_NAV: StudioNavItem[] = [
-  { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true },
-  { label: "Mis eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays },
-  { label: "Visitas y enlaces", short: "Visitas", href: "/studio/links", icon: Link2 },
-  { label: "Colaboradores", short: "Equipo", href: "/studio/collaborators", icon: Users },
-  { label: "Soporte prioritario", short: "Soporte", href: "/studio/support", icon: LifeBuoy },
+export interface StudioNavGroup {
+  title: string;
+  items: StudioNavItem[];
+}
+
+/** Sidebar por grupos. Un ítem entra cuando se entrega su módulo (nunca enlaces muertos). */
+export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
+  {
+    title: "Principal",
+    items: [
+      { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true },
+      { label: "Mis eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays },
+    ],
+  },
+  {
+    title: "Crecimiento",
+    items: [{ label: "Visitas y enlaces", short: "Visitas", href: "/studio/links", icon: Link2 }],
+  },
+  {
+    title: "Cuenta",
+    items: [
+      { label: "Colaboradores", short: "Equipo", href: "/studio/collaborators", icon: Users },
+      { label: "Soporte prioritario", short: "Soporte", href: "/studio/support", icon: LifeBuoy },
+    ],
+  },
 ];
+
+/** Lista plana (barra móvil y etiqueta de sección). */
+export const STUDIO_NAV: StudioNavItem[] = STUDIO_NAV_GROUPS.flatMap((g) => g.items);
 
 /** Modo limitado (miembro de equipo sin Premium propio): solo los eventos donde participa. */
 export const STUDIO_NAV_LIMITED: StudioNavItem[] = [
