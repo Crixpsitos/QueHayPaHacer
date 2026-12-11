@@ -20,7 +20,7 @@ export function ScannerCard({ eventId }: { eventId: string }) {
         <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white" style={{ background: BRAND.wine }}>
           <QrCode className="size-4" aria-hidden />Abrir cámara
         </button>
-        <Link href={`/studio/events/${eventId}/door`} className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-50">
+        <Link href={`/studio/door/${eventId}`} className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-50">
           <Smartphone className="size-4" aria-hidden />Puerta en el celular
         </Link>
       </div>

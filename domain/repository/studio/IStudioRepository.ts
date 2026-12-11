@@ -57,6 +57,8 @@ export interface IStudioRepository {
   getPaymentRows(eventId: string): Promise<{ tier?: string | null; paidAmount?: number | null }[]>;
   /** Check-in por código QR: busca la inscripción por `checkInCode` y sella `checkedInAt`. */
   checkInByCode(eventId: string, code: string, sessionId: string | undefined, actingUid: string): Promise<CheckInByCodeResult>;
+  /** Últimos ingresos (más recientes primero): nombre, categoría y hora. */
+  getRecentCheckIns(eventId: string, limit: number): Promise<{ name: string; tier: string | null; at: number }[]>;
   removeParticipant(eventId: string, userId: string, sessionId?: string): Promise<void>;
   incrementExternalRegistrationClick(eventId: string): Promise<void>;
   getFormResponses(eventId: string, userId: string): Promise<FormResponseAnswer[]>;

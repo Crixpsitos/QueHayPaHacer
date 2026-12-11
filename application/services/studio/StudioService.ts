@@ -63,6 +63,10 @@ export class StudioService {
     return this.repository.getPaymentRows(eventId);
   }
 
+  getRecentCheckIns(eventId: string, limit: number) {
+    return this.repository.getRecentCheckIns(eventId, limit);
+  }
+
   checkInByCode(eventId: string, code: string, sessionId: string | undefined, actingUid: string) {
     return this.repository.checkInByCode(eventId, code, sessionId, actingUid);
   }

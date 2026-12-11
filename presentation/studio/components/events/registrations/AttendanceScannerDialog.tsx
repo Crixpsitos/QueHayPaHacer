@@ -50,23 +50,16 @@ export function AttendanceScannerDialog({ eventId, sessionId, open, onOpenChange
   );
 }
 
-function ScannerBody({ eventId, sessionId }: { eventId: string; sessionId?: string }) {
+export function ScannerBody({ eventId, sessionId }: { eventId: string; sessionId?: string }) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const busy = useRef(false);
   const last = useRef({ text: "", at: 0 });
 
-  const [camera, setCamera] = useState<CameraState>(() =>
-    hasCameraApi() ? "starting" : "off",
-  );
-  const [cameraMsg, setCameraMsg] = useState(() =>
-    hasCameraApi()
-      ? ""
-      : window.isSecureContext
-        ? NO_CAMERA
-        : "La cámara solo funciona en una conexión segura (https). Escribe el código.",
-  );
+  // Igual en servidor y cliente (sin `window`): la cámara real se decide al montar, en el efecto de abajo.
+  const [camera, setCamera] = useState<CameraState>("starting");
+  const [cameraMsg, setCameraMsg] = useState("");
   const still = useReducedMotion();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [outcomeSeq, setOutcomeSeq] = useState(0); // reinicia la animación en cada resultado
@@ -109,7 +102,11 @@ function ScannerBody({ eventId, sessionId }: { eventId: string; sessionId?: stri
   // La cámara se enciende UNA vez al montar. Antes el efecto dependía de `camera`: al pasar de "starting" a "on" React corría la
   // limpieza del primer efecto, que detenía la pista (se veía medio segundo y quedaba oscuro) y el nuevo efecto no la volvía a abrir.
   useEffect(() => {
-    if (!hasCameraApi()) return;
+    if (!hasCameraApi()) {
+      setCamera("off");
+      setCameraMsg(window.isSecureContext ? NO_CAMERA : "La cámara solo funciona en una conexión segura (https). Escribe el código.");
+      return;
+    }
     let stopped = false;
     let raf = 0;
     let stream: MediaStream | undefined;

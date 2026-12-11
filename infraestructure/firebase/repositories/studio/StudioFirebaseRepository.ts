@@ -1114,6 +1114,12 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
    * colección del evento/sesión (consulta de igualdad, sin índice compuesto) y sella
    * `checkedInAt`. Idempotente. Exige `requiresAttendance` en el evento/sesión.
    */
+  /** Últimos ingresos del evento: una consulta ordenada por `checkedInAt` (excluye a quien no ha ingresado). */
+  async getRecentCheckIns(eventId: string, limit: number): Promise<{ name: string; tier: string | null; at: number }[]> {
+    const snap = await this.db.collection("events").doc(eventId).collection("registrations").orderBy("checkedInAt", "desc").limit(Math.min(Math.max(limit, 1), 20)).get();
+    return snap.docs.map((d) => ({ name: String(d.get("name") ?? "Asistente"), tier: (d.get("tier") as string | null | undefined) ?? null, at: (d.get("checkedInAt") as Timestamp).toMillis() }));
+  }
+
   async checkInByCode(
     eventId: string,
     code: string,
