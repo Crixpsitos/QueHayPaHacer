@@ -103,8 +103,11 @@ export function ScannerBody({ eventId, sessionId }: { eventId: string; sessionId
   // limpieza del primer efecto, que detenía la pista (se veía medio segundo y quedaba oscuro) y el nuevo efecto no la volvía a abrir.
   useEffect(() => {
     if (!hasCameraApi()) {
+      // Detectar la cámara solo es posible en el navegador (el servidor no tiene `window`): se decide al montar, no al renderizar.
+      /* eslint-disable react-hooks/set-state-in-effect */
       setCamera("off");
       setCameraMsg(window.isSecureContext ? NO_CAMERA : "La cámara solo funciona en una conexión segura (https). Escribe el código.");
+      /* eslint-enable react-hooks/set-state-in-effect */
       return;
     }
     let stopped = false;

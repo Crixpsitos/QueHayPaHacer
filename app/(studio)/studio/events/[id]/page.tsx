@@ -1,42 +1,62 @@
 import { notFound } from "next/navigation";
-import { requireEventPermission } from "@/app/actions/_session";
 import { Suspense } from "react";
+import { requireEventPermission } from "@/app/actions/_session";
+import { fetchEventDetailById } from "@/presentation/events/data/eventDetailFetchers";
 import { EventTeamSection, TeamRoleBanner } from "@/presentation/studio/components/events/EventTeamSection";
 import { EventDetailHeader } from "@/presentation/studio/components/events/EventDetailHeader";
+import { EventTabs } from "@/presentation/studio/components/events/EventTabs";
+import { AttendanceTab } from "@/presentation/studio/components/events/tabs/AttendanceTab";
+import { MultiDateTab } from "@/presentation/studio/components/events/tabs/MultiDateTab";
+import { PerformanceTab } from "@/presentation/studio/components/events/tabs/PerformanceTab";
 import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
+import { EVENT_TABS, resolveEventTab } from "@/presentation/studio/lib/eventTabs";
 import { toEventStatsViewModel } from "@/presentation/studio/mapper/EventStatsViewModelMapper";
 
 interface EventDetailPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-export default async function EventDetailPage({ params }: EventDetailPageProps) {
-  const { id } = await params;
+/**
+ * Detalle del evento en Studio: una sola página que pinta la pestaña activa (`?tab=`). Cada pestaña carga solo lo suyo.
+ * Un evento con varias fechas pinta su resumen por fecha; cada fecha es la ruta `/session/[sessionId]`.
+ */
+export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   // Permiso por rol aquí (no basta el layout): stats e inscritos traen PII.
   const access = await requireEventPermission(id, "view_event_studio");
   if (!access) notFound();
 
-  // Desde el archivo JSON del evento (compartido con los slots dentro de la misma petición).
+  const event = await fetchEventDetailById(id);
+  if (event?.eventType === "multi-date") return <MultiDateTab id={id} />;
+
+  // Desde el archivo JSON del evento (compartido con las pestañas dentro de la misma petición).
   const fromSnapshot = await getEventStatsFromSnapshot(access.ownerId, id);
   if (!fromSnapshot) notFound();
-  const domainStats = fromSnapshot.stats;
+  const stats = toEventStatsViewModel(fromSnapshot.stats, access.role);
 
-  const stats = toEventStatsViewModel(domainStats, access.role);
+  const tab = resolveEventTab(sp.tab, access.role);
+  const tabs = EVENT_TABS.map((t) => t.key).filter((k) => resolveEventTab(k, access.role) === k);
 
   return (
     <div className="space-y-6">
-    <TeamRoleBanner role={access.role} />
-    <EventDetailHeader
-      eventId={stats.eventId}
-      name={stats.name}
-      status={stats.status}
-      date={stats.date}
-      registrationType={stats.registrationType}
-      viewerRole={stats.viewerRole}
-    />
-    <Suspense fallback={null}>
-      <EventTeamSection eventId={id} role={access.role} />
-    </Suspense>
+      <TeamRoleBanner role={access.role} />
+      <EventDetailHeader
+        eventId={stats.eventId}
+        name={stats.name}
+        status={stats.status}
+        date={stats.date}
+        registrationType={stats.registrationType}
+        viewerRole={stats.viewerRole}
+      />
+      <EventTabs eventId={id} active={tab} show={tabs} />
+      {tab === "rendimiento" && <PerformanceTab id={id} />}
+      {tab === "asistencia" && <AttendanceTab id={id} sp={sp} />}
+      {tab === "equipo" && (
+        <Suspense fallback={null}>
+          <EventTeamSection eventId={id} role={access.role} />
+        </Suspense>
+      )}
     </div>
   );
 }

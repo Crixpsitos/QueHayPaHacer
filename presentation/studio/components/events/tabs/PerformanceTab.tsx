@@ -9,12 +9,12 @@ import { EventPerformancePanel } from "@/presentation/studio/components/events/p
 import { getEventPerformance } from "@/presentation/studio/lib/eventPerformance";
 import { toEventStatsViewModel } from "@/presentation/studio/mapper/EventStatsViewModelMapper";
 
-interface SlotProps {
-  params: Promise<{ id: string }>;
+interface TabProps {
+  id: string;
 }
 
-export default async function EventStatsSlot({ params }: SlotProps) {
-  const { id } = await params;
+/** Pestaña «Rendimiento» del evento: insights, embudo, ritmo y salud. */
+export async function PerformanceTab({ id }: TabProps) {
   // Permiso por rol aquí (no basta el layout). Control de acceso entra al Studio pero no ve estadísticas.
   const access = await requireEventPermission(id, "view_event_studio");
   if (!access) notFound();
@@ -34,8 +34,7 @@ export default async function EventStatsSlot({ params }: SlotProps) {
         refreshing={fromSnapshot.refreshing}
         action={refreshEventAction.bind(null, id)}
       />
-      {performance && <EventPerformancePanel p={performance} />}
-      <EventStatsPanel stats={stats} />
+      {performance ? <EventPerformancePanel p={performance} /> : <EventStatsPanel stats={stats} />}
     </div>
   );
 }

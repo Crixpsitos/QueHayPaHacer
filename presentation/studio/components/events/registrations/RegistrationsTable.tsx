@@ -193,7 +193,7 @@ export function RegistrationsTable({
     });
     const res = await removeParticipantAction(eventId, userId, sessionId);
     if (!res.success) notify.error(res.error ?? "Error al quitar participante.");
-    // Refresca los Server Components de la ruta (slot @stats: card "Registros" y
+    // Refresca los Server Components de la ruta (pestaña Rendimiento: card "Registros" y
     // gráficas) para que reflejen el contador actualizado. En éxito muestra el
     // valor decrementado; en error restaura la fila desde la verdad del servidor.
     router.refresh();
@@ -221,7 +221,7 @@ export function RegistrationsTable({
     const failed = results.filter((r) => !r.success).length;
     if (failed) notify.error(`No se pudieron quitar ${failed} de ${ids.length}.`);
     else notify.success(`${ids.length} participante(s) removido(s).`);
-    // Sincroniza el slot @stats (contador "Registros" y gráficas) con el servidor.
+    // Sincroniza la pestaña Rendimiento (contador "Registros" y gráficas) con el servidor.
     router.refresh();
   };
 

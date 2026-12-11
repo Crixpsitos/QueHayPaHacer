@@ -12,20 +12,20 @@ import { getCachedEventRegistrations } from "@/presentation/studio/lib/cachedStu
 import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
 import { toEventRegistrationsViewModel } from "@/presentation/studio/mapper/EventRegistrationsViewModelMapper";
 
-interface SlotProps {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+interface TabProps {
+  id: string;
+  /** Query params de la página (orden, límite, búsqueda, cursor, estado). */
+  sp: { [key: string]: string | string[] | undefined };
 }
 
 const LIMIT_OPTIONS = [10, 25, 50, 100];
 const DEFAULT_LIMIT = 10;
 
-export default async function EventRegistrationsSlot({ params, searchParams }: SlotProps) {
-  const { id } = await params;
+/** Pestaña «Asistencia» del evento: franja, tabla, Puerta/QR, histograma, fila de espera y respuestas. */
+export async function AttendanceTab({ id, sp }: TabProps) {
   // Permiso por rol aquí (no basta el layout): inscritos traen PII (se enmascara por rol en el mapper).
   const access = await requireEventPermission(id, "view_registrations");
   if (!access) notFound();
-  const sp = await searchParams;
 
   // Orden, límite, búsqueda y paginación vienen por query params:
   // ?sort=&dir=&limit=&q=&cursor=&direction=
@@ -75,16 +75,18 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
   return (
     <div className="space-y-6">
       <AttendanceKpiStrip k={attendance.kpis} />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        {can(access.role, "scan_attendance") ? <ScannerCard eventId={id} /> : null}
-        <CheckInHistogramCard h={attendance.histogram} />
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-3">
+          <h2 className="font-heading text-xl font-extrabold text-zinc-900">Quién viene</h2>
+          <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} />
+          {panel}
+        </div>
+        <div className="space-y-5">
+          {can(access.role, "scan_attendance") ? <ScannerCard eventId={id} /> : null}
+          <CheckInHistogramCard h={attendance.histogram} />
+        </div>
       </div>
       {waitlist}
-      <div className="space-y-3">
-        <h2 className="font-heading text-xl font-extrabold text-zinc-900">Quién viene</h2>
-        <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} />
-        {panel}
-      </div>
       {can(access.role, "view_stats") && <FormAnswersSection questions={attendance.questions} truncated={attendance.truncated} />}
     </div>
   );

@@ -37,7 +37,7 @@ const CHIPS: { key: AttendanceFilter; label: string }[] = [{ key: "all", label: 
 /** Filtro por estado: enlaces con `?status=` (el servidor filtra; sin JS). Conserva búsqueda y tamaño de página, reinicia el cursor. */
 export function AttendanceFilterChips({ status, limit, query, sort, dir }: { status: AttendanceFilter; limit: number; query: string; sort: string; dir: string }) {
   const href = (s: AttendanceFilter) => {
-    const p = new URLSearchParams({ limit: String(limit), sort, dir })
+    const p = new URLSearchParams({ tab: "asistencia", limit: String(limit), sort, dir })
     if (query) p.set("q", query)
     if (s !== "all") p.set("status", s)
     return `?${p.toString()}`

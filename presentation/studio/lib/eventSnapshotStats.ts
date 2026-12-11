@@ -12,7 +12,7 @@ export interface EventStatsFromSnapshot {
 
 /**
  * Stats de un evento (no de una fecha) desde su archivo JSON. `cache` de React comparte el resultado entre la página y los slots
- * (@stats, @registrations) DENTRO de la misma petición; no hay `use cache` porque con varias instancias un `updateTag` no llegaría
+ * (pestañas de `page.tsx`) DENTRO de la misma petición; no hay `use cache` porque con varias instancias un `updateTag` no llegaría
  * a todas. El `ownerId` sale de `requireEventPermission`, nunca del cliente.
  */
 export const getEventStatsFromSnapshot = cache(async (ownerId: string, eventId: string): Promise<EventStatsFromSnapshot | null> => {

@@ -26,9 +26,7 @@ const DEFAULT_LIMIT = 10;
  * (encabezado + gráficas + tabla de inscritos), porque una sesión tiene su
  * propia fecha, `registrationType` y subcolección `registrations`.
  *
- * Vive dentro del slot `@multidate` (no en `children`) para que el layout, que
- * ya ramifica por `eventType`, la renderice sin activar los slots
- * `stats`/`registrations`, que asumen un evento único.
+ * Es una ruta normal bajo el evento (ya no hay slots paralelos).
  */
 export default async function StudioSessionDetailPage({
   params,
