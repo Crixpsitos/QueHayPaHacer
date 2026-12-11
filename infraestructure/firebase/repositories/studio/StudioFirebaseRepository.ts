@@ -54,6 +54,10 @@ const {
   documentMatches,
   score,
   variable,
+  or,
+  and,
+  not,
+  exists,
 } = Pipelines;
 
 /** Datos básicos de un usuario usados para nombrar inscritos en la tabla. */
@@ -537,6 +541,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
         cursor,
         direction = "next",
         search,
+        status = "all",
       } = params;
 
       const EMPTY = { registrations: [], nextCursor: null, prevCursor: null };
@@ -612,6 +617,12 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
 
       // Las canceladas no son asistentes (ni en la tabla ni en el CSV).
       stage = stage.where(field("status").notEqual("canceled"));
+
+      // Filtro por estado (Asistencia): en servidor, para que conteo y paginación sean verdaderos.
+      const arrived = or(field("status").equal("accepted"), and(exists(field("checkedInAt")), field("checkedInAt").notEqual(null)));
+      if (status === "arrived") stage = stage.where(arrived);
+      else if (status === "waitlist") stage = stage.where(field("status").equal("waitlist"));
+      else if (status === "missing") stage = stage.where(and(field("status").notEqual("waitlist"), not(arrived)));
 
       if (cursorValue !== undefined) {
         stage = stage.where(

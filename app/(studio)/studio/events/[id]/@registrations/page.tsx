@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
+import { can } from "@/domain/entities/events/teamAccess";
 import { requireEventPermission } from "@/app/actions/_session";
 import { RegistrationsPanel } from "@/presentation/studio/components/events/registrations/RegistrationsPanel";
 import { DraftEventNotice } from "@/presentation/studio/components/events/registrations/DraftEventNotice";
+import { AttendanceFilterChips, AttendanceKpiStrip, CheckInHistogramCard, FormAnswersSection } from "@/presentation/studio/components/events/attendance/AttendanceBlocks";
+import { ScannerCard } from "@/presentation/studio/components/events/attendance/ScannerCard";
+import { getEventAttendance } from "@/presentation/studio/lib/eventAttendance";
+import { ATTENDANCE_FILTERS, type AttendanceFilter } from "@/domain/entities/studio/Studio";
 import { getCachedEventRegistrations } from "@/presentation/studio/lib/cachedStudioData";
 import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
 import { toEventRegistrationsViewModel } from "@/presentation/studio/mapper/EventRegistrationsViewModelMapper";
@@ -30,6 +35,7 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
   const search = typeof sp.q === "string" ? sp.q.trim() || undefined : undefined;
   const cursor = typeof sp.cursor === "string" ? sp.cursor : undefined;
   const direction = sp.direction === "prev" ? "prev" : "next";
+  const status: AttendanceFilter = ATTENDANCE_FILTERS.includes(sp.status as AttendanceFilter) ? (sp.status as AttendanceFilter) : "all";
 
   const fromSnapshot = await getEventStatsFromSnapshot(access.ownerId, id);
   if (!fromSnapshot) notFound();
@@ -47,10 +53,12 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
     cursor,
     direction,
     search,
+    status,
   });
   const data = toEventRegistrationsViewModel(id, stats.registrationType, result, access.role);
 
-  return (
+  const attendance = stats.registrationType === "none" ? null : await getEventAttendance(access.ownerId, id);
+  const panel = (
     <RegistrationsPanel
       data={data}
       sortBy={sortBy}
@@ -58,5 +66,22 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
       limit={limit}
       query={search ?? ""}
     />
+  );
+  if (!attendance) return panel;
+
+  return (
+    <div className="space-y-6">
+      <AttendanceKpiStrip k={attendance.kpis} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        {can(access.role, "scan_attendance") ? <ScannerCard eventId={id} /> : null}
+        <CheckInHistogramCard h={attendance.histogram} />
+      </div>
+      <div className="space-y-3">
+        <h2 className="font-heading text-xl font-extrabold text-zinc-900">Quién viene</h2>
+        <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} />
+        {panel}
+      </div>
+      {can(access.role, "view_stats") && <FormAnswersSection questions={attendance.questions} truncated={attendance.truncated} />}
+    </div>
   );
 }

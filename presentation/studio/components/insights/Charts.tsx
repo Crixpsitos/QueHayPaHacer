@@ -137,3 +137,33 @@ export function FunnelBars({ stages }: { stages: { key: string; label: string; c
     </ol>
   )
 }
+
+/** Barras con etiqueta propia (horas, rangos). El valor más alto va en vinotinto y el resto en rosado, como en el diseño. */
+export function LabeledBars({ points, label, height = 150 }: { points: { label: string; value: number }[]; label: string; height?: number }) {
+  const W = 420, pl = 30, pr = 6, pt = 8, pb = 22
+  const mx = Math.max(...points.map((p) => p.value), 1) * 1.15
+  const cw = W - pl - pr, ch = height - pt - pb
+  const slot = cw / points.length, bw = slot * 0.62
+  const top = Math.max(...points.map((p) => p.value))
+  const every = points.length > 12 ? Math.ceil(points.length / 8) : 1
+  return (
+    <svg role="img" aria-label={`${label}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`} viewBox={`0 0 ${W} ${height}`} className="h-auto w-full">
+      {[1, 2, 3].map((k) => (
+        <g key={k}>
+          <line x1={pl} x2={W - pr} y1={pt + ch - (ch * k) / 3} y2={pt + ch - (ch * k) / 3} stroke={BRAND.grid} />
+          <text x={pl - 6} y={pt + ch - (ch * k) / 3 + 4} textAnchor="end" fontSize={10} fill={BRAND.muted}>{num((mx * k) / 3)}</text>
+        </g>
+      ))}
+      {points.map((p, i) => {
+        const bh = Math.max((p.value / mx) * ch, p.value > 0 ? 2 : 0)
+        const x = pl + i * slot + (slot - bw) / 2
+        return (
+          <g key={`${p.label}-${i}`}>
+            <rect x={x} y={pt + ch - bh} width={bw} height={bh} rx={3} fill={p.value === top && top > 0 ? BRAND.wine : "#E8B4BC"}><title>{`${p.label}: ${num(p.value)}`}</title></rect>
+            {i % every === 0 && <text x={x + bw / 2} y={height - 6} textAnchor="middle" fontSize={10} fill={BRAND.muted}>{p.label}</text>}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}

@@ -227,6 +227,9 @@ export interface EventRegistrationsResult {
 /** Campo por el que se ordena la tabla de participantes. */
 export type RegistrationSortBy = "name" | "registeredAt";
 
+export type AttendanceFilter = "all" | "arrived" | "missing" | "waitlist";
+export const ATTENDANCE_FILTERS: readonly AttendanceFilter[] = ["all", "arrived", "missing", "waitlist"];
+
 export interface GetEventRegistrationsParams {
   /** "name" ordena por el nombre guardado en la inscripción; "registeredAt" por fecha. */
   sortBy?: RegistrationSortBy;
@@ -239,6 +242,8 @@ export interface GetEventRegistrationsParams {
   direction?: "next" | "prev";
   /** Búsqueda full-text por nombre del inscrito (opcional). */
   search?: string;
+  /** Filtro por estado de asistencia. Por defecto todos (menos canceladas). */
+  status?: AttendanceFilter;
 }
 
 /** Parámetros comunes de las listas del Estudio: búsqueda full-text + tope. Sin paginación. */
