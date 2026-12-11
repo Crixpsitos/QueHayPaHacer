@@ -39,10 +39,11 @@ export function toEventRegistrationsViewModel(
     const kind = isExternal
       ? seatKind({ status: "pending", registeredAt: r.registeredAt, checkedInAt: r.attendanceConfirmed || undefined, paidAmount: r.paidAmount, guest: r.isGuest, waitlist: r.status === "waitlist" }, now)
       : null;
-    const seat = kind === "interested" || kind === "expired" || kind === "waitlist" ? kind : kind === "denied" ? "expired" : undefined;
+    const seat = r.status === "offered" ? "offered" : r.status === "waitlist" ? "waitlist" : kind === "interested" || kind === "expired" || kind === "waitlist" ? kind : kind === "denied" ? "expired" : undefined;
     const fullName = `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim();
     return {
       userId: r.userId,
+      ...(r.offerExpiresAt ? { offerExpiresAt: r.offerExpiresAt.getTime() } : {}),
       // Nombre completo; si no hay, cae al displayName y por último a un genérico.
       name: fullName || r.displayName || "Sin nombre",
       // El "@handle" es exclusivo de creadores (y solo si además hay

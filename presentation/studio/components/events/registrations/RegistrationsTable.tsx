@@ -228,7 +228,7 @@ export function RegistrationsTable({
   const exportCsv = () => {
     const withContact = data.some((r) => r.email || r.phone);
     const headers = ["Nombre", ...(withContact ? ["Correo", "Teléfono"] : []), "Registrado", ...(tiers.length ? ["Categoría"] : []), "Asistencia", ...formColumns];
-    const seatText = (r: RegistrationRow) => (r.seat === "interested" ? "Interesado" : r.seat === "expired" ? "Vencido" : r.seat === "waitlist" ? "En espera" : "");
+    const seatText = (r: RegistrationRow) => (r.seat === "interested" ? "Interesado" : r.seat === "expired" ? "Vencido" : r.seat === "waitlist" ? "En espera" : r.seat === "offered" ? "Con oferta" : "");
     const csvRows = data.map((r) => [
       r.name,
       ...(withContact ? [r.email ?? "", r.phone ?? ""] : []),
@@ -693,6 +693,10 @@ function RegistrationRowItem({
         ) : row.seat === "expired" ? (
           <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500" title="Pasaron 24 h sin confirmarse: su cupo ya no cuenta, pero puedes confirmarlo.">
             Vencido
+          </span>
+        ) : row.seat === "offered" ? (
+          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800" title="Se le ofreció un cupo: tiene hasta el plazo para confirmarlo.">
+            Con oferta
           </span>
         ) : row.seat === "waitlist" ? (
           <span className="inline-flex items-center rounded-full bg-primary-light px-2 py-0.5 text-[11px] font-semibold text-primary-dark" title="Cupos completos: entra solo si se libera uno.">

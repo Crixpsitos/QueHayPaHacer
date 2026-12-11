@@ -40,11 +40,13 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
   let waitlist = 0
   for (const r of rows) {
     if (r.status === "canceled") continue
-    if (r.status === "waitlist") waitlist++
+    // «Con oferta» sigue en espera hasta que confirme: es demanda sin cupo confirmado.
+    const waiting = r.status === "waitlist" || r.status === "offered"
+    if (waiting) waitlist++
     if (r.checkedIn || r.status === "accepted") attended++
     if (r.checkedIn && r.checkedInAt) bump(checkInsByQuarter, quarterKey(r.checkedInAt))
     // La lista de espera es demanda sin cupo: no cuenta como «inscritos por día» (sí en la curva de ritmo, como antes).
-    if (r.status !== "waitlist") {
+    if (!waiting) {
       bump(regsByDay, bogotaDay(r.registeredAt))
       if (r.source) bump(regsBySource, r.source)
     }

@@ -24,7 +24,10 @@ export interface FirebaseEventRegistrationEntry {
   email: string;
   registeredAt: Timestamp;
   registrationType: "internal" | "form";
-  status: "registered" | "waitlist" | "accepted" | "canceled";
+  status: "registered" | "waitlist" | "offered" | "accepted" | "canceled";
+  /** Oferta de cupo desde la lista de espera: vence a esta hora; solo se guarda la huella del token del enlace. */
+  offerExpiresAt?: Timestamp;
+  offerTokenHash?: string;
   /** Secreto de check-in (12 chars Crockford base32). Se crea al pedir el QR; se borra al cancelar. */
   checkInCode?: string;
   /** Origen de la visita que terminó en esta inscripción (instagram, whatsapp, link…). Solo inscripciones nuevas. */

@@ -4,6 +4,9 @@ import { FieldValue, Timestamp, type DocumentData, type Firestore } from "fireba
 import { cancelBlock, type UserRegistrationItem } from "@/domain/entities/EventRegistration/myRegistrations";
 import { generateCheckInCode } from "@/domain/entities/EventRegistration/checkIn";
 import { interestOutcome, pendingChanges, seatKind, toPromote, waitlistPosition, type SeatNotice, type SeatRow } from "@/domain/entities/EventRegistration/interest";
+import { freeSeats, offerWindowHours, parseWaitlistConfig, planOffers, queueOf, type OfferRow, type WaitlistConfig } from "@/domain/entities/studio/attendance/waitlistOffer";
+import type { OfferResponse, OfferResult, OfferedSeat } from "@/domain/repository/EventRegistration/IEventRegistrationRepository";
+import { newOfferToken, offerTokenMatches } from "./offerToken";
 import type { CancelRegistrationResult, CheckInCodeResult, ExternalInterestResult } from "@/domain/repository/EventRegistration/IEventRegistrationRepository";
 
 import type { FirebaseEventRegistration } from "@/infraestructure/firebase/dto/EventRegistration/FirebaseEventRegistration";
@@ -12,6 +15,14 @@ import type { FirebaseEventRegistrationEntry } from "@/infraestructure/firebase/
 import { FirebaseBaseRepository } from "../FirebaseBaseRepository";
 import { IEventRegistrationFirebaseRepository } from "./IEventRegistrationFirebaseRepository";
 
+
+/** Inscripción guardada → fila de la lista de espera con oferta. */
+const toOfferRow = (d: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot): OfferRow => ({
+  id: d.id,
+  status: d.get("status"),
+  registeredAt: (d.get("registeredAt") as Timestamp | undefined)?.toMillis() ?? 0,
+  offerExpiresAt: (d.get("offerExpiresAt") as Timestamp | undefined)?.toMillis() ?? null,
+});
 
 /** Fila de cupo (dominio) a partir de una inscripción guardada. `waitlist` y `seatNotice` son de este flujo externo. */
 function toSeat(id: string, d: DocumentData): SeatRow & { id: string; notice: string | null } {
@@ -96,26 +107,98 @@ export class EventRegistrationFirebaseRepository
     eventId: string,
     entry: FirebaseEventRegistrationEntry,
     sessionId?: string,
-  ): Promise<void> {
-    const batch = this.db.batch();
+  ): Promise<"registered" | "waitlist"> {
+    const targetRef = this.targetRef(eventId, sessionId);
+    const regRef = targetRef.collection("registrations").doc(entry.userId);
 
-    const regRef = this.registrationsCol(eventId, sessionId).doc(entry.userId);
-    batch.set(regRef, entry, { merge: false });
+    return this.db.runTransaction(async (tx) => {
+      const target = await tx.get(targetRef);
+      const cfg = parseWaitlistConfig(target.get("waitlist"));
+      const capacity = Number(target.get("capacity")) > 0 ? Number(target.get("capacity")) : 0;
 
-    // Incrementa el contador en la sesión o en el evento según corresponda.
-    const targetRef = sessionId
-      ? this.subCollection(eventId, "sessions").doc(sessionId)
-      : this.collection.doc(eventId);
-    batch.set(
-      targetRef,
-      {
-        analytics: { registrations: FieldValue.increment(1) },
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
+      // Lista de espera solo si el organizador la activó y el evento tiene cupo: sin cupo libre, o con fila delante, queda en espera.
+      let status: "registered" | "waitlist" = "registered";
+      if (cfg.enabled && capacity > 0) {
+        const now = Date.now();
+        const rows = (await tx.get(targetRef.collection("registrations").where("status", "in", ["registered", "accepted", "offered", "waitlist"]).limit(2000)))
+          .docs.filter((d) => d.id !== entry.userId).map(toOfferRow);
+        if (freeSeats(capacity, rows, now) <= 0 || queueOf(rows).length > 0) status = "waitlist";
+      }
 
-    await batch.commit();
+      tx.set(regRef, { ...entry, status }, { merge: false });
+      // Quien queda en espera todavía no cuenta como inscrito: el contador sube cuando confirma su oferta.
+      if (status === "registered") {
+        tx.set(targetRef, { analytics: { registrations: FieldValue.increment(1) }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      }
+      return status;
+    });
+  }
+
+  private targetRef(eventId: string, sessionId?: string) {
+    return sessionId ? this.subCollection(eventId, "sessions").doc(sessionId) : this.collection.doc(eventId);
+  }
+
+  async getWaitlistConfig(eventId: string, sessionId?: string): Promise<WaitlistConfig> {
+    return parseWaitlistConfig((await this.targetRef(eventId, sessionId).get()).get("waitlist"));
+  }
+
+  async setWaitlistConfig(eventId: string, cfg: WaitlistConfig, sessionId?: string): Promise<void> {
+    await this.targetRef(eventId, sessionId).set({ waitlist: parseWaitlistConfig(cfg), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+
+  /**
+   * Resuelve la fila en una transacción: vence ofertas pasadas (pierden el turno), y ofrece cupo a los primeros de la fila
+   * (tantos como cupos libres o `limit`). El token sale UNA vez en el resultado (para el correo); en base de datos queda su huella.
+   */
+  async offerSeats(eventId: string, sessionId: string | undefined, opts: { limit?: number; now?: number } = {}): Promise<OfferResult> {
+    const now = opts.now ?? Date.now();
+    const targetRef = this.targetRef(eventId, sessionId);
+    const none: OfferResult = { offered: [], expired: 0, title: "", ref: eventId };
+    return this.db.runTransaction(async (tx) => {
+      const target = await tx.get(targetRef);
+      const capacity = Number(target.get("capacity")) > 0 ? Number(target.get("capacity")) : 0;
+      if (!target.exists || !capacity) return none;
+      const startsAt = (target.get("startDate") as Timestamp | undefined)?.toMillis() ?? null;
+      const cfg = parseWaitlistConfig(target.get("waitlist"));
+      const docs = (await tx.get(targetRef.collection("registrations").where("status", "in", ["registered", "accepted", "offered", "waitlist"]).limit(2000))).docs;
+      const rows = docs.map(toOfferRow);
+      const plan = planOffers(capacity, rows, now, opts.limit);
+      const byId = new Map(docs.map((d) => [d.id, d]));
+      const hours = offerWindowHours(cfg.offerHours, startsAt, now);
+      const offered: OfferedSeat[] = [];
+      for (const id of plan.expire) tx.update(byId.get(id)!.ref, { status: "canceled", canceledAt: FieldValue.serverTimestamp(), offerExpiresAt: FieldValue.delete(), offerTokenHash: FieldValue.delete(), checkInCode: FieldValue.delete() });
+      for (const id of plan.offer) {
+        const d = byId.get(id)!;
+        const { token, hash } = newOfferToken();
+        const expiresAt = now + hours * 3_600_000;
+        tx.update(d.ref, { status: "offered", offerExpiresAt: Timestamp.fromMillis(expiresAt), offerTokenHash: hash });
+        offered.push({ userId: id, name: String(d.get("name") ?? "Hola"), email: String(d.get("email") ?? ""), token, expiresAt });
+      }
+      return { offered, expired: plan.expire.length, title: String(target.get("title") ?? ""), ref: String(target.get("slug") || eventId) };
+    });
+  }
+
+  /** Confirma o rechaza una oferta con su token de un solo uso. Vencida o con token distinto: no cambia nada (salvo pasarla a vencida). */
+  async respondToOffer(eventId: string, sessionId: string | undefined, userId: string, token: string, accept: boolean, now = Date.now()): Promise<OfferResponse> {
+    const targetRef = this.targetRef(eventId, sessionId);
+    const regRef = targetRef.collection("registrations").doc(userId);
+    return this.db.runTransaction(async (tx) => {
+      const reg = await tx.get(regRef);
+      if (!reg.exists || reg.get("status") !== "offered" || !offerTokenMatches(token, reg.get("offerTokenHash"))) return "invalid";
+      const exp = (reg.get("offerExpiresAt") as Timestamp | undefined)?.toMillis() ?? 0;
+      const clear = { offerExpiresAt: FieldValue.delete(), offerTokenHash: FieldValue.delete() };
+      if (exp <= now) {
+        tx.update(regRef, { status: "canceled", canceledAt: FieldValue.serverTimestamp(), ...clear });
+        return "expired";
+      }
+      if (!accept) {
+        tx.update(regRef, { status: "canceled", canceledAt: FieldValue.serverTimestamp(), ...clear });
+        return "declined";
+      }
+      tx.update(regRef, { status: "registered", registeredAt: Timestamp.fromMillis(now), ...clear });
+      tx.set(targetRef, { analytics: { registrations: FieldValue.increment(1) }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      return "accepted";
+    });
   }
 
   /**
@@ -317,13 +400,17 @@ export class EventRegistrationFirebaseRepository
       if (block) return block;
 
       const current = Number(targetSnap.get("analytics.registrations") ?? 0);
+      // En espera u ofertada todavía no contaba como inscrita: cancelar no baja el contador.
+      const counted = entry.status !== "waitlist" && entry.status !== "offered";
       tx.update(regRef, {
         status: "canceled",
         canceledAt: FieldValue.serverTimestamp(),
+        offerExpiresAt: FieldValue.delete(),
+        offerTokenHash: FieldValue.delete(),
         checkInCode: FieldValue.delete(), // un QR filtrado deja de servir; al reinscribirse se crea otro
       });
       tx.update(targetRef, {
-        "analytics.registrations": Math.max(0, current - 1),
+        ...(counted ? { "analytics.registrations": Math.max(0, current - 1) } : {}),
         updatedAt: FieldValue.serverTimestamp(),
       });
       return "ok";

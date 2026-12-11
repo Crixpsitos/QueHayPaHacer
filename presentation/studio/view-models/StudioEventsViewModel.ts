@@ -43,7 +43,9 @@ export interface RegistrationRow {
   email?: string;
   phone?: string;
   /** Estado del cupo en eventos con enlace externo: interesado vigente, vencido (>24 h) o en lista de espera. */
-  seat?: "interested" | "expired" | "waitlist";
+  seat?: "interested" | "expired" | "waitlist" | "offered";
+  /** Hasta cuándo puede confirmar su oferta (ms). Solo con `seat: "offered"`. */
+  offerExpiresAt?: number;
   /** Horas que le quedan a un interesado vigente. */
   seatHoursLeft?: number;
   /** Solo en eventos tipo "form". */

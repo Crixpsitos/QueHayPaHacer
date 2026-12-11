@@ -4,7 +4,7 @@ export const SNAPSHOT_SCHEMA = 1
 /** Una inscripción reducida a lo que importa para contar (sin identidad de la persona). */
 export interface RegRow {
   registeredAt: number
-  status: "registered" | "waitlist" | "accepted" | "canceled"
+  status: "registered" | "waitlist" | "offered" | "accepted" | "canceled"
   checkedIn: boolean
   /** Origen de la visita (solo inscripciones nuevas). */
   source?: string | null

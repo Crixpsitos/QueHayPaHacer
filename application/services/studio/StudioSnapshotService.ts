@@ -95,7 +95,7 @@ export class StudioSnapshotService {
   /** Respuestas del formulario como conteos (solo preguntas de opción y número; nunca texto ni datos personales). */
   private answersOf(d: EventSourceData) {
     // Solo quienes tienen cupo (no lista de espera ni canceladas): así «respuestas» coincide con «inscritos».
-    const agg = aggregateAnswers(d.formFields, d.rows.filter((r) => r.status !== "waitlist" && r.status !== "canceled"))
+    const agg = aggregateAnswers(d.formFields, d.rows.filter((r) => r.status !== "waitlist" && r.status !== "offered" && r.status !== "canceled"))
     return {
       formAnswers: Object.fromEntries(agg.map((q) => [q.id, q.counts])),
       formAnswered: Object.fromEntries(agg.map((q) => [q.id, q.answered])),

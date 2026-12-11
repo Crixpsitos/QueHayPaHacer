@@ -1,3 +1,4 @@
+import type { WaitlistConfig } from "@/domain/entities/studio/attendance/waitlistOffer";
 import { Timestamp } from "firebase-admin/firestore";
 
 import type { EventRegistration } from "@/domain/entities/EventRegistration/EventRegistration";
@@ -27,8 +28,8 @@ export class EventRegistrationAdapter implements IEventRegistrationRepository {
     return entry !== null && entry.status !== "canceled";
   }
 
-  async registerUserToEvent(input: RegisterEventInput): Promise<void> {
-    await this.repository.registerUserToEvent(
+  async registerUserToEvent(input: RegisterEventInput): Promise<"registered" | "waitlist"> {
+    return this.repository.registerUserToEvent(
       input.eventId,
       {
         userId: input.userId,
@@ -45,6 +46,22 @@ export class EventRegistrationAdapter implements IEventRegistrationRepository {
       },
       input.sessionId,
     );
+  }
+
+  getWaitlistConfig(eventId: string, sessionId?: string) {
+    return this.repository.getWaitlistConfig(eventId, sessionId);
+  }
+
+  setWaitlistConfig(eventId: string, cfg: WaitlistConfig, sessionId?: string) {
+    return this.repository.setWaitlistConfig(eventId, cfg, sessionId);
+  }
+
+  offerSeats(eventId: string, sessionId: string | undefined, opts?: { limit?: number; now?: number }) {
+    return this.repository.offerSeats(eventId, sessionId, opts);
+  }
+
+  respondToOffer(eventId: string, sessionId: string | undefined, userId: string, token: string, accept: boolean, now?: number) {
+    return this.repository.respondToOffer(eventId, sessionId, userId, token, accept, now);
   }
 
   registerExternalInterest(input: RegisterEventInput): Promise<ExternalInterestResult> {

@@ -4,6 +4,7 @@ import { requireEventPermission } from "@/app/actions/_session";
 import { RegistrationsPanel } from "@/presentation/studio/components/events/registrations/RegistrationsPanel";
 import { DraftEventNotice } from "@/presentation/studio/components/events/registrations/DraftEventNotice";
 import { AttendanceFilterChips, AttendanceKpiStrip, CheckInHistogramCard, FormAnswersSection } from "@/presentation/studio/components/events/attendance/AttendanceBlocks";
+import { loadWaitlistPanel } from "@/presentation/studio/lib/eventWaitlist";
 import { ScannerCard } from "@/presentation/studio/components/events/attendance/ScannerCard";
 import { getEventAttendance } from "@/presentation/studio/lib/eventAttendance";
 import { ATTENDANCE_FILTERS, type AttendanceFilter } from "@/domain/entities/studio/Studio";
@@ -69,6 +70,8 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
   );
   if (!attendance) return panel;
 
+  const waitlist = await loadWaitlistPanel(id, attendance.kpis.capacity, attendance.kpis.registered, stats.registrationType, can(access.role, "edit_event"), can(access.role, "confirm_attendance"));
+
   return (
     <div className="space-y-6">
       <AttendanceKpiStrip k={attendance.kpis} />
@@ -76,6 +79,7 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
         {can(access.role, "scan_attendance") ? <ScannerCard eventId={id} /> : null}
         <CheckInHistogramCard h={attendance.histogram} />
       </div>
+      {waitlist}
       <div className="space-y-3">
         <h2 className="font-heading text-xl font-extrabold text-zinc-900">Quién viene</h2>
         <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} />

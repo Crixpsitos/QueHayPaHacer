@@ -15,6 +15,8 @@ const PUBLIC_UID_OK = new Set([
   "app/actions/auth/register.action.ts",
   // La baja del correo se autoriza con la FIRMA del enlace (HMAC del uid con un secreto del servidor), no con la sesión: se abre desde el correo.
   "app/actions/notificationPrefs/unsubscribe.action.ts",
+  // La oferta de cupo se responde desde el correo: la autoriza el TOKEN aleatorio de un solo uso (solo se guarda su huella SHA-256), no la sesión.
+  "app/actions/events/respond-offer.action.ts",
 ])
 
 test("server actions que reciben uid verifican la sesión", () => {

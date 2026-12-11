@@ -1,5 +1,7 @@
 "use server";
 
+import { runOffers } from "@/app/actions/studio/_waitlist";
+
 import { updateTag } from "next/cache";
 import { snapshotDirty, ownerOfEvent } from "@/app/actions/studio/_snapshotHooks";
 import { getSessionUid } from "@/app/actions/_session";
@@ -61,6 +63,14 @@ export async function cancelRegistrationAction(
     updateTag(studioRegistrationsTag(eventId, sessionId));
     updateTag(studioStatsTag(eventId, sessionId));
     if (sessionId) updateTag(studioMultiDateTag(eventId));
+    // Se liberó un cupo: si hay lista de espera en automático, se ofrece al siguiente (nunca rompe la cancelación).
+    try {
+      const { eventRegistrationService } = createServerContainer();
+      const cfg = await eventRegistrationService.getWaitlistConfig(eventId, sessionId);
+      if (cfg.enabled && cfg.auto) await runOffers(eventId, sessionId, undefined, await ownerOfEvent(eventId));
+    } catch (e) {
+      console.warn("[cancel-registration] oferta automática:", e instanceof Error ? e.message : "error");
+    }
     return { success: true };
   } catch (error) {
     console.error("Error canceling registration:", error);

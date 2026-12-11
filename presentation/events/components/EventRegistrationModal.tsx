@@ -22,7 +22,7 @@ interface EventRegistrationModalProps {
   capacity?: number;
   registrations?: number;
   isOverCapacity: boolean; // true only for internal/form when registrations >= capacity
-  onConfirm: (formData?: Record<string, unknown>) => Promise<{ success?: boolean; error?: string; authRequired?: boolean; alreadyRegistered?: boolean } | void>;
+  onConfirm: (formData?: Record<string, unknown>) => Promise<{ success?: boolean; error?: string; authRequired?: boolean; alreadyRegistered?: boolean; waitlisted?: boolean } | void>;
   onClose: () => void;
 }
 
@@ -38,6 +38,7 @@ export function EventRegistrationModal({
 }: EventRegistrationModalProps) {
   const [isPending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
+  const [waitlisted, setWaitlisted] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const still = useReducedMotion();
 
@@ -52,6 +53,7 @@ export function EventRegistrationModal({
     startTransition(async () => {
       const result = await onConfirm(formData);
       if (!result || result.success || result.alreadyRegistered) {
+        setWaitlisted(Boolean(result && result.waitlisted));
         setDone(true);
       } else if (result.error) {
         setActionError(result.error);
@@ -196,7 +198,9 @@ export function EventRegistrationModal({
   if (registrationType === "internal") {
     if (done) {
       return shell(
-        successPanel("Quedaste inscrito", "Estate pendiente a tus medios de contacto por si el organizador se comunica contigo."),
+        waitlisted
+          ? successPanel("Estás en la lista de espera", "Los cupos están completos. Si se libera uno, te escribimos al correo para que lo confirmes dentro del plazo.")
+          : successPanel("Quedaste inscrito", "Estate pendiente a tus medios de contacto por si el organizador se comunica contigo."),
       );
     }
     return shell(
@@ -244,7 +248,9 @@ export function EventRegistrationModal({
 
   if (done) {
     return shell(
-      successPanel("Quedaste inscrito", "Recibimos tu formulario. Estate pendiente a tus medios de contacto por si el organizador se comunica contigo."),
+      waitlisted
+        ? successPanel("Estás en la lista de espera", "Recibimos tu formulario. Los cupos están completos: si se libera uno, te escribimos al correo para que lo confirmes dentro del plazo.")
+        : successPanel("Quedaste inscrito", "Recibimos tu formulario. Estate pendiente a tus medios de contacto por si el organizador se comunica contigo."),
     );
   }
 

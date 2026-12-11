@@ -5,9 +5,10 @@ import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
 import { getTokens } from "next-firebase-auth-edge";
 import { updateTag } from "next/cache";
 import { registrationSource } from "@/domain/entities/analytics/trafficSource";
-import { snapshotRegistered } from "@/app/actions/studio/_snapshotHooks";
+import { snapshotDirty, snapshotRegistered } from "@/app/actions/studio/_snapshotHooks";
 import { eventRegistrationConfirmedNotification, eventRegistrationNotification } from "@/domain/entities/notification/messages";
 import { cookies } from "next/headers";
+import { studioRegistrationsTag } from "@/presentation/studio/lib/cachedStudioData";
 
 export interface RegisterEventActionInput {
   eventId: string;
@@ -23,6 +24,8 @@ export interface RegisterEventActionResult {
   success?: boolean;
   authRequired?: boolean;
   alreadyRegistered?: boolean;
+  /** Sin cupo: quedó en la lista de espera (se le escribe si se libera). */
+  waitlisted?: boolean;
   error?: string;
 }
 
@@ -71,7 +74,7 @@ export async function registerEventAction(
       return { alreadyRegistered: true };
     }
 
-    await eventRegistrationService.registerUserToEvent({
+    const placed = await eventRegistrationService.registerUserToEvent({
       userId: uid,
       eventId: eventId.trim(),
       ...(sessionId ? { sessionId } : {}),
@@ -82,8 +85,9 @@ export async function registerEventAction(
       ...(formData ? { formData } : {}),
     });
 
-    // JSON de Studio al día (suma exacta; nunca rompe la inscripción).
-    await snapshotRegistered(event?.author?.id, eventId.trim(), sessionId, source ?? undefined);
+    // JSON de Studio al día (suma exacta; nunca rompe la inscripción). La lista de espera no suma: se reconcilia al abrir.
+    if (placed === "waitlist") await snapshotDirty(event?.author?.id, eventId.trim(), sessionId);
+    else await snapshotRegistered(event?.author?.id, eventId.trim(), sessionId, source ?? undefined);
 
     // Invalidate the event/session cache (analytics.registrations changed) and the per-user registration status
     if (sessionId) {
@@ -92,6 +96,13 @@ export async function registerEventAction(
     } else {
       updateTag(`event-${eventId.trim()}`);
       updateTag(`event-registration-${uid}-${eventId.trim()}`);
+    }
+
+    // Sin cupo: ya está en la fila; no se marca «Voy a ir» ni se manda confirmación de inscripción.
+    if (placed === "waitlist") {
+      updateTag(studioRegistrationsTag(eventId.trim(), sessionId));
+      updateTag(sessionId ? `event-registration-${uid}-${eventId.trim()}-${sessionId}` : `event-registration-${uid}-${eventId.trim()}`);
+      return { success: true, waitlisted: true };
     }
 
     // Inscribirse (básica o con formulario) es el «Voy a ir» más claro: se marca solo (el like es del evento; si ya estaba marcado no suma otra vez).

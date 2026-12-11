@@ -1,3 +1,4 @@
+import type { WaitlistConfig } from "@/domain/entities/studio/attendance/waitlistOffer";
 import type { EventRegistration } from "@/domain/entities/EventRegistration/EventRegistration";
 import type { CancelBlock, UserRegistrationItem } from "@/domain/entities/EventRegistration/myRegistrations";
 
@@ -35,7 +36,15 @@ export interface IEventRegistrationRepository {
 
   isUserRegistered(eventId: string, userId: string, sessionId?: string): Promise<boolean>;
 
-  registerUserToEvent(input: RegisterEventInput): Promise<void>;
+  /** `waitlist` cuando el evento tiene lista de espera activa y no hay cupo. */
+  registerUserToEvent(input: RegisterEventInput): Promise<"registered" | "waitlist">;
+
+  getWaitlistConfig(eventId: string, sessionId?: string): Promise<WaitlistConfig>;
+  setWaitlistConfig(eventId: string, cfg: WaitlistConfig, sessionId?: string): Promise<void>;
+  /** Vence ofertas y ofrece cupo a los primeros de la fila (tantos como cupos libres, o `limit`). */
+  offerSeats(eventId: string, sessionId: string | undefined, opts?: { limit?: number; now?: number }): Promise<OfferResult>;
+  /** Responde una oferta con su token de un solo uso. */
+  respondToOffer(eventId: string, sessionId: string | undefined, userId: string, token: string, accept: boolean, now?: number): Promise<OfferResponse>;
 
   /** «Me interesa» con cupos (24 h de vigencia y lista de espera). Ver `domain/entities/EventRegistration/interest.ts`. */
   registerExternalInterest(input: RegisterEventInput): Promise<ExternalInterestResult>;
@@ -52,3 +61,8 @@ export interface IEventRegistrationRepository {
   /** Marca la inscripción como cancelada y baja el contador. Solo el dueño (doc id = uid). */
   cancelRegistration(eventId: string, userId: string, sessionId?: string): Promise<CancelRegistrationResult>;
 }
+
+/** Quien recibe oferta ahora: el token va solo en el correo; en base de datos solo su huella. */
+export interface OfferedSeat { userId: string; name: string; email: string; token: string; expiresAt: number }
+export interface OfferResult { offered: OfferedSeat[]; expired: number; title: string; ref: string }
+export type OfferResponse = "accepted" | "declined" | "expired" | "invalid";

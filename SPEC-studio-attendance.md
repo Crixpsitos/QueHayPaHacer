@@ -67,3 +67,11 @@ Reglas puras sin I/O; la UI solo pinta lo que entrega el motor; español claro; 
 
 ## Open Questions
 Ninguna bloqueante. Decisiones arriba; si alguna cambia se avisa en el progreso.
+
+## Desviaciones y decisiones tomadas al construir
+- La Puerta celular vive en `/studio/door/[id]` (no bajo `/studio/events/[id]/door`: ese layout carga paralelas del evento que no hacen falta en el celular). Permiso: escanear + confirmar asistencia, sin exigir Premium al dueño.
+- La configuración de la lista de espera (`waitlist: {enabled, offerHours, auto}`) se guarda en el documento del evento/sesión desde «La fila ahora» en Studio, no en el editor de eventos.
+- Estado `offered` cuenta como «en espera» en el JSON de Studio y en el filtro «En espera»; la oferta vigente ocupa cupo, la vencida no.
+- El enlace de oferta es `/oferta/[eventId]?u=&t=[&s=]`; confirmar/rechazar es un botón (el enlace solo no gasta el token). La acción `respond-offer.action.ts` se autoriza con el token (en la lista permitida de `_session.test.ts`).
+- Oferta automática: al cancelar (usuario u organizador), al rechazar/vencer y al abrir la fila en Studio. Sin cron.
+- Pendiente de pulido: quien está en espera ve en la página pública «Ya estás registrado» al recargar (el chip no distingue espera). La lectura cruzada «cómo te enteraste» × conversión por canal no se implementó.

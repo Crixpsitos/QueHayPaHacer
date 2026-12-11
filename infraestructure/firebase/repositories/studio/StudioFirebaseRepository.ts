@@ -107,6 +107,7 @@ interface PipelineRegistrationRow {
   guest?: boolean;
   email?: string;
   phone?: string;
+  offerExpiresAt?: unknown;
   formData?: Record<string, unknown>;
   userData?: RegistrationUserInfo | null;
 }
@@ -621,8 +622,8 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
       // Filtro por estado (Asistencia): en servidor, para que conteo y paginación sean verdaderos.
       const arrived = or(field("status").equal("accepted"), and(exists(field("checkedInAt")), field("checkedInAt").notEqual(null)));
       if (status === "arrived") stage = stage.where(arrived);
-      else if (status === "waitlist") stage = stage.where(field("status").equal("waitlist"));
-      else if (status === "missing") stage = stage.where(and(field("status").notEqual("waitlist"), not(arrived)));
+      else if (status === "waitlist") stage = stage.where(or(field("status").equal("waitlist"), field("status").equal("offered")));
+      else if (status === "missing") stage = stage.where(and(field("status").notEqual("waitlist"), field("status").notEqual("offered"), not(arrived)));
 
       if (cursorValue !== undefined) {
         stage = stage.where(
@@ -663,6 +664,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
           "guest",
           "email",
           "phone",
+          "offerExpiresAt",
           "formData",
           "userData",
         )
@@ -761,6 +763,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
       ...(entry.email ? { email: entry.email } : {}),
       ...(entry.phone ? { phone: entry.phone } : {}),
       ...(entry.status ? { status: entry.status } : {}),
+      ...(entry.status === "offered" && this.toDateOrNull(entry.offerExpiresAt) ? { offerExpiresAt: this.toDateOrNull(entry.offerExpiresAt)! } : {}),
       formResponses,
     };
   }
@@ -1177,7 +1180,8 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
 
       tx.delete(regRef);
       // Una inscripción ya cancelada decrementó el contador al cancelarse.
-      if (regSnap.get("status") === "canceled") return;
+      // En espera u ofertada tampoco contaba todavía.
+      if (["canceled", "waitlist", "offered"].includes(regSnap.get("status"))) return;
       tx.update(targetRef, {
         "analytics.registrations": Math.max(0, current - 1),
         updatedAt: FieldValue.serverTimestamp(),

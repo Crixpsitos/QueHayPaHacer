@@ -197,6 +197,8 @@ export interface EventRegistration {
   phone?: string;
   /** Estado guardado de la inscripción (`registered`, `waitlist`, `accepted`…): de él sale el estado del cupo. */
   status?: string;
+  /** Si tiene una oferta de cupo vigente (lista de espera): hasta cuándo puede confirmarla. */
+  offerExpiresAt?: Date;
   /** Respuestas del formulario (solo para eventos tipo "form"). */
   formResponses?: FormResponseAnswer[];
 }

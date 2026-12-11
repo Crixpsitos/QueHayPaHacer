@@ -1,6 +1,7 @@
 "use server";
 
 import { requireEventPermission } from "@/app/actions/_session";
+import { runOffers } from "@/app/actions/studio/_waitlist";
 
 import { updateTag } from "next/cache";
 import { snapshotDirty } from "@/app/actions/studio/_snapshotHooks";
@@ -43,6 +44,12 @@ export async function removeParticipantAction(
     );
     updateTag(sessionId ? `event-sessions-${eventId}` : `event-${eventId}`);
 
+    try {
+      const cfg = await createServerContainer().eventRegistrationService.getWaitlistConfig(eventId, sessionId);
+      if (cfg.enabled && cfg.auto) await runOffers(eventId, sessionId, undefined, access.ownerId);
+    } catch (e) {
+      console.warn("[remove-participant] oferta automática:", e instanceof Error ? e.message : "error");
+    }
     return { success: true };
   } catch (error) {
     console.error("[REMOVE PARTICIPANT ERROR]", error);

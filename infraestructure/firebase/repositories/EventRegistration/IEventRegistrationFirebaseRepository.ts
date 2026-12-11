@@ -15,11 +15,18 @@ export interface IEventRegistrationFirebaseRepository {
     sessionId?: string,
   ): Promise<FirebaseEventRegistrationEntry | null>;
 
+  /** Inscribe; si el evento tiene lista de espera activa y no hay cupo (o ya hay fila), queda en espera. */
   registerUserToEvent(
     eventId: string,
     entry: FirebaseEventRegistrationEntry,
     sessionId?: string,
-  ): Promise<void>;
+  ): Promise<"registered" | "waitlist">;
+
+  getWaitlistConfig(eventId: string, sessionId?: string): Promise<import("@/domain/entities/studio/attendance/waitlistOffer").WaitlistConfig>;
+  setWaitlistConfig(eventId: string, cfg: import("@/domain/entities/studio/attendance/waitlistOffer").WaitlistConfig, sessionId?: string): Promise<void>;
+  /** Vence ofertas y ofrece cupo a los primeros de la fila. Devuelve a quién escribirle (con su token de un solo uso). */
+  offerSeats(eventId: string, sessionId: string | undefined, opts?: { limit?: number; now?: number }): Promise<import("@/domain/repository/EventRegistration/IEventRegistrationRepository").OfferResult>;
+  respondToOffer(eventId: string, sessionId: string | undefined, userId: string, token: string, accept: boolean, now?: number): Promise<import("@/domain/repository/EventRegistration/IEventRegistrationRepository").OfferResponse>;
 
   registerExternalInterest(eventId: string, entry: FirebaseEventRegistrationEntry): Promise<ExternalInterestResult>;
 
