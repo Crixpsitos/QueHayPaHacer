@@ -1,6 +1,8 @@
 import type { Firestore } from "firebase-admin/firestore";
 import type { IStudioFirebaseRepository } from "./IStudioFirebaseRepository";
 import { overviewFromEvents, type OverviewEventRow } from "@/domain/entities/studio/overviewFromEvents";
+import type { EventSourceData, IStudioSnapshotSource } from "@/domain/services/studio/IStudioSnapshotSource";
+import type { RegRow } from "@/domain/entities/studio/snapshot";
 import type { CheckInByCodeResult } from "@/domain/repository/studio/IStudioRepository";
 import type {
   FirebaseSupportTicketDto,
@@ -119,7 +121,7 @@ export function bogotaMonthStart(now: Date, monthDelta: number): Date {
   );
 }
 
-export class StudioFirebaseRepository implements IStudioFirebaseRepository {
+export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStudioSnapshotSource {
   private readonly now = new Date();
   private readonly startOfCurrentMonth = bogotaMonthStart(this.now, 0);
   private readonly startOfNextMonth = bogotaMonthStart(this.now, 1);
@@ -150,6 +152,57 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository {
     return {
       ...computed,
       registrationsTimeline: this.unwrapSettled(timelineResult, []),
+    };
+  }
+
+  /** Fuente de los archivos JSON (ver StudioSnapshotService): mismas filas que el resumen. */
+  listOverviewEventRows(ownerUid: string): Promise<OverviewEventRow[]> {
+    return this.getOverviewEventRows(ownerUid);
+  }
+
+  /**
+   * 1 lectura del documento + (opcional) UNA consulta con proyección de sus inscripciones (1 unidad por doc; antes eran dos
+   * pipelines que las escaneaban). Tope de 5000: si hay más, `truncated` y el panel lo avisa.
+   */
+  async readEvent(eventId: string, opts: { registrations: boolean }): Promise<EventSourceData | null> {
+    const ref = this.db.collection("events").doc(eventId);
+    const snap = await ref.get();
+    if (!snap.exists) return null;
+    const ms = (v: unknown): number | null =>
+      v && typeof (v as { toMillis?: () => number }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis() : null;
+    const an = (snap.get("analytics") ?? {}) as Record<string, unknown>;
+    const n = (v: unknown) => Number(v ?? 0) || 0;
+    const cap = Number(snap.get("capacity"));
+    let rows: RegRow[] = [];
+    let truncated = false;
+    if (opts.registrations) {
+      const LIMIT = 5000;
+      const regs = await ref
+        .collection("registrations")
+        .select("registeredAt", "status", "checkedInAt", "tier", "paidAmount")
+        .limit(LIMIT + 1)
+        .get();
+      truncated = regs.size > LIMIT;
+      rows = regs.docs.slice(0, LIMIT).map((d) => ({
+        registeredAt: ms(d.get("registeredAt")) ?? 0,
+        status: (d.get("status") as RegRow["status"]) ?? "registered",
+        checkedIn: d.get("checkedInAt") != null,
+        tier: (d.get("tier") as string | null | undefined) ?? null,
+        paidAmount: n(d.get("paidAmount")),
+      }));
+    }
+    return {
+      ownerUid: String(snap.get("author.id") ?? ""),
+      title: String(snap.get("title") ?? ""),
+      status: String(snap.get("status") ?? "draft"),
+      startDate: ms(snap.get("startDate")),
+      endDate: ms(snap.get("endDate")),
+      registrationType: String(snap.get("registrationType") ?? "none"),
+      capacity: cap > 0 ? cap : null,
+      score: n(an.score),
+      analytics: { views: n(an.views), likes: n(an.likes), clicks: n(an.clicks), shares: n(an.shares), registrations: n(an.registrations) },
+      rows,
+      truncated,
     };
   }
 

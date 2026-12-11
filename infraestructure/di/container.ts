@@ -48,6 +48,9 @@ import { StudioFirebaseRepository } from "../firebase/repositories/studio/Studio
 import { StudioAdapter } from "../adapters/studio/StudioAdapter";
 import { StudioFirebaseMapper } from "../firebase/mappers/studio/StudioFirebaseMapper";
 import { StudioService } from "@/application/services/studio/StudioService";
+import { StudioSnapshotService } from "@/application/services/studio/StudioSnapshotService";
+import { StudioSnapshotStore } from "../storage/studio/StudioSnapshotStore";
+import { bogotaMonthStart } from "../firebase/repositories/studio/StudioFirebaseRepository";
 import { SitesFirebaseRepository } from "../firebase/repositories/sites/SitesFirebaseRepository";
 import { SitesAdapter } from "../adapters/sites/SitesAdapter";
 import { SiteFirebaseMapper } from "../firebase/mappers/sites/SiteFirebaseMapper";
@@ -252,6 +255,7 @@ export const createServerContainer = () => {
   const studioFirebaseRepository = new StudioFirebaseRepository(getEnterpriseFirestore());
   const studioRepository = new StudioAdapter(studioFirebaseRepository, new StudioFirebaseMapper());
   const studioService = new StudioService(studioRepository);
+  const studioSnapshotService = new StudioSnapshotService(new StudioSnapshotStore(), studioFirebaseRepository, bogotaMonthStart);
 
   // site interactions
   const siteInteractionFirebaseRepository = new SiteInteractionFirebaseRepository(getFirebaseFirestore());
@@ -612,6 +616,7 @@ export const createServerContainer = () => {
     profileService,
     badgeService,
     studioService,
+    studioSnapshotService,
     contactService,
     reportService,
     trustService,
