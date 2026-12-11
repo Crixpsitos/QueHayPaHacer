@@ -3,7 +3,7 @@
 Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pnpm typecheck && pnpm test`.
 
 ## Fase 1 — Spike
-- [ ] **T1 · Spike: redirect y error.tsx bajo cacheComponents** (S, solo lectura + prueba descartable)
+- [x] **T1 · Spike: redirect y error.tsx bajo cacheComponents** (S, solo lectura + prueba descartable)
   - Acepta: documentado en 5 líneas (en `tasks/plan-studio-foundation.md`) si `redirect()` dentro de `<Suspense>` en una página de `(profile)` responde 307 o redirige desde el cliente; cómo se llama la prop de reintento de `error.tsx` en Next 16.4.2; el esqueleto de `/mis-eventos` no muestra contenido básico.
   - Verifica: lectura de `node_modules/next/dist/docs/`; prueba local con `curl -sI` a una ruta de prueba; se borra la ruta de prueba.
   - Archivos: ninguno permanente.

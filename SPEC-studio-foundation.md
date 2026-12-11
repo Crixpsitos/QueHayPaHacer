@@ -98,7 +98,7 @@ export function decideStudioAccess(i: { uid: string | null; plan: string | null;
 
 ## Success Criteria
 
-1. Una cuenta Premium que abre `/mis-eventos` termina en `/studio/events` en una sola respuesta (sin pintar la página básica).
+1. Una cuenta Premium que abre `/mis-eventos` termina en `/studio/events` sin ver contenido de la página básica (la redirección es del cliente si ya hay stream; ver spike T1 en el plan).
 2. Cuentas básicas y de equipo se comportan igual que hoy (verificado en las tres cuentas).
 3. `StudioGate` y las páginas del Studio comparten un solo chequeo de plan; no queda lectura directa de `userService` para decidir acceso.
 4. Simular un fallo de `getOrganizerOverview` muestra el estado de error con «Reintentar»; no se ven ceros.

@@ -37,5 +37,10 @@ Un solo chequeo de acceso a Studio, redirección Premium→Studio para rutas bá
 8. Verificación final con las 3 cuentas, build, accesibilidad.
 Tareas 3 y 4 son independientes entre sí; 5–7 también.
 
+## Resultado del spike T1 (2026-12-11, doc de Next 16.4.2)
+- `redirect()` con contenido ya enviando en stream (Suspense/loading) **no da 307**: inserta un meta tag y redirige en el cliente (`redirecting.md`, `streaming.md`). Solo da 307 si se decide antes de enviar nada (p. ej. `proxy.ts`, que no conoce el plan).
+- Decisión: `/mis-eventos` redirige en servidor y el esqueleto es neutro (sin contenido básico). Criterio 1 del spec se lee «sin mostrar contenido básico», no «307».
+- `error.tsx` recibe `retry` (no `reset`); el archivo actual ya lo usa bien. Sin cambios.
+
 ## Preguntas abiertas
 Ninguna. (Pendiente solo lo que arroje el spike de la tarea 1.)
