@@ -60,3 +60,8 @@ test("salud, fortalezas y faltantes se arman con los motores", () => {
   assert.ok(p.health.score !== null)
   assert.ok(p.gaps.some((g) => /lista de espera/.test(g.title)))
 })
+test("embudo del evento suma el paso «Tocaron Inscribirme» cuando ya se mide", () => {
+  const p = eventPerformance(snap({ opens60: 600 }), avg, NOW)
+  assert.deepEqual(p.funnel.stages.map((s) => s.key), ["view", "open", "registered"])
+  assert.equal(p.funnel.stages[0].toNextPct, 14.6)
+})

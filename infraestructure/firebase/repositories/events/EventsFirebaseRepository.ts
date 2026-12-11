@@ -190,7 +190,7 @@ export class EventsFirebaseRepository
     // update() (no set): no crea eventos inventados y esta escritura no toca `updatedAt`. OJO: `analytics.views` está en
     // SCORE_RELEVANT_FIELDS de ../functions, y recalculateScoreAnalitycs SÍ reescribe `updatedAt` (lastmod del sitemap) y
     // dispara otros triggers por cada vista aceptada. Ver docs/30-analytics-v2.md ("Efectos conocidos").
-    batch.update(ref, w.event);
+    if (Object.keys(w.event).length) batch.update(ref, w.event);
     batch.set(ref.collection("stats").doc(day), w.stats, { merge: true });
     try {
       await batch.commit();

@@ -30,7 +30,7 @@ class FakeSource implements IStudioSnapshotSource {
       analytics: { views: this.views, likes: 2, clicks: 0, shares: 0, registrations: this.rows.filter((r) => r.status !== "canceled").length }, rows: o.registrations ? this.rows : [], truncated: false }
   }
   statReads = 0
-  statDays: { day: string; views: number; viewsBy: Record<string, number> }[] = [{ day: "2026-12-09", views: 10, viewsBy: { ch_ig: 6, direct: 4 } }]
+  statDays: { day: string; views: number; viewsBy: Record<string, number>; opens: number }[] = [{ day: "2026-12-09", views: 10, viewsBy: { ch_ig: 6, direct: 4 }, opens: 3 }]
   failStats = false
   async readStatDays() { this.statReads++; if (this.failStats) throw new Error("stats caídas"); return this.statDays }
   async listOverviewEventRows() { if (this.fail) throw new Error("firestore caído"); this.listReads++; return this.eventRows }

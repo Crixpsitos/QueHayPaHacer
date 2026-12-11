@@ -32,3 +32,10 @@ test("una acción NO suma viewsBy (así 'visitas' y 'acciones' se separan)", () 
   assert.equal("viewsBy" in w.stats, false);
   assert.deepEqual(w.stats.bySource, { ch_wa: { inc: 1 } });
 });
+
+test("register_open: solo el doc diario, sin tocar el evento ni clics ni origen", async () => {
+  const { buildTrackWrites } = await import("./trackWrites")
+  const w = buildTrackWrites("register_open", "2026-12-10", "instagram", (n) => n)
+  assert.deepEqual(w.event, {})
+  assert.deepEqual(w.stats, { day: "2026-12-10", register_open: 1 })
+})

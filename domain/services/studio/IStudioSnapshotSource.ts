@@ -21,7 +21,7 @@ export interface EventSourceData {
 }
 
 /** Un día de `events/{id}/stats` (solo lo que usa Studio). */
-export interface StatDay { day: string; views: number; viewsBy: Record<string, number> }
+export interface StatDay { day: string; views: number; viewsBy: Record<string, number>; /** Toques en «Inscribirme» (`register_open`). */ opens: number }
 
 /** De dónde se reconstruyen los JSON (Firestore). */
 export interface IStudioSnapshotSource {

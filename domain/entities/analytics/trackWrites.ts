@@ -10,6 +10,8 @@ import { sourceKey, type TrafficSource } from "./trafficSource"
 export function buildTrackWrites<T>(type: EventTrackType | ActivityTrackType, day: string, source: TrafficSource, inc: (n: number) => T) {
   const isView = type === "view"
   const key = sourceKey(source)
+  // `register_open` es solo un paso del embudo: va al doc diario, sin tocar el documento del evento ni `clicks`.
+  if (type === "register_open") return { event: {} as Record<string, T>, stats: { day, register_open: inc(1) } as Record<string, unknown> }
   return {
     event: { [isView ? "analytics.views" : "analytics.clicks"]: inc(1) } as Record<string, T>,
     // `viewsBy` cuenta SOLO vistas por origen (bySource mezcla vistas y acciones): permite "visitas por canal" sin mezclar.

@@ -52,6 +52,8 @@ export interface EventSnapshot {
   /** Vistas por día (Bogotá) y por origen de los últimos 60 días, desde `events/{id}/stats`. */
   viewsByDay?: Record<string, number>
   viewsBySource?: Record<string, number>
+  /** Toques en «Inscribirme» de los últimos 60 días (0 = sin medir todavía). */
+  opens60?: number
   /** Reservado para `studio-attendance` (agregado por pregunta del formulario). */
   formAnswers: Record<string, Record<string, number>>
   /** Había más inscripciones que el tope de lectura. */

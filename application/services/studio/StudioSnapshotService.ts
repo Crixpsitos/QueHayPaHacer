@@ -91,7 +91,7 @@ export class StudioSnapshotService {
   }
 
   /** Vistas por día y origen de los últimos 60 días. Si falla devuelve null y se conservan las series anteriores. */
-  private async readStats(eventId: string): Promise<{ viewsByDay: Record<string, number>; viewsBySource: Record<string, number> } | null> {
+  private async readStats(eventId: string): Promise<{ viewsByDay: Record<string, number>; viewsBySource: Record<string, number>; opens60: number } | null> {
     const since = bogotaDay(this.clock() - STATS_WINDOW_DAYS * DAY_MS)
     return this.safe(async () => foldStats(await this.source.readStatDays(eventId, since)), null)
   }

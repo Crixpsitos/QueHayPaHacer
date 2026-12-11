@@ -144,6 +144,14 @@ export function EventDetailClient({
       if (externalTiers.length) setGate({ kind: "tier" });
       else void goExternal();
     } else {
+      // Paso «tocó Inscribirme» del embudo de Studio: una vez por evento y sesión del navegador.
+      try {
+        const k = `qhpa:reg-open:${event.id}`;
+        if (event.id && !sessionStorage.getItem(k)) {
+          sessionStorage.setItem(k, "1");
+          trackEventAction(event.id, "register_open");
+        }
+      } catch {}
       setRegistrationModalOpen(true);
     }
   };

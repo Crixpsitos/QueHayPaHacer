@@ -49,7 +49,7 @@ export function eventPerformance(s: EventSnapshot, avg: AccountAverages, now: nu
 
   return {
     health, good, gaps,
-    funnel: buildFunnel({ views: s.counts.views, opened: null, registered: regs, attended: s.counts.attended, attendedBase: finished ? regs : 0 }),
+    funnel: buildFunnel({ views: s.counts.views, opened: (s.opens60 ?? 0) > 0 ? s.opens60 ?? 0 : null, registered: regs, attended: s.counts.attended, attendedBase: finished ? regs : 0 }),
     tiles,
     tiers: Object.entries(s.byTier).map(([name, t]) => ({ name, ...t })).sort((a, b) => b.amount - a.amount),
     ramp: { filled: regs, capacity: cap, fillPct: cap ? Math.min(100, Math.round(pct1(regs, cap))) : null, sellsOutInDays, waitlist: s.counts.waitlist },

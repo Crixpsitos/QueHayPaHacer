@@ -2,7 +2,7 @@
 export const FEW_DATA_BELOW = 30
 
 /** Acciones medidas por tipo en el doc diario (lista cerrada; el resto de campos del doc no son acciones). */
-export const ACTION_FIELDS = ["share", "directions", "transit", "website", "social", "booking", "whatsapp", "call", "register_external"] as const
+export const ACTION_FIELDS = ["share", "directions", "transit", "website", "social", "booking", "whatsapp", "call", "register_external", "register_open"] as const
 type Counts = Record<string, number>
 export interface DailyStatsDoc { day?: string; views?: number; clicks?: number; bySource?: Counts; viewsBy?: Counts; linkClicks?: Counts; [k: string]: unknown }
 export interface StatsTotals {

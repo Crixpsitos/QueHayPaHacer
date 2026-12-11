@@ -220,10 +220,10 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
   async readStatDays(eventId: string, sinceDay: string): Promise<StatDay[]> {
     const snap = await this.db.collection("events").doc(eventId).collection("stats").where(FieldPath.documentId(), ">=", sinceDay).get();
     return snap.docs.map((d) => {
-      const data = d.data() as { views?: unknown; viewsBy?: Record<string, unknown> };
+      const data = d.data() as { views?: unknown; viewsBy?: Record<string, unknown>; register_open?: unknown };
       const viewsBy: Record<string, number> = {};
       for (const [k, v] of Object.entries(data.viewsBy ?? {})) if (typeof v === "number" && v > 0) viewsBy[k] = v;
-      return { day: d.id, views: typeof data.views === "number" && data.views > 0 ? data.views : 0, viewsBy };
+      return { day: d.id, views: typeof data.views === "number" && data.views > 0 ? data.views : 0, viewsBy, opens: typeof data.register_open === "number" && data.register_open > 0 ? data.register_open : 0 };
     });
   }
 

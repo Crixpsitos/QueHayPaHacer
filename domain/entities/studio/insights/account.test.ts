@@ -81,3 +81,11 @@ test("con inscritos que traen origen, cada canal muestra su conversión y la opo
   assert.equal(r.sources.find((s) => s.key === "whatsapp")!.convPct, 8)
   assert.ok(r.opportunities.some((o) => o.id === "source:instagram"))
 })
+test("embudo de 4 pasos solo si todos los eventos con visitas ya miden el toque en «Inscribirme»", () => {
+  const withOpens = (id: string) => snap(id, { opens60: 300 })
+  const all = buildAccountInsights([withOpens("a"), withOpens("b")], NOW)
+  assert.deepEqual(all.funnel.stages.map((s) => s.key), ["view", "open", "registered"])
+  assert.equal(all.funnel.stages[1].count, 600)
+  const mixed = buildAccountInsights([withOpens("a"), snap("b")], NOW)
+  assert.deepEqual(mixed.funnel.stages.map((s) => s.key), ["view", "registered"])
+})

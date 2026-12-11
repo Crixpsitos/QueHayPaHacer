@@ -84,11 +84,15 @@ export function buildAccountInsights(all: EventSnapshot[], now: number): Account
     ? { text: `${regChange.pct !== null && regChange.pct >= 10 ? `Tus eventos están funcionando: ${Math.round(regChange.pct)} % más inscritos. ` : ""}${top ? `Lo que más puede darte ahora: ${top.title}.` : ""}`.trim(), cta: top?.cta ?? { label: "Ver eventos", href: "/studio/events" } }
     : null
 
+  // El paso «Tocaron Inscribirme» solo se muestra si TODOS los eventos con visitas ya se miden (si no, mezclaríamos eventos con y sin dato).
+  const withViews = snaps.filter((e) => e.counts.views >= 30)
+  const allMeasured = withViews.length > 0 && withViews.every((e) => (e.opens60 ?? 0) > 0)
+
   return {
     periodDays: PERIOD_DAYS,
     kpis: { views: sumBoth((e) => e.viewsByDay), registrations: regChange, attendancePct, incomeConfirmed: income > 0 ? income : null },
     series: { days, views, regs },
-    funnel: buildFunnel({ views: totals.views, opened: null, registered: totals.regs, attended: finished.reduce((s, e) => s + e.counts.attended, 0), attendedBase: finRegs }),
+    funnel: buildFunnel({ views: totals.views, opened: allMeasured ? snaps.reduce((s, e) => s + (e.opens60 ?? 0), 0) : null, registered: totals.regs, attended: finished.reduce((s, e) => s + e.counts.attended, 0), attendedBase: finRegs }),
     sources,
     cartelera: { score: scores.length ? Math.round(avg(scores) as number) : null, fillAvgPct: withCap.length ? Math.round(avg(withCap.map((s) => pct1(s.counts.registrations, s.capacity as number))) as number) : null,
       daysAheadAvg: snaps.length ? Math.round(avg(snaps.map(daysAheadOf)) as number) : null, noFormCount: withForm.filter((s) => (s.formQuestions ?? 0) === 0).length, eventsConsidered: snaps.length },
