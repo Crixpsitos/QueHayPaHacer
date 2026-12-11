@@ -1,6 +1,6 @@
 # Spec: studio-data
 
-Módulo 2 de `STUDIO-CAPABILITY-MAP.md` · Estado: **borrador, pendiente de aprobación** · 2026-12-11
+Módulo 2 de `STUDIO-CAPABILITY-MAP.md` · Estado: **APROBADO (2026-12-11)** · 2026-12-11
 Depende de: `studio-foundation` (hecho). Desbloquea: `studio-insights`, `studio-attendance`, `studio-events-calendar`, `studio-growth`.
 
 ## Objective
@@ -133,7 +133,4 @@ export const needsRecompute = (now: number, computedAt: number | null, stale: bo
 
 ## Open Questions
 
-1. **Diferencias + reconciliación (supuestos 2–3) vs. recalcular siempre.** Recomiendo diferencias + reconciliación a 24 h/«Actualizar ahora»: es lo más barato. Recalcular siempre es más simple pero vuelve a leer Firestore en cada acción. ¿Confirmas lo primero?
-2. **Candado en Storage (supuesto 5)** evita servicios nuevos; si prefieres un documento de Firestore (1 escritura por recálculo), también sirve. Recomiendo Storage.
-3. **Antigüedad del resumen:** ¿10 min está bien, o prefieres más corto/largo? (más corto = más lecturas de Storage, no de Firestore).
-4. ¿El detalle de evento debe permitir «Actualizar ahora» por evento, o solo el de la cuenta en Resumen? Recomiendo ambos (el de evento reconstruye solo ese archivo).
+Resueltas por el usuario el 2026-12-11 (todas las recomendaciones aprobadas): diferencias + reconciliación (24 h / «Actualizar ahora»); candado en Storage; resumen se recalcula a los 10 min; «Actualizar ahora» en Resumen y en el detalle de cada evento. Ninguna pendiente.
