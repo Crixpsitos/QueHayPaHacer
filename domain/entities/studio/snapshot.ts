@@ -38,6 +38,16 @@ export interface EventSnapshot {
   rampByHour: Record<string, number>
   /** Inscripciones no canceladas por día (Bogotá, AAAA-MM-DD). De aquí sale la serie del resumen. */
   regsByDay: Record<string, number>
+  /** Creación y publicación (ms). Lectura tolerante: los archivos anteriores a `studio-insights` no los traen. */
+  createdAt?: number | null
+  publishedAt?: number | null
+  /** Precio de la categoría más barata (0 = gratis). */
+  minPrice?: number
+  /** Preguntas del formulario de inscripción; null = el evento no usa formulario (no aplica). */
+  formQuestions?: number | null
+  /** Vistas por día (Bogotá) y por origen de los últimos 60 días, desde `events/{id}/stats`. */
+  viewsByDay?: Record<string, number>
+  viewsBySource?: Record<string, number>
   /** Reservado para `studio-attendance` (agregado por pregunta del formulario). */
   formAnswers: Record<string, Record<string, number>>
   /** Había más inscripciones que el tope de lectura. */

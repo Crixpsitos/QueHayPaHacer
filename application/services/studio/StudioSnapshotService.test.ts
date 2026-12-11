@@ -26,9 +26,13 @@ class FakeSource implements IStudioSnapshotSource {
     if (this.fail) throw new Error("firestore caído")
     this.eventReads++
     if (o.registrations) this.regReads++
-    return { ownerUid: this.owner, title: "Fiesta", status: "published", startDate: START, endDate: START + 4 * H, registrationType: "internal", capacity: null, score: 1,
+    return { ownerUid: this.owner, title: "Fiesta", status: "published", startDate: START, endDate: START + 4 * H, registrationType: "internal", capacity: null, createdAt: NOW0 - 40 * 24 * H, publishedAt: NOW0 - 30 * 24 * H, minPrice: 40000, formQuestions: 0, score: 1,
       analytics: { views: this.views, likes: 2, clicks: 0, shares: 0, registrations: this.rows.filter((r) => r.status !== "canceled").length }, rows: o.registrations ? this.rows : [], truncated: false }
   }
+  statReads = 0
+  statDays: { day: string; views: number; viewsBy: Record<string, number> }[] = [{ day: "2026-12-09", views: 10, viewsBy: { ch_ig: 6, direct: 4 } }]
+  failStats = false
+  async readStatDays() { this.statReads++; if (this.failStats) throw new Error("stats caídas"); return this.statDays }
   async listOverviewEventRows() { if (this.fail) throw new Error("firestore caído"); this.listReads++; return this.eventRows }
 }
 
@@ -162,4 +166,22 @@ test("el JSON guardado no contiene datos personales", async () => {
   await svc.getEventSnapshot("u1", "e1")
   const json = store.files.get(snapshotPaths.event("u1", "e1"))!.json.toLowerCase()
   for (const bad of ["email", "phone", "\"name\"", "userid"]) assert.ok(!json.includes(bad), bad)
+})
+
+test("el archivo del evento guarda precio, publicación, preguntas y series de vistas/origen", async () => {
+  const { svc } = setup()
+  const r = await svc.getEventSnapshot("u1", "e1")
+  assert.equal(r!.snapshot.minPrice, 40000)
+  assert.equal(r!.snapshot.formQuestions, 0)
+  assert.equal(r!.snapshot.publishedAt, NOW0 - 30 * 24 * H)
+  assert.deepEqual(r!.snapshot.viewsByDay, { "2026-12-09": 10 })
+  assert.deepEqual(r!.snapshot.viewsBySource, { instagram: 6, direct: 4 })
+})
+test("si fallan las estadísticas, el archivo se arma igual y conserva las series previas", async () => {
+  const { svc, source, advance } = setup()
+  await svc.getEventSnapshot("u1", "e1")
+  source.failStats = true
+  advance(11 * MIN)
+  const r = await svc.getEventSnapshot("u1", "e1")
+  assert.deepEqual(r!.snapshot.viewsBySource, { instagram: 6, direct: 4 })
 })

@@ -11,15 +11,24 @@ export interface EventSourceData {
   capacity: number | null
   score: number
   analytics: { views: number; likes: number; clicks: number; shares: number; registrations: number }
+  createdAt: number | null
+  publishedAt: number | null
+  minPrice: number
+  formQuestions: number | null
   /** Vacío si no se pidieron inscripciones. */
   rows: RegRow[]
   truncated: boolean
 }
 
+/** Un día de `events/{id}/stats` (solo lo que usa Studio). */
+export interface StatDay { day: string; views: number; viewsBy: Record<string, number> }
+
 /** De dónde se reconstruyen los JSON (Firestore). */
 export interface IStudioSnapshotSource {
   /** 1 lectura del documento; con `registrations` además una consulta con proyección de sus inscripciones. */
   readEvent(eventId: string, opts: { registrations: boolean }): Promise<EventSourceData | null>
+  /** Días de estadísticas públicas desde `sinceDay` (AAAA-MM-DD): una consulta, máx. ~60 documentos. */
+  readStatDays(eventId: string, sinceDay: string): Promise<StatDay[]>
   /** Una consulta con los eventos del organizador (mismas filas que usa el resumen hoy). */
   listOverviewEventRows(ownerUid: string): Promise<OverviewEventRow[]>
 }

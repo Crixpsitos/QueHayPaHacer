@@ -2,6 +2,8 @@ import type { Firestore } from "firebase-admin/firestore";
 import type { IStudioFirebaseRepository } from "./IStudioFirebaseRepository";
 import { overviewFromEvents, type OverviewEventRow } from "@/domain/entities/studio/overviewFromEvents";
 import type { EventSourceData, IStudioSnapshotSource } from "@/domain/services/studio/IStudioSnapshotSource";
+import type { StatDay } from "@/domain/services/studio/IStudioSnapshotSource";
+import { minPriceOf, formQuestionsOf } from "@/domain/entities/studio/insights/eventFacts";
 import type { RegRow } from "@/domain/entities/studio/snapshot";
 import type { CheckInByCodeResult } from "@/domain/repository/studio/IStudioRepository";
 import type {
@@ -168,8 +170,11 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
     const ref = this.db.collection("events").doc(eventId);
     const snap = await ref.get();
     if (!snap.exists) return null;
-    const ms = (v: unknown): number | null =>
-      v && typeof (v as { toMillis?: () => number }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis() : null;
+    const ms = (v: unknown): number | null => {
+      if (v && typeof (v as { toMillis?: () => number }).toMillis === "function") return (v as { toMillis: () => number }).toMillis();
+      if (typeof v === "string") { const t = Date.parse(v); return Number.isNaN(t) ? null : t; }
+      return null;
+    };
     const an = (snap.get("analytics") ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => Number(v ?? 0) || 0;
     const cap = Number(snap.get("capacity"));
@@ -199,11 +204,26 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
       endDate: ms(snap.get("endDate")),
       registrationType: String(snap.get("registrationType") ?? "none"),
       capacity: cap > 0 ? cap : null,
+      createdAt: ms(snap.get("createdAt")),
+      publishedAt: ms(snap.get("publishedAt")),
+      minPrice: minPriceOf(snap.get("price")),
+      formQuestions: formQuestionsOf(String(snap.get("registrationType") ?? "none"), snap.get("registrationEventForm")),
       score: n(an.score),
       analytics: { views: n(an.views), likes: n(an.likes), clicks: n(an.clicks), shares: n(an.shares), registrations: n(an.registrations) },
       rows,
       truncated,
     };
+  }
+
+  /** Una consulta a `events/{id}/stats` desde el día dado (≈60 documentos como máximo). */
+  async readStatDays(eventId: string, sinceDay: string): Promise<StatDay[]> {
+    const snap = await this.db.collection("events").doc(eventId).collection("stats").where(FieldPath.documentId(), ">=", sinceDay).get();
+    return snap.docs.map((d) => {
+      const data = d.data() as { views?: unknown; viewsBy?: Record<string, unknown> };
+      const viewsBy: Record<string, number> = {};
+      for (const [k, v] of Object.entries(data.viewsBy ?? {})) if (typeof v === "number" && v > 0) viewsBy[k] = v;
+      return { day: d.id, views: typeof data.views === "number" && data.views > 0 ? data.views : 0, viewsBy };
+    });
   }
 
   private async getOverviewEventRows(uid: string): Promise<OverviewEventRow[]> {

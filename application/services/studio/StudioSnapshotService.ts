@@ -6,6 +6,8 @@ import { SNAPSHOT_SCHEMA, type AccountSummary, type EventSnapshot } from "@/doma
 import {
   aggregateRegistrations, applyRegistered, canForceRefresh, emptyEventSnapshot, eventNeedsReconcile, markDirty, needsRecompute, volatileExpired,
 } from "@/domain/entities/studio/snapshotMath"
+import { foldStats, STATS_WINDOW_DAYS } from "@/domain/entities/studio/insights/statsFold"
+import { bogotaDay } from "@/domain/entities/studio/snapshotMath"
 import { overviewFromEvents } from "@/domain/entities/studio/overviewFromEvents"
 
 const LOCK_TTL = 60_000
@@ -46,7 +48,8 @@ export class StudioSnapshotService {
     try {
       const d = await this.source.readEvent(eventId, { registrations: true })
       if (!d || d.ownerUid !== ownerUid) return null
-      const snapshot = this.build(eventId, ownerUid, d, prev?.value ?? null)
+      const stats = await this.readStats(eventId)
+      const snapshot = { ...this.build(eventId, ownerUid, d, prev?.value ?? null), ...(stats ?? {}) }
       if (got) await this.safe(() => this.store.write(snapshotPaths.event(ownerUid, eventId), snapshot, prev ? prev.generation : null), false)
       return { snapshot, refreshing: false, now: this.clock() }
     } finally {
@@ -59,8 +62,9 @@ export class StudioSnapshotService {
     if (!d || d.ownerUid !== ownerUid) return null
     const now = this.clock()
     const s = cur.value
+    const stats = await this.readStats(eventId)
     const snapshot: EventSnapshot = {
-      ...s, title: d.title, status: d.status, startDate: d.startDate, endDate: d.endDate, capacity: d.capacity, score: d.score,
+      ...s, ...(stats ?? {}), title: d.title, status: d.status, startDate: d.startDate, endDate: d.endDate, capacity: d.capacity, score: d.score,
       counts: { ...s.counts, views: d.analytics.views, likes: d.analytics.likes, clicks: d.analytics.clicks, shares: d.analytics.shares, registrations: d.analytics.registrations },
       volatileAt: now, updatedAt: now, rev: s.rev + 1,
     }
@@ -76,10 +80,17 @@ export class StudioSnapshotService {
     return {
       ...base, schema: SNAPSHOT_SCHEMA, title: d.title, status: d.status, startDate: d.startDate, endDate: d.endDate, registrationType: d.registrationType,
       capacity: d.capacity, score: d.score,
+      createdAt: d.createdAt, publishedAt: d.publishedAt, minPrice: d.minPrice, formQuestions: d.formQuestions,
       counts: { ...d.analytics, attended: agg.attended, waitlist: agg.waitlist },
       byTier: agg.byTier, rampByHour: noStart ? {} : agg.rampByHour, regsByDay: agg.regsByDay,
       truncated: d.truncated, dirty: false, rev: base.rev + 1, updatedAt: now, reconciledAt: now, volatileAt: now,
     }
+  }
+
+  /** Vistas por día y origen de los últimos 60 días. Si falla devuelve null y se conservan las series anteriores. */
+  private async readStats(eventId: string): Promise<{ viewsByDay: Record<string, number>; viewsBySource: Record<string, number> } | null> {
+    const since = bogotaDay(this.clock() - STATS_WINDOW_DAYS * DAY_MS)
+    return this.safe(async () => foldStats(await this.source.readStatDays(eventId, since)), null)
   }
 
   // ---------- escritura desde las acciones (nunca lanzan) ----------
