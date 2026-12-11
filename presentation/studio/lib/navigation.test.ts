@@ -10,7 +10,7 @@ test("STUDIO_NAV es la lista de los grupos sin lo solo-escritorio, sin repetir",
 test("grupos: Principal, Crecimiento y Cuenta con los ítems del diseño ya construidos", () => {
   assert.deepEqual(STUDIO_NAV_GROUPS.map((g) => g.title), ["Principal", "Crecimiento", "Cuenta"])
   assert.deepEqual(STUDIO_NAV_GROUPS[0].items.map((i) => i.href), ["/studio", "/studio/events", "/studio/calendar"])
-  assert.deepEqual(STUDIO_NAV_GROUPS[1].items.map((i) => i.href), ["/studio/links"])
+  assert.deepEqual(STUDIO_NAV_GROUPS[1].items.map((i) => i.href), ["/studio/links", "/studio/ambassadors"])
   assert.deepEqual(STUDIO_NAV_GROUPS[2].items.map((i) => i.href), ["/studio/collaborators", "/studio/support"])
 })
 test("la barra móvil cabe en 5 ítems", () => {

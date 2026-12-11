@@ -20,3 +20,10 @@ test("parseReward descarta basura", () => {
   assert.deepEqual(parseReward(null), { kind: "courtesy", perN: 10 })
 })
 test("conversión", () => { assert.equal(conversion(214, 18), 8.4); assert.equal(conversion(0, 0), null) })
+
+test("ambassadorLandingPath: solo ids y códigos válidos", async () => {
+  const { ambassadorLandingPath } = await import("./ambassador")
+  assert.equal(ambassadorLandingPath("e1", "Ab12Cd3"), "/eventos/e1?utm_source=qhpa_amb&utm_medium=ambassador&utm_campaign=Ab12Cd3&amb=Ab12Cd3")
+  assert.equal(ambassadorLandingPath("e1", "corto"), null)
+  assert.equal(ambassadorLandingPath("", "Ab12Cd3"), null)
+})

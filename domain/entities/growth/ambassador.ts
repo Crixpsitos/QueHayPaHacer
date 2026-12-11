@@ -26,3 +26,9 @@ export function rewardProgress(reward: Reward, regs: number, delivered: number):
 
 /** Inscritos por 100 clics (null sin clics). */
 export const conversion = (clicks: number, regs: number): number | null => (clicks > 0 ? Math.round((regs / clicks) * 1000) / 10 : null)
+
+const CODE = /^[A-Za-z0-9]{7}$/
+/** Ruta del evento con la marca del embajador (`amb` = código: el cliente de medición la lee y cuenta con `src = amb:<código>`). */
+export function ambassadorLandingPath(eventId: string, code: string): string | null {
+  return eventId && CODE.test(code) ? `/eventos/${encodeURIComponent(eventId)}?utm_source=qhpa_amb&utm_medium=ambassador&utm_campaign=${code}&amb=${code}` : null
+}
