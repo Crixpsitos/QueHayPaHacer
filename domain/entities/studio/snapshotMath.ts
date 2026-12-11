@@ -1,5 +1,6 @@
 import type { Counts, EventSnapshot, RegRow } from "./snapshot"
 import { SNAPSHOT_SCHEMA } from "./snapshot"
+import type { EventStats } from "./Studio"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -105,4 +106,14 @@ export function timeAgoEs(now: number, then: number): string {
   if (h < 24) return `hace ${h} h`
   const d = Math.floor(h / 24)
   return `hace ${d} ${d === 1 ? "día" : "días"}`
+}
+
+/** El detalle del evento sigue consumiendo `EventStats`: se arma desde el archivo, sin tocar los componentes. */
+export function snapshotToEventStats(s: EventSnapshot): EventStats {
+  const ramp = s.startDate !== null ? rampFromHours(s.rampByHour) : { unit: "day" as const, points: [] }
+  return {
+    eventId: s.eventId, name: s.title, status: s.status, date: new Date(s.startDate ?? 0), registrationType: s.registrationType as EventStats["registrationType"],
+    views: s.counts.views, registrations: s.counts.registrations, clicks: s.counts.clicks, likes: s.counts.likes, shares: s.counts.shares, score: s.score,
+    rampUnit: ramp.unit, registrationRamp: ramp.points,
+  }
 }

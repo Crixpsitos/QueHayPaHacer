@@ -2,10 +2,8 @@ import { notFound } from "next/navigation";
 import { requireEventPermission } from "@/app/actions/_session";
 import { RegistrationsPanel } from "@/presentation/studio/components/events/registrations/RegistrationsPanel";
 import { DraftEventNotice } from "@/presentation/studio/components/events/registrations/DraftEventNotice";
-import {
-  getCachedEventRegistrations,
-  getCachedEventStats,
-} from "@/presentation/studio/lib/cachedStudioData";
+import { getCachedEventRegistrations } from "@/presentation/studio/lib/cachedStudioData";
+import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
 import { toEventRegistrationsViewModel } from "@/presentation/studio/mapper/EventRegistrationsViewModelMapper";
 
 interface SlotProps {
@@ -33,8 +31,9 @@ export default async function EventRegistrationsSlot({ params, searchParams }: S
   const cursor = typeof sp.cursor === "string" ? sp.cursor : undefined;
   const direction = sp.direction === "prev" ? "prev" : "next";
 
-  const stats = await getCachedEventStats(id);
-  if (!stats) notFound();
+  const fromSnapshot = await getEventStatsFromSnapshot(access.ownerId, id);
+  if (!fromSnapshot) notFound();
+  const stats = fromSnapshot.stats;
 
   // Si el evento es borrador, no hay datos que recolectar todavía.
   if (stats.status.toLowerCase() === "draft") {

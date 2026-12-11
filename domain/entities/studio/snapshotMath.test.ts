@@ -93,3 +93,14 @@ test("el esquema del snapshot no contiene claves de datos personales", () => {
   const keys = JSON.stringify(Object.keys(JSON.parse(JSON.stringify(emptyEventSnapshot("e", "u", 0))))).toLowerCase()
   for (const bad of ["email", "phone", "telefono", "name", "nombre", "userid"]) assert.ok(!keys.includes(`"${bad}"`), bad)
 })
+
+import { snapshotToEventStats } from "./snapshotMath"
+test("snapshotToEventStats: misma forma que EventStats (curva desde rampByHour; sin fechas → curva vacía y fecha 0)", () => {
+  const s = { ...emptyEventSnapshot("e1", "u1", 0), title: "Fiesta", status: "published", startDate: START, endDate: START + H, registrationType: "internal",
+    counts: { views: 5, likes: 2, clicks: 1, shares: 3, registrations: 4, attended: 1, waitlist: 0 }, score: 7, rampByHour: { "2": 2 } }
+  const e = snapshotToEventStats(s)
+  assert.equal(e.eventId, "e1"); assert.equal(e.name, "Fiesta"); assert.equal(e.registrations, 4); assert.equal(e.views, 5); assert.equal(e.score, 7)
+  assert.equal(e.date.getTime(), START); assert.equal(e.rampUnit, "hour"); assert.equal(e.registrationRamp.length, 3)
+  const none = snapshotToEventStats({ ...s, startDate: null, endDate: null, rampByHour: {} })
+  assert.equal(none.date.getTime(), 0); assert.deepEqual(none.registrationRamp, [])
+})

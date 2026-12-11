@@ -21,15 +21,16 @@ interface FreshnessBadgeProps {
 /** «Actualizado hace X» + «Actualizar ahora». Texto con icono, nunca solo color. */
 export function FreshnessBadge({ updatedAt, serverNow, refreshing = false, action }: FreshnessBadgeProps) {
   const router = useRouter();
-  const [now, setNow] = useState(serverNow);
+  const [clientNow, setClientNow] = useState(serverNow);
+  // Nunca por debajo de la hora del servidor (tras «Actualizar ahora» llegan props nuevas).
+  const now = Math.max(serverNow, clientNow);
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 30_000);
+    const id = setInterval(() => setClientNow(Date.now()), 30_000);
     return () => clearInterval(id);
-  }, [updatedAt]);
+  }, []);
 
   const run = () =>
     startTransition(async () => {

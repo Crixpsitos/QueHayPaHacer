@@ -3,7 +3,7 @@ import { requireEventPermission } from "@/app/actions/_session";
 import { Suspense } from "react";
 import { EventTeamSection, TeamRoleBanner } from "@/presentation/studio/components/events/EventTeamSection";
 import { EventDetailHeader } from "@/presentation/studio/components/events/EventDetailHeader";
-import { getCachedEventStats } from "@/presentation/studio/lib/cachedStudioData";
+import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
 import { toEventStatsViewModel } from "@/presentation/studio/mapper/EventStatsViewModelMapper";
 
 interface EventDetailPageProps {
@@ -16,10 +16,10 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
   const access = await requireEventPermission(id, "view_event_studio");
   if (!access) notFound();
 
-  // Cacheado y COMPARTIDO con los slots @stats/@registrations: los tres piden
-  // las mismas stats, sin caché eran 3 lecturas a Firestore por vista.
-  const domainStats = await getCachedEventStats(id);
-  if (!domainStats) notFound();
+  // Desde el archivo JSON del evento (compartido con los slots dentro de la misma petición).
+  const fromSnapshot = await getEventStatsFromSnapshot(access.ownerId, id);
+  if (!fromSnapshot) notFound();
+  const domainStats = fromSnapshot.stats;
 
   const stats = toEventStatsViewModel(domainStats, access.role);
 

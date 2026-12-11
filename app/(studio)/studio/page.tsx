@@ -30,12 +30,12 @@ export default async function StudioOverviewPage() {
   }
 
   // Resumen desde el archivo JSON de la cuenta (se recalcula al abrir si pasaron >10 min). Si falla Firestore, lo recoge error.tsx.
-  const { summary, refreshing } = await createServerContainer().studioSnapshotService.getAccountSummary(uid);
+  const { summary, refreshing, now } = await createServerContainer().studioSnapshotService.getAccountSummary(uid);
   const data = StudioOverviewViewModelMapper.toViewModel(summary.overview);
   return (
     <StudioOverview
       data={data}
-      freshness={<FreshnessBadge updatedAt={summary.computedAt} serverNow={Date.now()} refreshing={refreshing} action={refreshSummaryAction} />}
+      freshness={<FreshnessBadge updatedAt={summary.computedAt} serverNow={now} refreshing={refreshing} action={refreshSummaryAction} />}
     />
   );
 }

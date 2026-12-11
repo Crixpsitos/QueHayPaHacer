@@ -12,8 +12,9 @@ const LOCK_TTL = 60_000
 const MAX_TRIES = 3
 const DAY_MS = 86_400_000
 
-export interface EventSnapshotResult { snapshot: EventSnapshot; refreshing: boolean }
-export interface AccountSummaryResult { summary: AccountSummary; refreshing: boolean }
+/** `now` = hora del servicio al responder (la pantalla la usa para «hace X» sin llamar a Date.now() al renderizar). */
+export interface EventSnapshotResult { snapshot: EventSnapshot; refreshing: boolean; now: number }
+export interface AccountSummaryResult { summary: AccountSummary; refreshing: boolean; now: number }
 export type ForceResult = { ok: true; at: number } | { ok: false; waitSeconds: number }
 
 /**
@@ -35,19 +36,19 @@ export class StudioSnapshotService {
     const now = this.clock()
     if (!cur || cur.value.schema !== SNAPSHOT_SCHEMA || eventNeedsReconcile(cur.value, now)) return this.reconcile(ownerUid, eventId, cur)
     if (volatileExpired(cur.value, now)) return this.refreshVolatile(ownerUid, eventId, cur)
-    return { snapshot: cur.value, refreshing: false }
+    return { snapshot: cur.value, refreshing: false, now }
   }
 
   private async reconcile(ownerUid: string, eventId: string, prev: StoredObject<EventSnapshot> | null): Promise<EventSnapshotResult | null> {
     const lockPath = snapshotPaths.lock(ownerUid, `ev-${eventId}`)
     const got = await this.safe(() => tryLock(this.store, lockPath, LOCK_TTL, this.clock()), false)
-    if (!got && prev) return { snapshot: prev.value, refreshing: true }
+    if (!got && prev) return { snapshot: prev.value, refreshing: true, now: this.clock() }
     try {
       const d = await this.source.readEvent(eventId, { registrations: true })
       if (!d || d.ownerUid !== ownerUid) return null
       const snapshot = this.build(eventId, ownerUid, d, prev?.value ?? null)
       if (got) await this.safe(() => this.store.write(snapshotPaths.event(ownerUid, eventId), snapshot, prev ? prev.generation : null), false)
-      return { snapshot, refreshing: false }
+      return { snapshot, refreshing: false, now: this.clock() }
     } finally {
       if (got) await this.safe(() => unlock(this.store, lockPath), undefined)
     }
@@ -64,7 +65,7 @@ export class StudioSnapshotService {
       volatileAt: now, updatedAt: now, rev: s.rev + 1,
     }
     await this.safe(() => this.store.write(snapshotPaths.event(ownerUid, eventId), snapshot, cur.generation), false)
-    return { snapshot, refreshing: false }
+    return { snapshot, refreshing: false, now: this.clock() }
   }
 
   private build(eventId: string, ownerUid: string, d: EventSourceData, prev: EventSnapshot | null): EventSnapshot {
@@ -142,21 +143,21 @@ export class StudioSnapshotService {
   async getAccountSummary(ownerUid: string): Promise<AccountSummaryResult> {
     const [cur, staleMarker] = await Promise.all([this.safeRead<AccountSummary>(snapshotPaths.summary(ownerUid)), this.safeRead(snapshotPaths.stale(ownerUid))])
     const stale = staleMarker !== null
-    if (cur && cur.value.schema === SNAPSHOT_SCHEMA && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false }
+    if (cur && cur.value.schema === SNAPSHOT_SCHEMA && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false, now: this.clock() }
     return this.recompute(ownerUid, cur, false)
   }
 
   private async recompute(ownerUid: string, prev: StoredObject<AccountSummary> | null, force: boolean): Promise<AccountSummaryResult> {
     const lockPath = snapshotPaths.lock(ownerUid, "summary")
     const got = await this.safe(() => tryLock(this.store, lockPath, LOCK_TTL, this.clock()), false)
-    if (!got && prev && !force) return { summary: prev.value, refreshing: true }
+    if (!got && prev && !force) return { summary: prev.value, refreshing: true, now: this.clock() }
     try {
       const summary = await this.computeSummary(ownerUid, force)
       if (got) {
         await this.safe(() => this.store.write(snapshotPaths.summary(ownerUid), summary, prev ? prev.generation : null), false)
         await this.safe(() => this.store.delete(snapshotPaths.stale(ownerUid)), undefined)
       }
-      return { summary, refreshing: false }
+      return { summary, refreshing: false, now: this.clock() }
     } finally {
       if (got) await this.safe(() => unlock(this.store, lockPath), undefined)
     }
