@@ -1,7 +1,7 @@
 # Tareas: studio-data
 Verificación común: `pnpm typecheck && pnpm test`; eslint solo en archivos tocados.
 
-- [ ] **T1 · Tipos y matemática pura** (M) — `domain/entities/studio/snapshot.ts`, `snapshotMath.ts`, `snapshotMath.test.ts`
+- [x] **T1 · Tipos y matemática pura** (M) — `domain/entities/studio/snapshot.ts`, `snapshotMath.ts`, `snapshotMath.test.ts`
   - Acepta: `EventSnapshot`/`AccountSummary` v1; `buildEventSnapshot` desde filas de inscripción; `rampPoints` equivale a la curva actual (hora ≤48 h, si no día); `applyRegistered`, `needsRecompute`, `isExpired`, `canForceRefresh` (1/min), «hace X»; prueba que falla si aparecen claves de datos personales.
 - [ ] **T2 · Almacén** (M) — `domain/services/studio/IStudioSnapshotStore.ts`, `infraestructure/storage/studio/{InMemorySnapshotStore,StudioSnapshotStore}.ts`, prueba del doble
   - Acepta: read / write con precondición de generación / tryLock (vence 60 s) / unlock; el doble respeta precondiciones; ruta `studio/{ownerUid}/…` privada.

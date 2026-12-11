@@ -1,0 +1,59 @@
+/** Archivos JSON de Studio en Storage (esquema v1). Nunca llevan datos personales (correo, teléfono, nombres). */
+export const SNAPSHOT_SCHEMA = 1
+
+/** Una inscripción reducida a lo que importa para contar (sin identidad de la persona). */
+export interface RegRow {
+  registeredAt: number
+  status: "registered" | "waitlist" | "accepted" | "canceled"
+  checkedIn: boolean
+  tier?: string | null
+  paidAmount?: number
+}
+
+export interface Counts {
+  views: number
+  likes: number
+  clicks: number
+  shares: number
+  registrations: number
+  attended: number
+  waitlist: number
+}
+
+export interface EventSnapshot {
+  schema: number
+  eventId: string
+  ownerUid: string
+  title: string
+  status: string
+  startDate: number | null
+  endDate: number | null
+  registrationType: string
+  capacity: number | null
+  score: number
+  counts: Counts
+  /** Inscripciones por categoría (eventos de pago). */
+  byTier: Record<string, { count: number; amount: number }>
+  /** Inscripciones no canceladas por «horas antes del inicio» (esparcido). De aquí sale la curva de ritmo. */
+  rampByHour: Record<string, number>
+  /** Inscripciones no canceladas por día (Bogotá, AAAA-MM-DD). De aquí sale la serie del resumen. */
+  regsByDay: Record<string, number>
+  /** Reservado para `studio-attendance` (agregado por pregunta del formulario). */
+  formAnswers: Record<string, Record<string, number>>
+  /** Había más inscripciones que el tope de lectura. */
+  truncated: boolean
+  /** Algo cambió en inscripciones que no se aplicó por diferencia: reconciliar al abrir. */
+  dirty: boolean
+  rev: number
+  updatedAt: number
+  reconciledAt: number
+  /** Última vez que se refrescaron vistas/likes/compartidos/clics (los cambian visitantes públicos). */
+  volatileAt: number
+}
+
+export interface AccountSummary {
+  schema: number
+  computedAt: number
+  /** Resumen en el formato que ya consume el panel. */
+  overview: import("./Studio").OrganizerOverview
+}
