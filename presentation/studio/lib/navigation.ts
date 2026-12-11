@@ -5,6 +5,8 @@ import {
   Users,
   Link2,
   Megaphone,
+  Mail,
+  UsersRound,
   LifeBuoy,
   type LucideIcon,
 } from "lucide-react";
@@ -41,6 +43,13 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
     items: [
       { label: "Visitas y enlaces", short: "Visitas", href: "/studio/links", icon: Link2 },
       { label: "Embajadores", short: "Embajadores", href: "/studio/ambassadors", icon: Megaphone, desktopOnly: true },
+    ],
+  },
+  {
+    title: "Comunidad",
+    items: [
+      { label: "Mensajes", short: "Mensajes", href: "/studio/messages", icon: Mail, desktopOnly: true },
+      { label: "Audiencia", short: "Audiencia", href: "/studio/audience", icon: UsersRound, desktopOnly: true },
     ],
   },
   {

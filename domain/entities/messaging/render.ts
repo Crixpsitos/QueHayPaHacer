@@ -45,7 +45,7 @@ const btn = (label: string, href: string, color: string, shape: keyof typeof rad
 }
 const p = (inner: string) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:${INK}">${inner}</p>`
 
-function blockHtml(b: Block, c: RenderCtx): { html: string; text: string } {
+export function blockHtml(b: Block, c: RenderCtx): { html: string; text: string } {
   switch (b.type) {
     case "title": return { html: `<h1 style="margin:0 0 14px;font-size:26px;line-height:1.2;color:${WINE};text-align:${b.align}">${esc(fill(b.text, c))}</h1>`, text: fill(b.text, c).toUpperCase() }
     case "text": return { html: p(nl2br(fill(b.text, c))), text: fill(b.text, c) }
@@ -81,5 +81,5 @@ export function renderEmail(doc: EmailDoc, c: RenderCtx): Rendered {
   const pre = doc.preheader ? `<div style="display:none;max-height:0;overflow:hidden">${esc(fill(doc.preheader, c))}</div>` : ""
   const html = `<!doctype html><html lang="es-CO"><body style="margin:0;background:#FAFAFC;font-family:Arial,Helvetica,sans-serif">${pre}<div style="max-width:560px;margin:0 auto;padding:22px 12px"><div style="background:#FFFFFF;border-radius:24px;padding:28px 26px"><div style="font-weight:800;color:${WINE};font-size:15px;margin-bottom:18px">Qué Hay Pa Hacer</div>${parts.map((x) => x.html).join("")}${f.html}</div></div></body></html>`
   const text = parts.map((x) => x.text).filter(Boolean).join("\n\n") + f.text
-  return { html, text, bytes: Buffer.byteLength(html) }
+  return { html, text, bytes: new TextEncoder().encode(html).length }
 }
