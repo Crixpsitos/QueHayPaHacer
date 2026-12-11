@@ -45,9 +45,11 @@ function Panel({
 
 interface StudioOverviewProps {
   data: StudioOverviewViewModel;
+  /** «Actualizado hace X» + botón (lo arma la página). */
+  freshness?: ReactNode;
 }
 
-export function StudioOverview({ data }: StudioOverviewProps) {
+export function StudioOverview({ data, freshness }: StudioOverviewProps) {
   const nextSteps = buildNextSteps(data);
 
   return (
@@ -59,6 +61,7 @@ export function StudioOverview({ data }: StudioOverviewProps) {
         <p className="mt-1 text-sm text-zinc-500">
           Gestiona tus eventos y conoce a tu audiencia.
         </p>
+        {freshness && <div className="mt-2">{freshness}</div>}
       </div>
 
       <StudioKpiCards kpis={data.kpis} />

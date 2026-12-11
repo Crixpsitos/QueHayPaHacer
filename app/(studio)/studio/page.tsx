@@ -3,9 +3,9 @@ import { getStudioPageUid } from "@/app/actions/_session";
 import { StudioOverview } from "@/presentation/studio/components/overview/StudioOverview";
 import type { StudioOverviewViewModel } from "@/presentation/studio/view-models/StudioOverviewViewModel";
 import { StudioOverviewViewModelMapper } from "@/presentation/studio/mapper/StudioOverviewViewModelMapper";
-import type { OrganizerOverview } from "@/domain/entities/studio/Studio";
 import { createServerContainer } from "@/infraestructure/di/container";
-import { cacheLife } from "next/cache";
+import { FreshnessBadge } from "@/presentation/studio/components/FreshnessBadge";
+import { refreshSummaryAction } from "@/app/actions/studio/refresh-summary.action";
 
 export const metadata: Metadata = { title: "Resumen" };
 
@@ -22,16 +22,6 @@ const EMPTY_OVERVIEW: StudioOverviewViewModel = {
   interactivity: [],
 };
 
-// El overview no cambia minuto a minuto: perfil `hub` (10 min). Cada fallo de caché cuesta ahora 1 lectura de los eventos + la línea de tiempo.
-// Sin cacheTag por ahora — no hay ningún flujo que necesite invalidarlo a demanda.
-async function getCachedOrganizerOverview(uid: string): Promise<OrganizerOverview | null> {
-  "use cache";
-  cacheLife("hub");
-
-  const { studioService } = createServerContainer();
-  return studioService.getOrganizerOverview(uid);
-}
-
 export default async function StudioOverviewPage() {
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
   const uid = await getStudioPageUid();
@@ -39,7 +29,13 @@ export default async function StudioOverviewPage() {
     return <StudioOverview data={EMPTY_OVERVIEW} />;
   }
 
-  const overview = await getCachedOrganizerOverview(uid); // si falla, lo recoge error.tsx (antes se pintaban ceros)
-  const data = overview ? StudioOverviewViewModelMapper.toViewModel(overview) : EMPTY_OVERVIEW;
-  return <StudioOverview data={data} />;
+  // Resumen desde el archivo JSON de la cuenta (se recalcula al abrir si pasaron >10 min). Si falla Firestore, lo recoge error.tsx.
+  const { summary, refreshing } = await createServerContainer().studioSnapshotService.getAccountSummary(uid);
+  const data = StudioOverviewViewModelMapper.toViewModel(summary.overview);
+  return (
+    <StudioOverview
+      data={data}
+      freshness={<FreshnessBadge updatedAt={summary.computedAt} serverNow={Date.now()} refreshing={refreshing} action={refreshSummaryAction} />}
+    />
+  );
 }

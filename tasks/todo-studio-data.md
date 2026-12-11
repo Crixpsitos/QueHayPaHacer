@@ -13,7 +13,7 @@ Verificación común: `pnpm typecheck && pnpm test`; eslint solo en archivos toc
 - [x] **T5a · Ganchos de inscripción** (M) — `register-event`, `cancel`, `confirm-attendance`, `remove-participant` (+ helper `snapshotHooks.ts`)
   - Acepta: register aplica diferencia; el resto marca `dirty`; si el hook falla la acción responde igual.
 - [x] **T5b · Resto de ganchos** (M) — `check-in-by-code`, `rebalance-event-seats`/externo, update/publish/delete de evento (delete borra el JSON)
-- [ ] **T6 · Resumen usa archivos + «actualizado hace X»** (M) — `studio/page.tsx`, `FreshnessBadge.tsx`, `freshness.ts`(+test), `refresh-summary.action.ts`
+- [x] **T6 · Resumen usa archivos + «actualizado hace X»** (M) — `studio/page.tsx`, `FreshnessBadge.tsx`, `freshness.ts`(+test), `refresh-summary.action.ts`
   - Acepta: Resumen lee `AccountSummary`; badge + «Actualizar ahora» (1/min); fallo de datos sigue mostrando error.tsx.
 - [ ] **T7 · Detalle de evento usa archivo** (M) — `cachedStudioData.ts`/detalle, adaptador a `EventStats`, `refresh-event.action.ts`
   - Acepta: eventos de una fecha leen snapshot (multi-fecha igual que hoy); badge y botón; permisos verificados antes de leer.
