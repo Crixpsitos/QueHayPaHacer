@@ -311,7 +311,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
                   <button
                     type="button"
                     onClick={() => removeAttachment(i)}
-                    className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                    className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary-dark/80 text-white hover:bg-primary-dark"
                     aria-label="Quitar adjunto"
                   >
                     <X className="h-3 w-3" />
@@ -332,7 +332,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
           <button
             type="submit"
             disabled={isSubmitting || !subject.trim() || !description.trim()}
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
             {isSubmitting ? "Enviando…" : "Enviar ticket"}
@@ -494,7 +494,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
                             type="button"
                             onClick={() => void handleClose()}
                             disabled={isClosing || !closeReason.trim()}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {isClosing ? "Cerrando…" : "Confirmar cierre"}
                           </button>

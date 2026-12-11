@@ -215,7 +215,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded border ${
                       isSelected(u.uid)
-                        ? "border-zinc-950 bg-zinc-950 text-white"
+                        ? "border-primary bg-primary text-white"
                         : "border-gray-300"
                     }`}
                   >
@@ -262,7 +262,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
               type="button"
               onClick={() => void handleSend()}
               disabled={sending}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Enviar {selected.length}

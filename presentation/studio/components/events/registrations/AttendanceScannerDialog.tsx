@@ -168,7 +168,7 @@ export function ScannerBody({ eventId, sessionId }: { eventId: string; sessionId
   return (
     <div className="space-y-4">
       {camera !== "off" ? (
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#09090B]">
+        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#5C0011]">
           <video ref={videoRef} muted playsInline className="size-full object-cover" aria-label="Vista de la cámara" />
           {camera === "starting" && (
             <p role="status" className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white/80">
@@ -217,7 +217,7 @@ export function ScannerBody({ eventId, sessionId }: { eventId: string; sessionId
           <button
             type="submit"
             disabled={sending || !manual.trim()}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#09090B] px-5 text-sm font-semibold text-white hover:bg-[#27272A] disabled:opacity-50"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#9B0A26] px-5 text-sm font-semibold text-white hover:bg-[#7E0820] disabled:opacity-50"
           >
             {sending && <Loader2 className="size-4 animate-spin" aria-hidden />}
             Confirmar

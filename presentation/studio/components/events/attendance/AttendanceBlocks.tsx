@@ -43,10 +43,10 @@ export function AttendanceFilterChips({ status, limit, query, sort, dir }: { sta
     return `?${p.toString()}`
   }
   return (
-    <nav aria-label="Filtrar por estado" className="inline-flex gap-0.5 rounded-full border border-zinc-200 bg-white p-[3px]">
+    <nav aria-label="Filtrar por estado" className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full border border-zinc-200 bg-white p-[3px]">
       {CHIPS.map((c) => (
         <Link key={c.key} href={href(c.key)} aria-current={c.key === status ? "true" : undefined} prefetch={false}
-          className="rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
           style={c.key === status ? { background: BRAND.wine, color: "#fff" } : { color: BRAND.muted }}>
           {c.label}
         </Link>

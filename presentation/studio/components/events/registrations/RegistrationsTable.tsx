@@ -264,7 +264,7 @@ export function RegistrationsTable({
           <h2 className="font-heading text-[22px] font-extrabold text-foreground">Quién viene</h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">{total !== undefined ? `${total} inscritos · ` : ""}busca por nombre{permissions.view_attendee_contact ? ", correo o teléfono" : ""}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {requiresAttendance && canScan && (
             <Button type="button" size="lg" onClick={() => setScanOpen(true)} className="h-10 px-4 text-sm font-semibold"><ScanLine aria-hidden />Escanear asistencia</Button>
           )}
@@ -287,7 +287,7 @@ export function RegistrationsTable({
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-[240px] flex-1"><EventsSearchInput query={query} placeholder={permissions.view_attendee_contact ? "Buscar por nombre" : "Buscar por nombre"} /></div>
         {permissions.view_attendee_contact && data.length > 0 ? (
-          <Input type="search" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Correo o teléfono en esta página" aria-label="Filtrar esta página por teléfono o correo" className="h-11 w-60 rounded-full border-border bg-white px-4 text-[14px]" />
+          <Input type="search" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Correo o teléfono en esta página" aria-label="Filtrar esta página por teléfono o correo" className="h-11 w-full rounded-full sm:w-60 border-border bg-white px-4 text-[14px]" />
         ) : null}
         {toolbarExtra}
         {isPending && <Loader2 className="size-4 animate-spin text-zinc-500" aria-hidden />}
@@ -306,7 +306,7 @@ export function RegistrationsTable({
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-[11px] font-bold uppercase tracking-wide text-zinc-600">

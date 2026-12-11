@@ -35,10 +35,10 @@ export function EventDetailHeader({ eventId, name, status, date, registrationTyp
       </nav>
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-5">
-          <span aria-hidden className="grid size-[84px] shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-[#D42F3C] to-[#9B0A26] text-white"><Star className="size-8" /></span>
+        <div className="flex min-w-0 flex-wrap items-center gap-4 sm:gap-5">
+          <span aria-hidden className="grid size-16 shrink-0 sm:size-[84px] place-items-center rounded-3xl bg-gradient-to-br from-[#D42F3C] to-[#9B0A26] text-white"><Star className="size-8" /></span>
           <div className="min-w-0">
-            <h1 className="font-heading text-[32px] font-extrabold leading-tight text-foreground">{name}</h1>
+            <h1 className="font-heading text-[26px] font-extrabold leading-tight sm:text-[32px] text-foreground">{name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Chip tone={published ? "good" : "warn"}>{published ? "Publicado" : "Borrador"}</Chip>
               <Chip tone="neutral"><CalendarDays aria-hidden />{dateFmt.format(when)} · {hourFmt.format(when)}</Chip>
@@ -48,7 +48,7 @@ export function EventDetailHeader({ eventId, name, status, date, registrationTyp
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {published && <ShareButton kind="event" id={eventId} title={name} when={`${dateFmt.format(when)} · ${hourFmt.format(when)}`} className="h-11 rounded-full px-5 text-[15px] font-semibold" />}
           {(!viewerRole || can(viewerRole, "edit_event")) && (
             <Button asChild size="lg" className="h-11 px-5 text-[15px] font-bold"><Link href={`/eventos/${eventId}/edit`}><Pencil aria-hidden />Editar evento</Link></Button>
