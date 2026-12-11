@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { getPremiumSessionUid, redirectLimitedToEvents } from "@/app/actions/_session"
+import { getStudioPageUid } from "@/app/actions/_session"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { SITE_URL } from "@/app/lib/site"
 import { PanelView } from "@/presentation/studio/components/links/PanelView"
@@ -34,9 +34,8 @@ export default function StudioLinksPage({ searchParams }: { searchParams: Promis
 
 async function PanelData({ searchParams }: { searchParams: Promise<{ f?: string; d?: string; t?: string }> }) {
   const sp = await searchParams
-  await redirectLimitedToEvents()
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
-  const uid = await getPremiumSessionUid()
+  const uid = await getStudioPageUid()
   if (!uid) return null
 
   const { linksService, studioService, sitesService, activityService, dailyStatsRepository } = createServerContainer()

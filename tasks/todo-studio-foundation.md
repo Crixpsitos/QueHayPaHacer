@@ -17,7 +17,7 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
   - Acepta: `StudioGate` ya no llama `userService.getUserById`; mismos destinos que hoy (`anon`→`/premium`, `basic` sin equipo→`/profile`, `team`→limitado, `premium`→completo); `getPremiumSessionUid` y `redirectLimitedToEvents` se apoyan en la misma decisión.
   - Verifica: `pnpm typecheck`, `pnpm test`; manual con las 3 cuentas del kit QA.
   - Archivos: `app/actions/_session.ts`, `presentation/studio/components/StudioGate.tsx`.
-- [ ] **T4 · Las páginas de Studio usan el acceso único** (M) · dep: T3
+- [x] **T4 · Las páginas de Studio usan el acceso único** (M) · dep: T3
   - Acepta: `studio/page`, `links`, `support`, `collaborators`, `events` toman uid/modo de `resolveStudioAccess`; `events` también manda al modo limitado como las demás; sin comportamiento nuevo visible.
   - Verifica: `pnpm typecheck`, `pnpm lint`; recorrer las 5 rutas con Premium y con miembro de equipo.
   - Archivos: las 5 `page.tsx` bajo `app/(studio)/studio/`.

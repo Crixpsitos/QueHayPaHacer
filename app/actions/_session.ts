@@ -125,13 +125,11 @@ export async function resolveStudioAccess(): Promise<StudioAccess> {
   return decideStudioAccess({ uid, plan, hasTeamEvents })
 }
 
-/**
- * Studio limitado: quien no es Premium pero es miembro de eventos ajenos solo ve "Eventos del equipo".
- * Las páginas propias del Premium (resumen, sitios, colaboradores, soporte) lo llaman primero para
- * llevarlo a /studio/events. NO sustituye los guards de datos (`getPremiumSessionUid`, etc.).
- */
-export async function redirectLimitedToEvents(): Promise<void> {
-  if ((await resolveStudioAccess()).kind === "team") redirect("/studio/events")
+/** Para páginas propias del Premium: manda al equipo a /studio/events y devuelve el uid Premium (null si no lo es). */
+export async function getStudioPageUid(): Promise<string | null> {
+  const access = await resolveStudioAccess()
+  if (access.kind === "team") redirect("/studio/events")
+  return access.kind === "premium" ? access.uid : null
 }
 
 /** Perfil visible para la sesión: público, o es el propio. */

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getPremiumSessionUid, listMyTeamEvents } from "@/app/actions/_session";
+import { resolveStudioAccess, listMyTeamEvents } from "@/app/actions/_session";
 import { TeamEventsList } from "@/presentation/studio/components/events/TeamEventsList";
 import { EventsList } from "@/presentation/studio/components/events/EventsList";
 import type { StudioEventListItem } from "@/presentation/studio/view-models/StudioEventsViewModel";
@@ -54,7 +54,8 @@ export default async function StudioEventsPage({ searchParams }: StudioEventsPag
   const search = sp.q?.trim() || undefined;
 
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
-  const uid = await getPremiumSessionUid();
+  const access = await resolveStudioAccess();
+  const uid = access.kind === "premium" ? access.uid : null;
   // Eventos ajenos donde soy miembro (editor/lector/control de acceso); el servidor valida el rol al abrir cada uno.
   const teamEvents = await listMyTeamEvents();
   if (!uid && teamEvents.length > 0) {
