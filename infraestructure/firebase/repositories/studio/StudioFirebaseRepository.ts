@@ -178,13 +178,17 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
     const an = (snap.get("analytics") ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => Number(v ?? 0) || 0;
     const cap = Number(snap.get("capacity"));
+    const rawFields = snap.get("registrationEventForm.fields");
+    const formFields = Array.isArray(rawFields)
+      ? rawFields.filter((f) => f && typeof f.id === "string" && typeof f.label === "string").map((f) => ({ id: String(f.id), label: String(f.label), type: String(f.type ?? "text"), ...(Array.isArray(f.options) ? { options: f.options.map(String) } : {}) }))
+      : [];
     let rows: RegRow[] = [];
     let truncated = false;
     if (opts.registrations) {
       const LIMIT = 5000;
       const regs = await ref
         .collection("registrations")
-        .select("registeredAt", "status", "checkedInAt", "tier", "paidAmount", "source")
+        .select(...(["registeredAt", "status", "checkedInAt", "tier", "paidAmount", "source", ...(formFields.length ? ["formData"] : [])] as string[]))
         .limit(LIMIT + 1)
         .get();
       truncated = regs.size > LIMIT;
@@ -195,6 +199,8 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
         tier: (d.get("tier") as string | null | undefined) ?? null,
         paidAmount: n(d.get("paidAmount")),
         source: (d.get("source") as string | null | undefined) ?? null,
+        checkedInAt: ms(d.get("checkedInAt")),
+        ...(formFields.length ? { formData: (d.get("formData") as Record<string, unknown> | null | undefined) ?? null } : {}),
       }));
     }
     return {
@@ -208,6 +214,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
       createdAt: ms(snap.get("createdAt")),
       publishedAt: ms(snap.get("publishedAt")),
       minPrice: minPriceOf(snap.get("price")),
+      formFields,
       formQuestions: formQuestionsOf(String(snap.get("registrationType") ?? "none"), snap.get("registrationEventForm")),
       score: n(an.score),
       analytics: { views: n(an.views), likes: n(an.likes), clicks: n(an.clicks), shares: n(an.shares), registrations: n(an.registrations) },

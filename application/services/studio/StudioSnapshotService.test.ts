@@ -22,11 +22,12 @@ class FakeSource implements IStudioSnapshotSource {
   views = 10
   eventRows: OverviewEventRow[] = []
   fail = false
+  formEvent = false
   async readEvent(_id: string, o: { registrations: boolean }): Promise<EventSourceData | null> {
     if (this.fail) throw new Error("firestore caído")
     this.eventReads++
     if (o.registrations) this.regReads++
-    return { ownerUid: this.owner, title: "Fiesta", status: "published", startDate: START, endDate: START + 4 * H, registrationType: "internal", capacity: null, createdAt: NOW0 - 40 * 24 * H, publishedAt: NOW0 - 30 * 24 * H, minPrice: 40000, formQuestions: 0, score: 1,
+    return { ownerUid: this.owner, title: "Fiesta", status: "published", startDate: START, endDate: START + 4 * H, registrationType: "internal", capacity: null, formFields: this.formEvent ? [{ id: "q", label: "¿Cómo te enteraste?", type: "radio", options: ["Instagram", "Amigos"] }] : [], createdAt: NOW0 - 40 * 24 * H, publishedAt: NOW0 - 30 * 24 * H, minPrice: 40000, formQuestions: this.formEvent ? 1 : 0, score: 1,
       analytics: { views: this.views, likes: 2, clicks: 0, shares: 0, registrations: this.rows.filter((r) => r.status !== "canceled").length }, rows: o.registrations ? this.rows : [], truncated: false }
   }
   statReads = 0
@@ -200,4 +201,29 @@ test("un resumen guardado sin análisis (versión anterior) se recalcula", async
   await store.write(snapshotPaths.summary("u1"), { schema: 1, computedAt: NOW0, overview: {} }, null)
   await svc.getAccountSummary("u1")
   assert.equal(source.listReads, 1)
+})
+
+test("reconciliar llena respuestas del formulario e ingresos por cuarto de hora, sin guardar datos personales", async () => {
+  const { svc, source, store } = setup()
+  source.formEvent = true
+  source.rows = [
+    { registeredAt: START - 5 * H, status: "registered", checkedIn: true, checkedInAt: START + 10 * MIN, formData: { q: "Instagram", nombre: "Ana Pérez", correo: "ana@x.co" } },
+    { registeredAt: START - 6 * H, status: "registered", checkedIn: false, formData: { q: "Amigos" } },
+  ]
+  const r = await svc.getEventSnapshot("u1", "e1")
+  assert.deepEqual(r!.snapshot.formAnswers, { q: { Instagram: 1, Amigos: 1 } })
+  assert.deepEqual(r!.snapshot.formAnswered, { q: 2 })
+  assert.equal(Object.values(r!.snapshot.checkInsByQuarter ?? {}).reduce((a, b) => a + b, 0), 1)
+  const raw = JSON.stringify((await store.read(snapshotPaths.event("u1", "e1")))!.value)
+  assert.ok(!raw.includes("Ana Pérez") && !raw.includes("ana@x.co"))
+})
+test("inscripción interna en evento con formulario no suma por diferencia: marca para reconciliar", async () => {
+  const { svc, source } = setup()
+  source.formEvent = true
+  await svc.getEventSnapshot("u1", "e1")
+  const before = source.regReads
+  await svc.applyRegistered("u1", "e1", NOW0)
+  const r = await svc.getEventSnapshot("u1", "e1")
+  assert.equal(source.regReads, before + 1)
+  assert.equal(r!.snapshot.dirty, false)
 })

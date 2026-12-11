@@ -8,6 +8,7 @@ import {
 } from "@/domain/entities/studio/snapshotMath"
 import { foldStats, STATS_WINDOW_DAYS } from "@/domain/entities/studio/insights/statsFold"
 import { bogotaDay } from "@/domain/entities/studio/snapshotMath"
+import { aggregateAnswers } from "@/domain/entities/studio/attendance/formAnswers"
 import { buildAccountInsights } from "@/domain/entities/studio/insights/account"
 import { overviewFromEvents } from "@/domain/entities/studio/overviewFromEvents"
 
@@ -80,13 +81,24 @@ export class StudioSnapshotService {
     const base = prev ?? emptyEventSnapshot(eventId, ownerUid, now)
     const agg = d.startDate !== null ? aggregateRegistrations(d.rows, d.startDate, d.endDate ?? d.startDate) : aggregateRegistrations(d.rows, 0, 0)
     const noStart = d.startDate === null
+    const answers = this.answersOf(d)
     return {
       ...base, schema: SNAPSHOT_SCHEMA, title: d.title, status: d.status, startDate: d.startDate, endDate: d.endDate, registrationType: d.registrationType,
       capacity: d.capacity, score: d.score,
       createdAt: d.createdAt, publishedAt: d.publishedAt, minPrice: d.minPrice, formQuestions: d.formQuestions,
       counts: { ...d.analytics, attended: agg.attended, waitlist: agg.waitlist },
-      byTier: agg.byTier, regsBySource: agg.regsBySource, rampByHour: noStart ? {} : agg.rampByHour, regsByDay: agg.regsByDay,
+      byTier: agg.byTier, regsBySource: agg.regsBySource, checkInsByQuarter: agg.checkInsByQuarter, ...answers, rampByHour: noStart ? {} : agg.rampByHour, regsByDay: agg.regsByDay,
       truncated: d.truncated, dirty: false, rev: base.rev + 1, updatedAt: now, reconciledAt: now, volatileAt: now,
+    }
+  }
+
+  /** Respuestas del formulario como conteos (solo preguntas de opción y número; nunca texto ni datos personales). */
+  private answersOf(d: EventSourceData) {
+    const agg = aggregateAnswers(d.formFields, d.rows)
+    return {
+      formAnswers: Object.fromEntries(agg.map((q) => [q.id, q.counts])),
+      formAnswered: Object.fromEntries(agg.map((q) => [q.id, q.answered])),
+      formSchema: agg.map((q) => ({ id: q.id, label: q.label, kind: q.kind as "choice" | "number" })),
     }
   }
 
@@ -100,7 +112,8 @@ export class StudioSnapshotService {
 
   /** Inscripción interna nueva: suma exacta. */
   applyRegistered(ownerUid: string, eventId: string, registeredAt: number, source?: string): Promise<void> {
-    return this.mutate(ownerUid, eventId, (s, now) => applyRegistered(s, registeredAt, now, source))
+    // Con formulario, la respuesta no viaja a esta acción: se reconcilia al abrir en vez de sumar por diferencia.
+    return this.mutate(ownerUid, eventId, (s, now) => ((s.formQuestions ?? 0) > 0 ? markDirty(s, now) : applyRegistered(s, registeredAt, now, source)))
   }
 
   /** Cualquier otro cambio de inscripciones (cancelar, asistencia, lista de espera…): se reconcilia al abrir. */

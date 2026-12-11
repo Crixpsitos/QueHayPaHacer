@@ -15,6 +15,8 @@ export interface EventSourceData {
   publishedAt: number | null
   minPrice: number
   formQuestions: number | null
+  /** Preguntas del formulario de inscripción (vacío si el evento no tiene). */
+  formFields: import("@/domain/entities/studio/attendance/formAnswers").FormQuestion[]
   /** Vacío si no se pidieron inscripciones. */
   rows: RegRow[]
   truncated: boolean

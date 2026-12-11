@@ -8,6 +8,10 @@ export interface RegRow {
   checkedIn: boolean
   /** Origen de la visita (solo inscripciones nuevas). */
   source?: string | null
+  /** Cuándo ingresó (ms), si ya ingresó. */
+  checkedInAt?: number | null
+  /** Respuestas del formulario: solo en memoria al reconciliar, NUNCA se guardan en el JSON. */
+  formData?: Record<string, unknown> | null
   tier?: string | null
   paidAmount?: number
 }
@@ -54,8 +58,13 @@ export interface EventSnapshot {
   viewsBySource?: Record<string, number>
   /** Toques en «Inscribirme» de los últimos 60 días (0 = sin medir todavía). */
   opens60?: number
-  /** Reservado para `studio-attendance` (agregado por pregunta del formulario). */
+  /** Agregado por pregunta del formulario (id → opción/rango → personas). Solo conteos, sin datos personales. */
   formAnswers: Record<string, Record<string, number>>
+  /** Preguntas agregadas (id, texto y tipo) y cuántas personas respondió cada una. */
+  formSchema?: { id: string; label: string; kind: "choice" | "number" }[]
+  formAnswered?: Record<string, number>
+  /** Ingresos por cuarto de hora de Bogotá (`AAAA-MM-DDTHH:MM`). */
+  checkInsByQuarter?: Record<string, number>
   /** Había más inscripciones que el tope de lectura. */
   truncated: boolean
   /** Algo cambió en inscripciones que no se aplicó por diferencia: reconciliar al abrir. */

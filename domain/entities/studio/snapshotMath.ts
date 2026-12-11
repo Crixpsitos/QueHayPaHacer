@@ -1,6 +1,7 @@
 import type { Counts, EventSnapshot, RegRow } from "./snapshot"
 import { SNAPSHOT_SCHEMA } from "./snapshot"
 import type { EventStats } from "./Studio"
+import { quarterKey } from "./attendance/checkInHistogram"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -34,12 +35,14 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
   const regsByDay: Record<string, number> = {}
   const byTier: Record<string, { count: number; amount: number }> = {}
   const regsBySource: Record<string, number> = {}
+  const checkInsByQuarter: Record<string, number> = {}
   let attended = 0
   let waitlist = 0
   for (const r of rows) {
     if (r.status === "canceled") continue
     if (r.status === "waitlist") waitlist++
     if (r.checkedIn || r.status === "accepted") attended++
+    if (r.checkedIn && r.checkedInAt) bump(checkInsByQuarter, quarterKey(r.checkedInAt))
     // La lista de espera es demanda sin cupo: no cuenta como «inscritos por día» (sí en la curva de ritmo, como antes).
     if (r.status !== "waitlist") {
       bump(regsByDay, bogotaDay(r.registeredAt))
@@ -52,7 +55,7 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
       t.amount += r.paidAmount ?? 0
     }
   }
-  return { rampByHour, regsByDay, regsBySource, byTier, attended, waitlist }
+  return { rampByHour, regsByDay, regsBySource, checkInsByQuarter, byTier, attended, waitlist }
 }
 
 /** Curva de ritmo: acumulado continuo hasta la hora/día 0. Eje por horas si el horizonte es ≤48 h; si no, por días. */
