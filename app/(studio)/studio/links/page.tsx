@@ -10,6 +10,9 @@ import { getCachedStats30 } from "@/presentation/studio/lib/cachedPanelData"
 import type { FichaRef, LinkRow } from "@/presentation/studio/lib/panelTypes"
 import { bogotaDay } from "@/domain/entities/sites/siteStats"
 import { dayRange } from "@/domain/entities/analytics/panel"
+import { GrowthSection } from "@/presentation/studio/components/links/GrowthSection"
+import { buildGrowth } from "@/presentation/studio/lib/growthModel"
+import type { EventSnapshot } from "@/domain/entities/studio/snapshot"
 
 export const metadata: Metadata = { title: "Visitas y enlaces" }
 
@@ -38,7 +41,7 @@ async function PanelData({ searchParams }: { searchParams: Promise<{ f?: string;
   const uid = await getStudioPageUid()
   if (!uid) return null
 
-  const { linksService, studioService, sitesService, activityService, dailyStatsRepository } = createServerContainer()
+  const { linksService, studioService, sitesService, activityService, dailyStatsRepository, studioSnapshotService } = createServerContainer()
   const [links, eventsPage, sites, activities] = await Promise.all([
     linksService.listWithClicks(uid),
     studioService.getOrganizerEvents(uid, { limit: 25 }),
@@ -65,5 +68,15 @@ async function PanelData({ searchParams }: { searchParams: Promise<{ f?: string;
   const nav = resolveNav(fichas.map((f) => ({ key: `${f.type}:${f.id}`, type: f.type, views30: stats30[`${f.type}:${f.id}`]?.views ?? 0 })), sp)
   const selected = fichas.find((f) => `${f.type}:${f.id}` === nav.f)
   const docs = selected ? await dailyStatsRepository.readDays(selected.type === "event" ? "events" : selected.type === "activity" ? "activities" : "sites", selected.id, dayRange(today, nav.d * 2)[0]) : []
-  return <PanelView baseUrl={SITE_URL} panel={buildPanel({ fichas, stats30, selectedKey: nav.f, period: nav.d, typeFilter: nav.t, today, links: rows, docs })} />
+  // Crecimiento de la cuenta: archivos JSON de los 12 eventos publicados con más visitas (sin consultas por evento).
+  const topEvents = fichas.filter((f) => f.type === "event").sort((a, b) => (stats30[`event:${b.id}`]?.views ?? 0) - (stats30[`event:${a.id}`]?.views ?? 0)).slice(0, 12)
+  const snaps = (await Promise.all(topEvents.map((f) => studioSnapshotService.getEventSnapshot(uid, f.id)))).flatMap((r) => (r ? [r.snapshot as EventSnapshot] : []))
+  const names = new Map(fichas.map((f) => [`${f.type}:${f.id}`, f.name]))
+  const growth = buildGrowth(snaps, links.map((l) => ({ code: l.code, label: l.label, targetType: l.target.type, targetId: l.target.id, targetName: names.get(`${l.target.type}:${l.target.id}`) ?? "", clicks: l.clicks, investment: l.investment ?? null })))
+  return (
+    <div className="space-y-10">
+      <PanelView baseUrl={SITE_URL} panel={buildPanel({ fichas, stats30, selectedKey: nav.f, period: nav.d, typeFilter: nav.t, today, links: rows, docs })} />
+      <GrowthSection g={growth} baseUrl={SITE_URL} />
+    </div>
+  )
 }
