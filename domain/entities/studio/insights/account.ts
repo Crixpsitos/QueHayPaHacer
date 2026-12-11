@@ -59,7 +59,7 @@ export function buildAccountInsights(all: EventSnapshot[], now: number): Account
   const avgConv = totals.views > 0 ? pct1(totals.regs, totals.views) : null
   const healths = snaps.map((s) => eventHealth({
     views: s.counts.views, capacity: s.capacity ?? 0, registered: s.counts.registrations, attended: s.counts.attended,
-    convPct: pct1(s.counts.registrations, s.counts.views), avgConvPct: avgConv, daysAhead: daysAheadOf(s), hasFormQuestion: (s.formQuestions ?? 1) > 0,
+    convPct: pct1(s.counts.registrations, s.counts.views), avgConvPct: avgConv, daysAhead: daysAheadOf(s), hasFormQuestion: (s.formQuestions ?? 1) > 0, finished: (s.endDate ?? s.startDate ?? Infinity) < now,
   }))
   const scores = healths.map((h) => h.score).filter((n): n is number => n !== null)
   const withCap = snaps.filter((s) => (s.capacity ?? 0) > 0)

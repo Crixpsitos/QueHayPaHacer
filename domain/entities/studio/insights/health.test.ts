@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { eventHealth, MIN_VIEWS_FOR_HEALTH } from "./health"
 
-const base = { views: 4000, capacity: 250, registered: 238, attended: 171, convPct: 5.9, avgConvPct: 4.0, daysAhead: 21, hasFormQuestion: true }
+const base = { views: 4000, capacity: 250, registered: 238, attended: 171, convPct: 5.9, avgConvPct: 4.0, daysAhead: 21, hasFormQuestion: true, finished: true }
 
 test("pocos datos: sin nota", () => {
   const h = eventHealth({ ...base, views: MIN_VIEWS_FOR_HEALTH - 1 })
@@ -37,4 +37,9 @@ test("publicar tarde y sin formulario restan", () => {
 test("asistencia sin inscritos no divide por 0", () => {
   const h = eventHealth({ ...base, registered: 0, attended: 0 })
   assert.ok(Number.isFinite(h.score!))
+})
+test("evento que aún no ocurre: la asistencia no se evalúa ni resta", () => {
+  const h = eventHealth({ ...base, finished: false, attended: 0 })
+  assert.equal(h.parts.some((p) => p.key === "attendance"), false)
+  assert.ok(h.score! >= 85)
 })

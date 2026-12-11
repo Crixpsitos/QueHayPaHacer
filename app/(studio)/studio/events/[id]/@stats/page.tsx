@@ -5,6 +5,8 @@ import { EventStatsPanel } from "@/presentation/studio/components/events/EventSt
 import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
 import { FreshnessBadge } from "@/presentation/studio/components/FreshnessBadge";
 import { refreshEventAction } from "@/app/actions/studio/refresh-event.action";
+import { EventPerformancePanel } from "@/presentation/studio/components/events/performance/EventPerformancePanel";
+import { getEventPerformance } from "@/presentation/studio/lib/eventPerformance";
 import { toEventStatsViewModel } from "@/presentation/studio/mapper/EventStatsViewModelMapper";
 
 interface SlotProps {
@@ -22,6 +24,7 @@ export default async function EventStatsSlot({ params }: SlotProps) {
   if (!fromSnapshot) notFound();
 
   const stats = toEventStatsViewModel(fromSnapshot.stats, access.role);
+  const performance = await getEventPerformance(access.ownerId, id);
 
   return (
     <div className="space-y-3">
@@ -31,6 +34,7 @@ export default async function EventStatsSlot({ params }: SlotProps) {
         refreshing={fromSnapshot.refreshing}
         action={refreshEventAction.bind(null, id)}
       />
+      {performance && <EventPerformancePanel p={performance} />}
       <EventStatsPanel stats={stats} />
     </div>
   );

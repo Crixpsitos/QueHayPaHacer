@@ -14,6 +14,8 @@ export interface HealthInput {
   /** Días entre publicar y el evento. */
   daysAhead: number
   hasFormQuestion: boolean
+  /** El evento ya terminó: solo entonces la asistencia se puede evaluar. */
+  finished: boolean
 }
 
 const W = { fill: 35, conversion: 25, attendance: 20, anticipation: 10, form: 10 } as const
@@ -28,7 +30,7 @@ export function eventHealth(i: HealthInput): Health {
   const raw: { key: HealthKey; label: string; ratio: number; w: number }[] = []
   if (i.capacity > 0) raw.push({ key: "fill", label: "Se llena", ratio: clamp01(i.registered / i.capacity), w: W.fill })
   if (i.avgConvPct !== null && i.avgConvPct > 0) raw.push({ key: "conversion", label: "Convence", ratio: clamp01(i.convPct / (i.avgConvPct * 1.5)), w: W.conversion })
-  raw.push({ key: "attendance", label: "La gente llega", ratio: i.registered > 0 ? clamp01(i.attended / i.registered) : 0, w: W.attendance })
+  if (i.finished && i.registered > 0) raw.push({ key: "attendance", label: "La gente llega", ratio: clamp01(i.attended / i.registered), w: W.attendance })
   raw.push({ key: "anticipation", label: "Se anuncia a tiempo", ratio: clamp01(i.daysAhead / 7), w: W.anticipation })
   raw.push({ key: "form", label: "Pregunta de dónde vienen", ratio: i.hasFormQuestion ? 1 : 0, w: W.form })
   const total = raw.reduce((s, r) => s + r.w, 0)

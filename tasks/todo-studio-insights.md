@@ -13,8 +13,8 @@
 - [x] **T7 · Gráficas con paleta de marca** — área, barras, anillo de salud, barras de orígenes.
 - [x] **T8 · Resumen: hero, KPIs, embudo, salud** 
 - [x] **T9 · Resumen: gráficas, orígenes, oportunidades, eventos activos**
-- [ ] **T10 · Rendimiento del evento** — por qué funciona, qué falta, salud, categorías, embudo, ritmo.
-### Checkpoint 3: pantallas en develop, escritorio
+- [x] **T10 · Rendimiento del evento** — por qué funciona, qué falta, salud, categorías, embudo, ritmo.
+### Checkpoint 3: pantallas en develop, escritorio (hecho)
 ## Etapa 4 – Medición
 - [ ] **T11 · `source` en la inscripción** (cliente → acción → fila → archivo).
 - [ ] **T12 · `register_open`** (seguimiento del botón «Inscribirme» → embudo de 4 pasos y oportunidad de origen).
