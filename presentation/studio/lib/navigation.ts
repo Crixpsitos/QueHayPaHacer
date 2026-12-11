@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   CalendarDays,
+  CalendarRange,
   Users,
   Link2,
   LifeBuoy,
@@ -15,6 +16,8 @@ export interface StudioNavItem {
   icon: LucideIcon;
   /** Coincidencia exacta de ruta (para el item "Resumen"). */
   exact?: boolean;
+  /** No entra en la barra inferior del celular (cabe en 5; el celular se rehace en `studio-polish`). */
+  desktopOnly?: boolean;
 }
 
 export interface StudioNavGroup {
@@ -29,6 +32,7 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
     items: [
       { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true },
       { label: "Mis eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays },
+      { label: "Calendario", short: "Calendario", href: "/studio/calendar", icon: CalendarRange, desktopOnly: true },
     ],
   },
   {
@@ -45,7 +49,7 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
 ];
 
 /** Lista plana (barra móvil y etiqueta de sección). */
-export const STUDIO_NAV: StudioNavItem[] = STUDIO_NAV_GROUPS.flatMap((g) => g.items);
+export const STUDIO_NAV: StudioNavItem[] = STUDIO_NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.desktopOnly);
 
 /** Modo limitado (miembro de equipo sin Premium propio): solo los eventos donde participa. */
 export const STUDIO_NAV_LIMITED: StudioNavItem[] = [
@@ -54,7 +58,7 @@ export const STUDIO_NAV_LIMITED: StudioNavItem[] = [
 
 /** Devuelve la etiqueta de sección activa a partir del pathname (para breadcrumb). */
 export const getActiveSectionLabel = (pathname: string, limited = false): string => {
-  const match = [...(limited ? STUDIO_NAV_LIMITED : STUDIO_NAV)]
+  const match = [...(limited ? STUDIO_NAV_LIMITED : STUDIO_NAV_GROUPS.flatMap((g) => g.items))]
     .sort((a, b) => b.href.length - a.href.length)
     .find((item) =>
       item.exact ? pathname === item.href : pathname.startsWith(item.href),

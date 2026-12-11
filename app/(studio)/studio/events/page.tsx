@@ -9,6 +9,10 @@ import type {
 } from "@/domain/entities/studio/Studio";
 import { createServerContainer } from "@/infraestructure/di/container";
 import { cacheLife } from "next/cache";
+import { EventsBoard } from "@/presentation/studio/components/events/EventsBoard";
+import { FreshnessBadge } from "@/presentation/studio/components/FreshnessBadge";
+import { refreshSummaryAction } from "@/app/actions/studio/refresh-summary.action";
+import { parseFilter, parseSort } from "@/presentation/studio/lib/eventsBoard";
 
 export const metadata: Metadata = { title: "Mis eventos" };
 
@@ -43,7 +47,7 @@ function toViewModel(page: OrganizerEventsPage): StudioEventListItem[] {
 }
 
 interface StudioEventsPageProps {
-  searchParams: Promise<{ cursor?: string; direction?: string; limit?: string; q?: string }>;
+  searchParams: Promise<{ cursor?: string; direction?: string; limit?: string; q?: string; f?: string; s?: string }>;
 }
 
 export default async function StudioEventsPage({ searchParams }: StudioEventsPageProps) {
@@ -74,7 +78,23 @@ export default async function StudioEventsPage({ searchParams }: StudioEventsPag
     );
   }
 
-  // Si falla, lo recoge error.tsx con «Intentar de nuevo» (antes se mostraba una lista vacía como si no hubiera eventos).
+  // Lista profesional desde el resumen guardado (sin lecturas por evento). Si falla, lo recoge error.tsx.
+  const { summary, refreshing, now } = await createServerContainer().studioSnapshotService.getAccountSummary(uid);
+  if (summary.eventRows) {
+    return (
+      <div className="space-y-10">
+        <EventsBoard
+          rows={summary.eventRows}
+          filter={parseFilter(sp.f)}
+          sort={parseSort(sp.s)}
+          query={search ?? ""}
+          freshness={<FreshnessBadge updatedAt={summary.computedAt} serverNow={now} refreshing={refreshing} action={refreshSummaryAction} />}
+        />
+        {teamEvents.length > 0 && <TeamEventsList events={teamEvents} />}
+      </div>
+    );
+  }
+
   const page = await getCachedOrganizerEvents(uid, { limit, cursor: sp.cursor, direction, search });
 
   return (

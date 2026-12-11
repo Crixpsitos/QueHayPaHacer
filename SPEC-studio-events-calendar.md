@@ -42,3 +42,9 @@ Lógica pura sin I/O, la UI solo pinta; español claro; color de marca (vinotint
 
 ## Fuera de alcance (decidido)
 Vista «Semana» del calendario (se deja Mes + Lista) · arrastrar eventos para cambiar fecha · eventos de otras cuentas en el mismo horario · «Exportar» CSV de la lista (ya existe el de inscritos) · paginación (tope 200 eventos).
+
+## Desviaciones y decisiones tomadas al construir
+- La fila del evento no trae lugar (no está en el resumen): las tarjetas muestran solo fecha y hora. Agregarlo exige leer más campos en la consulta de eventos (decisión pendiente).
+- «Calendario» es solo de escritorio en la barra inferior del celular (cabe en 5 ítems); el celular se rehace en `studio-polish`.
+- Lista de espera y «Asistieron X de Y» solo aparecen en eventos con archivo ya leído (top 12 + del mes); el resto muestra otros consejos.
+- La tabla vieja (`EventsList`) queda como respaldo si un resumen no trae `eventRows`.
