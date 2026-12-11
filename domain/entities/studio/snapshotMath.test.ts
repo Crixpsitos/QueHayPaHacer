@@ -114,3 +114,10 @@ test("regsBySource: cuenta el origen de inscritos (no canceladas ni espera) y ap
   assert.deepEqual(s.regsBySource, { instagram: 1 })
   assert.deepEqual(applyRegistered(s, START - 2 * H, 2).regsBySource, { instagram: 1 })
 })
+
+test("regsBySource no pasa de 60 claves distintas: lo nuevo cae en other", () => {
+  const rows = Array.from({ length: 70 }, (_, i) => ({ registeredAt: 1, status: "registered" as const, checkedIn: false, source: `link:${String(i).padStart(7, "0")}` }))
+  const a = aggregateRegistrations(rows, 10, 20)
+  assert.equal(Object.keys(a.regsBySource).length, 61)
+  assert.equal(a.regsBySource.other, 10)
+})

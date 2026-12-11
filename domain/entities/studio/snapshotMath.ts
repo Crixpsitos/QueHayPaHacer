@@ -28,6 +28,9 @@ export const bogotaDay = (ms: number): string => new Date(ms - 5 * HOUR).toISOSt
 export const hoursBefore = (startMs: number, registeredAt: number): number => Math.max(0, Math.floor((startMs - registeredAt) / HOUR))
 
 const bump = (m: Record<string, number>, k: string, by = 1) => { m[k] = (m[k] ?? 0) + by }
+/** Tope de claves distintas de `regsBySource`: un navegador no puede llenar el archivo con códigos inventados; lo nuevo cae en `other`. */
+export const MAX_SOURCE_KEYS = 60
+const bumpSource = (m: Record<string, number>, k: string) => bump(m, k in m || Object.keys(m).length < MAX_SOURCE_KEYS ? k : "other")
 
 /** Todo lo que sale de las inscripciones, calculado en memoria con UNA lectura. Canceladas no cuentan en curva ni serie; la lista de espera tampoco en la serie por día. */
 export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: number) {
@@ -48,7 +51,7 @@ export function aggregateRegistrations(rows: RegRow[], startMs: number, endMs: n
     // La lista de espera es demanda sin cupo: no cuenta como «inscritos por día» (sí en la curva de ritmo, como antes).
     if (!waiting) {
       bump(regsByDay, bogotaDay(r.registeredAt))
-      if (r.source) bump(regsBySource, r.source)
+      if (r.source) bumpSource(regsBySource, r.source)
     }
     if (r.registeredAt <= endMs) bump(rampByHour, String(hoursBefore(startMs, r.registeredAt)))
     if (r.tier && (r.paidAmount ?? 0) > 0) {
@@ -89,7 +92,7 @@ export function applyRegistered(s: EventSnapshot, registeredAt: number, now: num
   if (s.endDate === null || registeredAt <= s.endDate) bump(rampByHour, String(hoursBefore(s.startDate, registeredAt)))
   bump(regsByDay, bogotaDay(registeredAt))
   const regsBySource = { ...(s.regsBySource ?? {}) }
-  if (source) bump(regsBySource, source)
+  if (source) bumpSource(regsBySource, source)
   return { ...s, counts: { ...s.counts, registrations: s.counts.registrations + 1 }, rampByHour, regsByDay, regsBySource, rev: s.rev + 1, updatedAt: now }
 }
 
