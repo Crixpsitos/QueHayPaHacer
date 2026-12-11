@@ -23,7 +23,7 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
   - Archivos: las 5 `page.tsx` bajo `app/(studio)/studio/`.
 
 ### Checkpoint A
-- [ ] typecheck, lint, test verdes · [ ] 3 cuentas se comportan igual que antes · [ ] revisión con el usuario
+- [x] typecheck, lint, test verdes · [ ] 3 cuentas se comportan igual que antes · [ ] revisión con el usuario
 
 ## Fase 3 — Redirección y errores
 - [x] **T5 · Mapa `PREMIUM_REDIRECTS` + `/mis-eventos` redirige al Premium** (M) · dep: T1, T4
@@ -36,27 +36,27 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
   - Archivos: `studio/page.tsx`, `studio/events/page.tsx`, `studio/links/page.tsx`, `studio/error.tsx` (si el spike pide ajuste).
 
 ### Checkpoint B
-- [ ] Premium cae en Studio desde `/mis-eventos` · [ ] un fallo simulado no muestra ceros · [ ] build limpio (`pnpm build`, segundo intento) · [ ] revisión con el usuario
+- [x] Premium cae en Studio desde `/mis-eventos` · [ ] un fallo simulado no muestra ceros · [ ] build limpio (`pnpm build`, segundo intento) · [ ] revisión con el usuario
 
 ## Fase 4 — Marco
 - [x] **T7 · Modelo de navegación con grupos** (S) · dep: —
   - Acepta: `STUDIO_NAV` pasa a grupos (Principal: Resumen, Eventos · Crecimiento: Visitas y enlaces · Cuenta: Colaboradores, Soporte); helper de ítems planos para la barra móvil (máx. 5 por ahora); `getActiveSectionLabel` y modo limitado siguen igual; todo probado.
   - Verifica: `pnpm test` (nuevo `navigation.test.ts`).
   - Archivos: `presentation/studio/lib/navigation.ts`, `presentation/studio/lib/navigation.test.ts`.
-- [ ] **T8 · Sidebar y barra móvil con el marco nuevo** (M) · dep: T7
+- [x] **T8 · Sidebar y barra móvil con el marco nuevo** (M) · dep: T7
   - Acepta: sidebar muestra los grupos con título; colores de marca (activo vinotinto/`primary`, nada de negro ni `brand-violet`); foco visible y contraste AA; barra móvil sigue usando el modelo; modo limitado sin cambios.
   - Verifica: `pnpm lint`, `pnpm typecheck`; captura escritorio y celular (Playwright del kit QA); revisar contraste.
   - Archivos: `StudioSidebar.tsx`, `StudioMobileNav.tsx`, `StudioShell.tsx` (y `StudioHeader.tsx` si aplica).
-- [ ] **T9 · Convención «mismo componente, dos marcos»** (S) · dep: —
+- [x] **T9 · Convención «mismo componente, dos marcos»** (S) · dep: —
   - Acepta: nota corta en `docs/` con la regla (la pantalla vive en `presentation/<tema>/components/`, la importan la ruta de Studio y la de cuenta básica; solo cambia el marco) y cómo agregar una entrada a `PREMIUM_REDIRECTS`. Sin código nuevo.
   - Verifica: lectura; enlazada desde el spec.
   - Archivos: `docs/studio-shared-components.md`.
 
 ### Checkpoint C
-- [ ] Sidebar y móvil correctos en las 3 cuentas · [ ] revisión con el usuario
+- [x] Sidebar y móvil correctos en las 3 cuentas · [ ] revisión con el usuario
 
 ## Fase 5 — Cierre
-- [ ] **T10 · Verificación final del módulo** (S) · dep: todas
+- [x] **T10 · Verificación final del módulo** (S) · dep: todas
   - Acepta: los 7 criterios del spec cumplidos (redirección, 3 cuentas iguales, un solo chequeo, error visible, sidebar/móvil, AA y foco, typecheck/lint/test/build); memoria actualizada.
   - Verifica: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`; checklist manual con las 3 cuentas y captura.
   - Archivos: `SPEC-studio-foundation.md` (marcar éxito), memoria.
