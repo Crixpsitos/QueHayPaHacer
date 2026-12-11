@@ -110,6 +110,8 @@ import { createIpLimiter } from "@/app/api/_lib/ipRateLimit";
 import { ActivityFirebaseRepository } from "../firebase/repositories/activities/ActivityFirebaseRepository";
 import { DailyStatsFirebaseRepository } from "@/infraestructure/firebase/repositories/analytics/DailyStatsFirebaseRepository";
 import { LinksService } from "@/application/services/links/LinksService";
+import { AmbassadorsService } from "@/application/services/ambassadors/AmbassadorsService";
+import { AmbassadorsFirebaseRepository } from "@/infraestructure/firebase/repositories/ambassadors/AmbassadorsFirebaseRepository";
 import { LinksFirebaseRepository } from "@/infraestructure/firebase/repositories/links/LinksFirebaseRepository";
 import { EventSessionFirebaseRepository } from "../firebase/repositories/events/EventSessionFirebaseRepository";
 import { EventSessionAdapter } from "../adapters/events/EventSessionAdapter";
@@ -250,6 +252,7 @@ export const createServerContainer = () => {
 
   // enlaces de campaña (/r/<código>)
   const linksService = new LinksService(new LinksFirebaseRepository(getFirebaseFirestore()));
+  const ambassadorsService = new AmbassadorsService(new AmbassadorsFirebaseRepository(getFirebaseFirestore()));
 
   // studio (Estudio del Organizador)
   const studioFirebaseRepository = new StudioFirebaseRepository(getEnterpriseFirestore());
@@ -582,6 +585,7 @@ export const createServerContainer = () => {
   return {
     dailyStatsRepository,
     linksService,
+    ambassadorsService,
     userService,
     campaignService,
     categoriesService,
