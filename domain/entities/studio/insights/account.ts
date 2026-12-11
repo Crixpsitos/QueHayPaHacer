@@ -23,7 +23,7 @@ export interface AccountInsights {
   headline: { text: string; cta: { label: string; href: string | null } } | null
 }
 
-const LABELS: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", whatsapp: "WhatsApp", tiktok: "TikTok", x: "X", google: "Búsqueda en QHPA", direct: "Directo", link: "Tus enlaces", qr: "Afiche con QR", other: "Otros" }
+export const SOURCE_LABELS: Record<string, string> = { amb: "Embajadores", instagram: "Instagram", facebook: "Facebook", whatsapp: "WhatsApp", tiktok: "TikTok", x: "X", google: "Búsqueda en QHPA", direct: "Directo", link: "Tus enlaces", qr: "Afiche con QR", other: "Otros" }
 const sumRange = (m: Record<string, number> | undefined, from: string, to: string) => Object.entries(m ?? {}).reduce((s, [d, v]) => (d >= from && d <= to ? s + v : s), 0)
 const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
 const daysAheadOf = (s: EventSnapshot): number => (s.startDate !== null ? Math.max(0, Math.floor((s.startDate - (s.publishedAt ?? s.createdAt ?? s.startDate)) / DAY)) : 0)
@@ -56,7 +56,7 @@ export function buildAccountInsights(all: EventSnapshot[], now: number): Account
   const srcTotal = Object.values(bySource).reduce((s, v) => s + v, 0)
   const conv = sourceConversion(snaps)
   const sources: SourceRow[] = Object.entries(bySource).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 6)
-    .map(([key, v]) => ({ key, label: LABELS[key] ?? key, views: v, pct: Math.floor((v / srcTotal) * 100), convPct: conv[key] ?? null }))
+    .map(([key, v]) => ({ key, label: SOURCE_LABELS[key] ?? key, views: v, pct: Math.floor((v / srcTotal) * 100), convPct: conv[key] ?? null }))
 
   const avgConv = totals.views > 0 ? pct1(totals.regs, totals.views) : null
   const healths = snaps.map((s) => eventHealth({
