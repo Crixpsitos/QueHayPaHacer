@@ -39,7 +39,7 @@ export default async function StudioOverviewPage() {
     return <StudioOverview data={EMPTY_OVERVIEW} />;
   }
 
-  const overview = await getCachedOrganizerOverview(uid).catch(() => null);
+  const overview = await getCachedOrganizerOverview(uid); // si falla, lo recoge error.tsx (antes se pintaban ceros)
   const data = overview ? StudioOverviewViewModelMapper.toViewModel(overview) : EMPTY_OVERVIEW;
   return <StudioOverview data={data} />;
 }

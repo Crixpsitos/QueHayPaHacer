@@ -30,7 +30,7 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
   - Acepta: mapa puro `{"/mis-eventos": "/studio/events"}` con prueba (incluye que una ruta sin entrada no redirige); Premium en `/mis-eventos` termina en `/studio/events` sin ver contenido básico; básica y equipo no cambian.
   - Verifica: `pnpm test`; manual con Premium y básica; `curl -sI` según el hallazgo del spike.
   - Archivos: `presentation/studio/lib/premiumRedirects.ts` (+ `.test.ts`), `app/(profile)/mis-eventos/page.tsx`, un componente de esqueleto si el spike lo exige.
-- [ ] **T6 · Errores visibles en lugar de ceros** (M) · dep: T4
+- [x] **T6 · Errores visibles en lugar de ceros** (M) · dep: T4
   - Acepta: `StudioOverviewPage` ya no usa `EMPTY_OVERVIEW` ni `.catch(() => null)`: un fallo muestra `error.tsx` con reintento; igual en `events` y `links` donde hoy se traga el error; la prop de reintento coincide con el spike.
   - Verifica: simular fallo (lanzar error temporal en el servicio, revertir); `pnpm typecheck`, `pnpm test`.
   - Archivos: `studio/page.tsx`, `studio/events/page.tsx`, `studio/links/page.tsx`, `studio/error.tsx` (si el spike pide ajuste).

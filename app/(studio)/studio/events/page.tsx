@@ -15,7 +15,6 @@ export const metadata: Metadata = { title: "Mis eventos" };
 const DEFAULT_LIMIT = 10;
 const LIMIT_OPTIONS = [10, 25, 50];
 
-const EMPTY_PAGE: OrganizerEventsPage = { events: [], nextCursor: null, prevCursor: null };
 
 // MVP: la tabla no cambia mucho, así que se cachea 5 minutos. Sin cacheTag por
 // ahora — no hay ningún flujo que necesite invalidarla a demanda todavía.
@@ -75,18 +74,8 @@ export default async function StudioEventsPage({ searchParams }: StudioEventsPag
     );
   }
 
-  let page = EMPTY_PAGE;
-  try {
-    page = await getCachedOrganizerEvents(uid, {
-      limit,
-      cursor: sp.cursor,
-      direction,
-      search,
-    });
-  } catch (error) {
-    console.error("[StudioEventsPage] getOrganizerEvents failed", error);
-    page = EMPTY_PAGE;
-  }
+  // Si falla, lo recoge error.tsx con «Intentar de nuevo» (antes se mostraba una lista vacía como si no hubiera eventos).
+  const page = await getCachedOrganizerEvents(uid, { limit, cursor: sp.cursor, direction, search });
 
   return (
     <div className="space-y-10">

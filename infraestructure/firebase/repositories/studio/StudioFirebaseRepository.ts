@@ -137,6 +137,8 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository {
     ]);
     this.logSettledError("getOverviewEventRows", rowsResult);
     this.logSettledError("getRegistrationsTimeline", timelineResult);
+    // Un fallo no debe pintarse como «0 vistas / 0 inscripciones»: se propaga y lo recoge error.tsx del Studio.
+    for (const r of [rowsResult, timelineResult]) if (r.status === "rejected") throw r.reason;
 
     const computed = overviewFromEvents(this.unwrapSettled(rowsResult, []), {
       startOfPreviousMonth: this.startOfPreviousMonth,
