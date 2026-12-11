@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     // notaba más porque se vuelve a páginas ya vistas. Apagado, cada navegación pide su contenido. Probado con
     // navegación secuencial y en carrera (clic rápido) en sitios, categorías y eventos.
     cachedNavigations: false,
+    agentUpgrade: "security",
   },
   // Metadatos (og:title, og:image…) SIEMPRE dentro de <head>. Next solo lo hace para los rastreadores que reconoce por
   // User-Agent, pero App Hosting (Google Frontend) reemplaza el User-Agent de TODOS los clientes por "Google": WhatsApp,
