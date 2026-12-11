@@ -26,7 +26,7 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
 - [ ] typecheck, lint, test verdes · [ ] 3 cuentas se comportan igual que antes · [ ] revisión con el usuario
 
 ## Fase 3 — Redirección y errores
-- [ ] **T5 · Mapa `PREMIUM_REDIRECTS` + `/mis-eventos` redirige al Premium** (M) · dep: T1, T4
+- [x] **T5 · Mapa `PREMIUM_REDIRECTS` + `/mis-eventos` redirige al Premium** (M) · dep: T1, T4
   - Acepta: mapa puro `{"/mis-eventos": "/studio/events"}` con prueba (incluye que una ruta sin entrada no redirige); Premium en `/mis-eventos` termina en `/studio/events` sin ver contenido básico; básica y equipo no cambian.
   - Verifica: `pnpm test`; manual con Premium y básica; `curl -sI` según el hallazgo del spike.
   - Archivos: `presentation/studio/lib/premiumRedirects.ts` (+ `.test.ts`), `app/(profile)/mis-eventos/page.tsx`, un componente de esqueleto si el spike lo exige.

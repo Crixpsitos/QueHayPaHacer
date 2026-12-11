@@ -7,6 +7,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { can, resolveEventRole, type EventAccessRole, type TeamAction, type TeamRole } from "@/domain/entities/events/teamAccess"
 import type { TeamEventItem } from "@/domain/entities/studio/Studio"
+import { premiumRedirectFor } from "@/presentation/studio/lib/premiumRedirects"
 import { decideStudioAccess, type StudioAccess } from "./studioAccess"
 
 /**
@@ -130,6 +131,12 @@ export async function getStudioPageUid(): Promise<string | null> {
   const access = await resolveStudioAccess()
   if (access.kind === "team") redirect("/studio/events")
   return access.kind === "premium" ? access.uid : null
+}
+
+/** Premium que entra a una ruta básica con equivalente en Studio → se redirige. Otros: no hace nada. */
+export async function redirectPremiumToStudio(pathname: string): Promise<void> {
+  const to = premiumRedirectFor(pathname)
+  if (to && (await resolveStudioAccess()).kind === "premium") redirect(to)
 }
 
 /** Perfil visible para la sesión: público, o es el propio. */
