@@ -1,9 +1,9 @@
 # Tareas: studio-insights (verificación común: pnpm typecheck && pnpm test)
 ## Etapa 1 – Motor
-- [ ] **T1 · Embudo y variación** — `insights/funnel.ts`, `period.ts` (+tests): pasos con % al siguiente, «donde más se pierde» (≥30), variación vs período anterior sin flecha si no hay datos.
-- [ ] **T2 · Salud desglosada** — `insights/health.ts` (+test): 5 componentes con pesos, redistribución sin cupo, «pocos datos» < 30 vistas.
-- [ ] **T3 · Oportunidades** — `insights/opportunities.ts` (+test): lista de espera, origen, anticipación, pregunta de origen, asistencia baja; mínimos de datos; orden por impacto.
-- [ ] **T4 · Por qué funciona / qué falta** — `insights/strengths.ts` (+test) comparando con el promedio de la cuenta.
+- [x] **T1 · Embudo y variación** — `insights/funnel.ts`, `period.ts` (+tests): pasos con % al siguiente, «donde más se pierde» (≥30), variación vs período anterior sin flecha si no hay datos.
+- [x] **T2 · Salud desglosada** — `insights/health.ts` (+test): 5 componentes con pesos, redistribución sin cupo, «pocos datos» < 30 vistas.
+- [x] **T3 · Oportunidades** — `insights/opportunities.ts` (+test): lista de espera, origen, anticipación, pregunta de origen, asistencia baja; mínimos de datos; orden por impacto.
+- [x] **T4 · Por qué funciona / qué falta** — `insights/strengths.ts` (+test) comparando con el promedio de la cuenta.
 ### Checkpoint 1: motor verde
 ## Etapa 2 – Datos
 - [ ] **T5 · Archivo del evento ampliado** — snapshot: `formQuestions`, `publishedAt`, `bySource`; fuente y reconciliación; lectura tolerante.
