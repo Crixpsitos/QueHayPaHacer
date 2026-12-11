@@ -12,7 +12,7 @@ import { BRAND, cop, num } from "../insights/theme"
 /** Enlaces con nombre: clics, inscritos y costo por inscrito. La inversión es opcional; si la pones se calcula el costo. */
 export function NamedLinksCard({ rows, baseUrl }: { rows: NamedLinkRow[]; baseUrl: string }) {
   return (
-    <Card title="Enlaces con nombre" subtitle="Para pauta, alianzas o boletines: cada uno cuenta aparte (se crean arriba, en «Tus enlaces, ya listos»)">
+    <Card title="Enlaces con nombre" subtitle="Para pauta, alianzas o boletines: cada uno cuenta aparte (se crean desde «Un enlace por cada lugar donde compartes»)">
       {rows.length === 0 ? <p className="text-sm text-zinc-600">Aún no tienes enlaces con nombre. Crea uno desde el panel de una ficha.</p> : (
         <ul className="divide-y divide-zinc-100">{rows.map((r) => <Row key={r.code} r={r} baseUrl={baseUrl} />)}</ul>
       )}
