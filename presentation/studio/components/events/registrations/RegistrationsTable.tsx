@@ -257,7 +257,7 @@ export function RegistrationsTable({
           <button
             type="button"
             onClick={() => setScanOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 text-xs font-medium text-white transition-colors hover:bg-zinc-800"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#9B0A26] px-3 text-xs font-medium text-white transition-colors hover:bg-[#7E0820]"
           >
             <ScanLine className="h-3.5 w-3.5" />
             Escanear asistencia
@@ -330,7 +330,7 @@ export function RegistrationsTable({
               <button
                 type="button"
                 onClick={() => void bulkConfirm()}
-                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-zinc-950 px-2.5 text-xs font-medium text-white hover:bg-zinc-800"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#9B0A26] px-2.5 text-xs font-medium text-white hover:bg-[#7E0820]"
               >
                 <UserCheck className="h-3.5 w-3.5" />
                 Confirmar asistencia

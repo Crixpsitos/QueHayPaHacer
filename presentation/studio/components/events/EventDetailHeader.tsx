@@ -4,6 +4,7 @@ import { cn } from "@/app/lib/utils/cn";
 import { can, type EventAccessRole } from "@/domain/entities/events/teamAccess";
 import type { RegistrationType } from "@/domain/entities/studio/Studio";
 import { REGISTRATION_TYPE_LABEL } from "../../lib/registrationType";
+import { daysLeft, daysLeftLabel } from "../../lib/daysLeft";
 
 interface EventDetailHeaderProps {
   eventId: string;
@@ -27,6 +28,7 @@ export function EventDetailHeader({
   viewerRole,
 }: EventDetailHeaderProps) {
   const published = status.toLowerCase() === "published";
+  const left = daysLeftLabel(daysLeft(date));
 
   return (
     <div>
@@ -45,12 +47,12 @@ export function EventDetailHeader({
             <span
               className={cn(
                 "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600",
+                published ? "bg-[#ECFDF3] text-[#15803D]" : "bg-[#FFF4E0] text-[#B45309]",
               )}
             >
               {published ? "Publicado" : "Borrador"}
             </span>
-            <span className="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
+            <span className="inline-flex items-center rounded-full bg-[#FDF2F4] px-2.5 py-0.5 text-xs font-semibold text-[#9B0A26]">
               Registro: {REGISTRATION_TYPE_LABEL[registrationType]}
             </span>
           </div>
@@ -58,6 +60,7 @@ export function EventDetailHeader({
           <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-slate-500">
             <CalendarDays className="h-4 w-4 text-slate-400" />
             {formatDate(date)}
+            {left && <span className="ml-1 rounded-full bg-[#FFF8E7] px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">{left}</span>}
           </p>
         </div>
 
@@ -75,7 +78,7 @@ export function EventDetailHeader({
           {(!viewerRole || can(viewerRole, "edit_event")) && (
           <Link
             href={`/eventos/${eventId}/edit`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#9B0A26] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#7E0820]"
           >
             <Pencil className="h-4 w-4" />
             Editar evento
