@@ -13,7 +13,8 @@ const toEvent = (d: FirebaseFirestore.QueryDocumentSnapshot): OwnerEvent => ({ i
  */
 export class MessagingFirebaseRepository extends FirebaseBaseRepository implements IMessagingRepository {
   protected readonly collectionName = "emailCampaigns"
-  constructor(db: Firestore) { super(db) }
+  /** `db`: base normal (envíos, plantillas, ajustes). `eventsDb`: la Enterprise, donde viven los eventos y sus inscripciones. */
+  constructor(db: Firestore, private readonly eventsDb: Firestore) { super(db) }
   private get templates() { return this.db.collection("emailTemplates") }
   private get settings() { return this.db.collection("messageSettings") }
 
@@ -50,16 +51,16 @@ export class MessagingFirebaseRepository extends FirebaseBaseRepository implemen
   }
 
   async eventsStartingBetween(fromMs: number, toMs: number): Promise<OwnerEvent[]> {
-    const s = await this.db.collection("events").where("startDate", ">=", new Date(fromMs)).where("startDate", "<=", new Date(toMs)).select(...EVENT_FIELDS).limit(1000).get()
+    const s = await this.eventsDb.collection("events").where("startDate", ">=", new Date(fromMs)).where("startDate", "<=", new Date(toMs)).select(...EVENT_FIELDS).limit(1000).get()
     return s.docs.map(toEvent).filter((e) => e.status === "published")
   }
   async ownerEvents(ownerUid: string, limit: number): Promise<OwnerEvent[]> {
-    const s = await this.db.collection("events").where("author.id", "==", ownerUid).select(...EVENT_FIELDS).limit(300).get()
+    const s = await this.eventsDb.collection("events").where("author.id", "==", ownerUid).select(...EVENT_FIELDS).limit(300).get()
     return s.docs.map(toEvent).sort((a, b) => b.startMs - a.startMs).slice(0, limit)
   }
 
   async registrants(eventId: string, limit: number): Promise<{ rows: Registrant[]; truncated: boolean }> {
-    const s = await this.db.collection("events").doc(eventId).collection("registrations").select("userId", "status", "checkedInAt", "registeredAt", "guest").limit(limit + 1).get()
+    const s = await this.eventsDb.collection("events").doc(eventId).collection("registrations").select("userId", "status", "checkedInAt", "registeredAt", "guest").limit(limit + 1).get()
     const rows = s.docs.slice(0, limit).filter((d) => d.get("guest") !== true && typeof d.get("userId") === "string" && d.get("userId")).map((d) => ({ uid: d.get("userId") as string, status: String(d.get("status") ?? "registered"), checkedIn: d.get("checkedInAt") != null, registeredAt: ms(d.get("registeredAt")) ?? 0 }))
     return { rows, truncated: s.size > limit }
   }

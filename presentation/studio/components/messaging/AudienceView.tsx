@@ -40,8 +40,8 @@ export function AudienceView({ a }: { a: AV }) {
       </Card>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Cuánta gente vuelve" subtitle="Personas que fueron a 1, 2, 3 y 4 de tus eventos">
-          <ol className="flex h-44 items-end gap-4" aria-label="Personas por número de eventos">
-            {d.curve.map((n, i) => <li key={i} className="flex flex-1 flex-col items-center justify-end gap-1"><span className="text-sm font-bold tabular-nums">{num(n)}</span><span className="w-full rounded-t-lg" style={{ height: `${Math.max(4, (n / max) * 100)}%`, background: BRAND.wine, opacity: 1 - i * 0.2 }} /><span className="text-xs text-zinc-600">{["1.er", "2.º", "3.º", "4.º"][i]} evento</span></li>)}
+          <ol className="flex items-end gap-4" aria-label="Personas por número de eventos">
+            {d.curve.map((n, i) => <li key={i} className="flex flex-1 flex-col items-center gap-1"><span className="text-sm font-bold tabular-nums">{num(n)}</span><span className="flex h-28 w-full items-end"><span className="w-full rounded-t-lg" style={{ height: `${Math.max(3, (n / max) * 100)}%`, background: BRAND.wine, opacity: 1 - i * 0.2 }} /></span><span className="text-xs text-zinc-600">{["1.er", "2.º", "3.º", "4.º"][i]} evento</span></li>)}
           </ol>
           {tip && <p className="mt-4 rounded-xl bg-brand-cream p-3 text-[13px] text-zinc-700">{tip}</p>}
         </Card>

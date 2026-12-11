@@ -49,14 +49,14 @@ function PaletteItem({ type, label, icon: Icon, onAdd, smart }: { type: BlockTyp
 function CanvasBlock({ b, html, selected, onSelect, onRemove }: { b: Block; html: string; selected: boolean; onSelect: () => void; onRemove: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: b.id })
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} onClick={onSelect}
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} onClick={(e) => { e.stopPropagation(); onSelect() }}
       className={`group relative rounded-lg border-2 ${selected ? "border-primary" : "border-transparent hover:border-zinc-200"} ${isDragging ? "z-10 opacity-60" : ""}`}>
       <div className="absolute -left-1 top-1 z-10 flex flex-col gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" style={selected ? { opacity: 1 } : undefined}>
         <button type="button" aria-label={`Mover ${LABEL[b.type]}`} {...attributes} {...listeners} className="touch-none rounded-md bg-primary p-1 text-white"><GripVertical className="size-3.5" /></button>
         <button type="button" aria-label={`Quitar ${LABEL[b.type]}`} onClick={(e) => { e.stopPropagation(); onRemove() }} className="rounded-md bg-white p-1 text-primary shadow"><Trash2 className="size-3.5" /></button>
       </div>
       {/* El HTML sale de nuestro renderizador, que escapa todo texto escrito por personas. */}
-      {html ? <div className="px-2" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600">{LABEL[b.type]}: se llena al enviar (según el evento).</p>}
+      {html ? <div className="pointer-events-none px-2" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600">{LABEL[b.type]}: se llena al enviar (según el evento).</p>}
     </div>
   )
 }
@@ -176,7 +176,7 @@ export function EmailEditor(p: EditorProps) {
           </>}
       </header>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id="email-editor-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <div className="grid flex-1 grid-cols-1 gap-0 lg:grid-cols-[250px_1fr_300px]">
           <aside className="border-b border-border bg-white p-4 lg:border-b-0 lg:border-r">
             <div className="mb-3 inline-flex rounded-full border border-border p-1" role="tablist">
@@ -200,7 +200,7 @@ export function EmailEditor(p: EditorProps) {
                 {doc.blocks.map((b) => <CanvasBlock key={b.id} b={b} html={blockHtml(b, ctx).html} selected={sel === b.id} onSelect={() => setSel(b.id)} onRemove={() => { setBlocks(doc.blocks.filter((x) => x.id !== b.id)); setSel(null) }} />)}
               </SortableContext>
               {doc.blocks.length === 0 && <div className="rounded-2xl border-2 border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600">Suelta aquí un bloque</div>}
-              <div className="px-2" dangerouslySetInnerHTML={{ __html: footer(ctx).html }} />
+              <div className="pointer-events-none px-2" dangerouslySetInnerHTML={{ __html: footer(ctx).html }} />
             </DropArea>
             <p className="mx-auto mt-3 max-w-[600px] text-center text-xs text-zinc-600">Vista con datos de ejemplo. El pie con la baja siempre va y no se puede quitar.</p>
           </main>

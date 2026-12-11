@@ -486,7 +486,7 @@ export const createServerContainer = () => {
   });
 
   // Mensajes del organizador (Studio): envíos, automáticos, plantillas y audiencia
-  const messagingRepo = new MessagingFirebaseRepository(getFirebaseFirestore());
+  const messagingRepo = new MessagingFirebaseRepository(getFirebaseFirestore(), getEnterpriseFirestore());
   const audienceService = new AudienceService({
     repo: messagingRepo,
     store: new StudioSnapshotStore(),

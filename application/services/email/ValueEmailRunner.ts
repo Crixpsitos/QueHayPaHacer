@@ -3,7 +3,7 @@ import { valueEmail, type EmailModel, type ValueItem } from "@/domain/entities/e
 import { selectForYou, type PoolItem } from "@/domain/entities/email/selection"
 import { selectWeeklyItems, selectWeeklySites } from "@/domain/entities/email/weeklySelection"
 import type { Digest } from "@/domain/entities/activities/weeklyDigest"
-import type { EmailKind, OutboxItem } from "@/domain/repository/email/IEmailOutboxRepository"
+import type { OutboxItem } from "@/domain/repository/email/IEmailOutboxRepository"
 
 export interface RunnerDeps {
   optIns: (kind: "forYou" | "weekly") => Promise<string[]>

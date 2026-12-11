@@ -4,6 +4,8 @@ import type { IStudioSnapshotStore } from "@/domain/services/studio/IStudioSnaps
 import { tryLock, unlock } from "@/domain/services/studio/snapshotLock"
 
 const TTL = 6 * 3_600_000
+/** Sin personas todavía se vuelve a mirar pronto: quien acaba de abrir su primer evento no espera 6 h para ver sus cifras. */
+const TTL_EMPTY = 10 * 60_000
 const LOCK_TTL = 60_000
 const EVENTS = 50
 const REG_CAP = 5000
@@ -20,7 +22,7 @@ export class AudienceService {
   async get(ownerUid: string): Promise<AudienceView> {
     const now = this.d.clock()
     const cur = await this.d.store.read<AudienceData>(audiencePath(ownerUid)).catch(() => null)
-    const fresh = cur && cur.value.schema === AUDIENCE_SCHEMA && now - cur.value.computedAt < TTL
+    const fresh = cur && cur.value.schema === AUDIENCE_SCHEMA && now - cur.value.computedAt < (cur.value.people === 0 ? TTL_EMPTY : TTL)
     if (fresh) return this.view(cur.value, false)
     const got = await tryLock(this.d.store, lockPath(ownerUid), LOCK_TTL, now).catch(() => false)
     if (!got && cur) return this.view(cur.value, true) // otro proceso está calculando: se muestra lo anterior
