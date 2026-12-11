@@ -761,6 +761,7 @@ export class StudioFirebaseRepository implements IStudioFirebaseRepository, IStu
       isCreator: user?.participation === "creator",
       registeredAt,
       attendanceConfirmed,
+      ...(this.toDateOrNull(entry.checkedInAt) ? { checkedInAt: this.toDateOrNull(entry.checkedInAt)! } : {}),
       tier: entry.tier,
       paidAmount: entry.paidAmount,
       isGuest: entry.guest === true,

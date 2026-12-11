@@ -53,6 +53,7 @@ export function toEventRegistrationsViewModel(
       photoURL: r.photoURL,
       registeredAt: r.registeredAt.toISOString(),
       attendanceConfirmed: r.attendanceConfirmed,
+      ...(r.checkedInAt ? { checkedInAt: r.checkedInAt.toISOString() } : {}),
       tier: r.tier,
       paidAmount: r.paidAmount,
       isGuest: r.isGuest,

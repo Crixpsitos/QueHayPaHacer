@@ -52,6 +52,8 @@ export function ActiveEvents({ insights }: { insights: AccountInsights }) {
   return (
     <Card title="Tus eventos activos" subtitle="Los que más movimiento tienen ahora" right={<Link href="/studio/events" className="rounded-full border border-zinc-200 px-3.5 py-1.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50">Ver todos</Link>}>
       {rows.length === 0 ? <p className="text-sm text-zinc-600">No tienes eventos publicados por venir.</p> : (
+        <>
+        <div aria-hidden className="hidden grid-cols-[1.8fr_.8fr_.9fr_1.2fr_.7fr_auto] gap-4 border-b border-zinc-100 pb-2 text-[11px] font-bold uppercase tracking-wide text-zinc-600 sm:grid"><span>Evento</span><span>Visitas</span><span>Inscritos</span><span>Cupo</span><span>Salud</span><span className="w-[18px]" /></div>
         <ul className="divide-y divide-zinc-100">
           {rows.map((e) => (
             <li key={e.id}>
@@ -66,6 +68,7 @@ export function ActiveEvents({ insights }: { insights: AccountInsights }) {
             </li>
           ))}
         </ul>
+        </>
       )}
     </Card>
   )

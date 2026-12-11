@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Clock,
   Download,
   FileText,
   Loader2,
@@ -22,6 +23,9 @@ import {
   X,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/app/components/ui/avatar";
+import { Button } from "@/app/components/ui/button";
+import { Input } from "@/app/components/ui/input";
+import { Chip } from "../../ui/Chip";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +63,10 @@ interface RegistrationsTableProps {
    * columna "Asistencia" no se gestiona y muestra "No se requiere". */
   requiresAttendance: boolean;
   withFormResponses?: boolean;
+  /** Total de inscritos del evento (para «Mostrando N de total»). */
+  total?: number;
+  /** Filtros por estado que se pintan junto a la búsqueda. */
+  toolbarExtra?: React.ReactNode;
   /** Categorías cobrables (eventos externos de pago): al confirmar se elige cuál pagó. */
   tiers?: { name: string; amount: number }[];
   /** Permisos del rol de quien mira (la UI solo oculta; el servidor autoriza cada acción). */
@@ -72,6 +80,7 @@ const formatDateTime = (iso: string) =>
 
 const formatCop = (n: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
 
+const hourFmt = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true });
 const initials = (name: string) => name.slice(0, 2).toUpperCase();
 
 export function RegistrationsTable({
@@ -86,6 +95,8 @@ export function RegistrationsTable({
   prevCursor,
   requiresAttendance,
   withFormResponses = false,
+  total,
+  toolbarExtra,
   tiers = [],
   permissions,
 }: RegistrationsTableProps) {
@@ -247,205 +258,100 @@ export function RegistrationsTable({
   const hasPagination = Boolean(nextCursor || prevCursor);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Registros <span className="font-normal text-slate-400">({data.length})</span>
-        </h2>
-        <div className="flex items-center gap-2">
-        {requiresAttendance && canScan && (
-          <button
-            type="button"
-            onClick={() => setScanOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#9B0A26] px-3 text-xs font-medium text-white transition-colors hover:bg-[#7E0820]"
-          >
-            <ScanLine className="h-3.5 w-3.5" />
-            Escanear asistencia
-          </button>
-        )}
-        {canExport && (
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-gray-50"
-        >
-          <Download className="h-3.5 w-3.5" />
-          Exportar CSV
-        </button>
-        )}
+    <section className="space-y-4 rounded-3xl border border-border bg-white p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-[22px] font-extrabold text-foreground">Quién viene</h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{total !== undefined ? `${total} inscritos · ` : ""}busca por nombre{permissions.view_attendee_contact ? ", correo o teléfono" : ""}</p>
         </div>
-      </div>
+        <div className="flex items-center gap-2">
+          {requiresAttendance && canScan && (
+            <Button type="button" size="lg" onClick={() => setScanOpen(true)} className="h-10 px-4 text-sm font-semibold"><ScanLine aria-hidden />Escanear asistencia</Button>
+          )}
+          {canExport && (
+            <Button type="button" variant="outline" size="lg" onClick={exportCsv} className="h-10 px-4 text-sm font-semibold"><Download aria-hidden />Exportar CSV</Button>
+          )}
+        </div>
+      </header>
       {requiresAttendance && canScan && (
         <AttendanceScannerDialog eventId={eventId} sessionId={sessionId} open={scanOpen} onOpenChange={setScanOpen} />
       )}
 
       {showResponses && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary-light px-3 py-2.5">
-          <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <p className="text-xs text-zinc-800">
-            Este evento usa <strong>registro por formulario</strong>. Pulsa{" "}
-            <span className="font-semibold">&quot;Ver respuestas&quot;</span> en cada fila para ver lo
-            que respondió la persona. El CSV exportado incluye todas las respuestas.
-          </p>
+        <div className="flex items-start gap-2.5 rounded-2xl bg-brand-cream px-4 py-3">
+          <ClipboardList className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          <p className="text-[13px] text-zinc-800">Este evento usa <strong>registro por formulario</strong>. Pulsa «Ver respuestas» en cada fila para ver lo que respondió la persona. El CSV incluye todas las respuestas.</p>
         </div>
       )}
 
-      {/* Toolbar: búsqueda (server-side, escribe ?q= y resetea el cursor) + límite */}
-      <div className="flex flex-wrap items-center gap-2">
-        <EventsSearchInput query={query} placeholder="Buscar por nombre…" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-[240px] flex-1"><EventsSearchInput query={query} placeholder={permissions.view_attendee_contact ? "Buscar por nombre" : "Buscar por nombre"} /></div>
         {permissions.view_attendee_contact && data.length > 0 ? (
-          <input type="search" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Filtrar esta página por teléfono o correo…" aria-label="Filtrar esta página por teléfono o correo" className="h-9 w-64 rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-zinc-400" />
+          <Input type="search" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Correo o teléfono en esta página" aria-label="Filtrar esta página por teléfono o correo" className="h-11 w-60 rounded-full border-border bg-white px-4 text-[14px]" />
         ) : null}
-        {isPending && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
-        <label className="flex items-center gap-1.5 text-xs text-slate-500">
-          Mostrar
-          <select
-            value={limit}
-            onChange={(e) => changeLimit(Number(e.target.value))}
-            disabled={isPending}
-            className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-sm outline-none focus:border-zinc-400 disabled:opacity-50"
-          >
-            {LIMIT_OPTIONS.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+        {toolbarExtra}
+        {isPending && <Loader2 className="size-4 animate-spin text-zinc-500" aria-hidden />}
       </div>
 
-      {query && (
-        <p className="-mt-1 text-xs text-slate-500">
-          Mostrando resultados para{" "}
-          <span className="font-medium text-slate-700">«{query}»</span>
-        </p>
-      )}
+      {query && <p className="-mt-1 text-xs text-muted-foreground">Mostrando resultados para <span className="font-medium text-zinc-700">«{query}»</span></p>}
 
-      {/* Toolbar de acciones masivas */}
       {selectable && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary-light px-3 py-2">
-          <span className="text-xs font-semibold text-primary">{selected.size} seleccionado(s)</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-primary-light px-4 py-2.5">
+          <span className="text-sm font-semibold text-primary">{selected.size} seleccionado(s)</span>
           <div className="ml-auto flex items-center gap-2">
-            {requiresAttendance && canConfirm && (
-              <button
-                type="button"
-                onClick={() => void bulkConfirm()}
-                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#9B0A26] px-2.5 text-xs font-medium text-white hover:bg-[#7E0820]"
-              >
-                <UserCheck className="h-3.5 w-3.5" />
-                Confirmar asistencia
-              </button>
-            )}
-            {canRemove && (
-            <button
-              type="button"
-              onClick={() => void bulkRemove()}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-red-200 bg-white px-2.5 text-xs font-medium text-red-600 hover:bg-red-50"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Quitar
-            </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setSelected(new Set())}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary hover:bg-primary-light"
-              aria-label="Limpiar selección"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            {requiresAttendance && canConfirm && <Button type="button" size="sm" onClick={() => void bulkConfirm()}><UserCheck aria-hidden />Confirmar asistencia</Button>}
+            {canRemove && <Button type="button" size="sm" variant="outline" onClick={() => void bulkRemove()} className="text-red-600"><Trash2 aria-hidden />Quitar</Button>}
+            <button type="button" onClick={() => setSelected(new Set())} className="inline-flex size-8 items-center justify-center rounded-full text-primary hover:bg-white" aria-label="Limpiar selección"><X className="size-4" aria-hidden /></button>
           </div>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="max-h-[560px] overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-white/85 backdrop-blur">
-              <tr className="border-b border-gray-200 text-left text-xs font-semibold text-slate-400">
-                {selectable && <th className="w-10 px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    checked={allFilteredSelected}
-                    onChange={toggleAll}
-                    className="h-4 w-4 cursor-pointer accent-primary"
-                    aria-label="Seleccionar todos"
-                  />
-                </th>}
-                <th className="px-3 py-2.5">
-                  <SortHeader
-                    label="Participante"
-                    columnKey="name"
-                    activeKey={sortBy}
-                    dir={sortDir}
-                    disabled={isPending}
-                    onClick={() => toggleSort("name")}
-                  />
-                </th>
-                <th className="px-3 py-2.5">
-                  <SortHeader
-                    label="Registrado"
-                    columnKey="registeredAt"
-                    activeKey={sortBy}
-                    dir={sortDir}
-                    disabled={isPending}
-                    onClick={() => toggleSort("registeredAt")}
-                  />
-                </th>
-                <th className="px-3 py-2.5">Asistencia</th>
-                {hasRowActions && <th className="px-3 py-2.5 text-right">Acciones</th>}
-              </tr>
-            </thead>
-            <tbody className={cn(isPending && "opacity-60 transition-opacity")}>
-              {visible.map((row, i) => (
-                <RegistrationRowItem
-                  key={row.userId}
-                  row={row}
-                  zebra={i % 2 === 1}
-                  selected={selected.has(row.userId)}
-                  requiresAttendance={requiresAttendance}
-                  showResponses={showResponses}
-                  selectable={selectable}
-                  canConfirm={canConfirm}
-                  canRemove={canRemove}
-                  hasRowActions={hasRowActions}
-                  onToggleSelect={() => toggleOne(row.userId)}
-                  onViewResponses={() => setResponsesRow(row)}
-                  tiers={tiers}
-                  onConfirm={(tier) => void confirmOne(row.userId, tier)}
-                  onRemove={() => void removeOne(row.userId)}
-                />
-              ))}
-              {visible.length === 0 && (
-                <tr>
-                  <td colSpan={colCount} className="px-3 py-10 text-center text-sm text-slate-400">
-                    {query ? "Sin resultados para tu búsqueda." : "No hay registros."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pie: paginación por cursor (Anterior / Siguiente), como "Mis eventos". */}
-        {(data.length > 0 || hasPagination) && (
-          <div className="flex items-center justify-between gap-2 border-t border-gray-200 px-3 py-2.5">
-            <span className="text-xs tabular-nums text-slate-500">
-              {data.length} en esta página
-            </span>
-            <div className="flex items-center gap-1.5">
-              <PaginationLink
-                href={prevCursor ? buildHref({ cursor: prevCursor, direction: "prev" }) : null}
-                direction="prev"
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-[11px] font-bold uppercase tracking-wide text-zinc-600">
+              {selectable && <th className="w-10 py-2.5 pr-2"><input type="checkbox" checked={allFilteredSelected} onChange={toggleAll} className="size-4 cursor-pointer accent-primary" aria-label="Seleccionar todos" /></th>}
+              <th className="py-2.5 pr-3"><SortHeader label="Persona" columnKey="name" activeKey={sortBy} dir={sortDir} disabled={isPending} onClick={() => toggleSort("name")} /></th>
+              <th className="px-3 py-2.5">{permissions.view_attendee_contact ? "Contacto" : ""}</th>
+              <th className="px-3 py-2.5">Entrada</th>
+              <th className="py-2.5 pl-3"><SortHeader label="Estado" columnKey="registeredAt" activeKey={sortBy} dir={sortDir} disabled={isPending} onClick={() => toggleSort("registeredAt")} /></th>
+            </tr>
+          </thead>
+          <tbody className={cn(isPending && "opacity-60 transition-opacity")}>
+            {visible.map((row) => (
+              <RegistrationRowItem
+                key={row.userId}
+                row={row}
+                selected={selected.has(row.userId)}
+                requiresAttendance={requiresAttendance}
+                showResponses={showResponses}
+                selectable={selectable}
+                canConfirm={canConfirm}
+                canRemove={canRemove}
+                showContact={permissions.view_attendee_contact}
+                onToggleSelect={() => toggleOne(row.userId)}
+                onViewResponses={() => setResponsesRow(row)}
+                tiers={tiers}
+                onConfirm={(tier) => void confirmOne(row.userId, tier)}
+                onRemove={() => void removeOne(row.userId)}
               />
-              <PaginationLink
-                href={nextCursor ? buildHref({ cursor: nextCursor, direction: "next" }) : null}
-                direction="next"
-              />
-            </div>
-          </div>
-        )}
+            ))}
+            {visible.length === 0 && (
+              <tr><td colSpan={5} className="px-3 py-10 text-center text-sm text-muted-foreground">{query ? "Sin resultados para tu búsqueda." : "No hay registros."}</td></tr>
+            )}
+          </tbody>
+        </table>
       </div>
+
+      {(data.length > 0 || hasPagination) && (
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <span className="text-[13px] tabular-nums text-muted-foreground">Mostrando {data.length}{total !== undefined && !query ? ` de ${total}` : ""}</span>
+          <div className="flex items-center gap-2">
+            <PaginationLink href={prevCursor ? buildHref({ cursor: prevCursor, direction: "prev" }) : null} direction="prev" />
+            <PaginationLink href={nextCursor ? buildHref({ cursor: nextCursor, direction: "next" }) : null} direction="next" />
+          </div>
+        </div>
+      )}
 
       {/* Modal de respuestas del formulario */}
       <Dialog open={responsesRow !== null} onOpenChange={(open) => !open && setResponsesRow(null)}>
@@ -505,7 +411,7 @@ export function RegistrationsTable({
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </section>
   );
 }
 
@@ -518,25 +424,26 @@ function PaginationLink({
 }) {
   const label = direction === "prev" ? "Anterior" : "Siguiente";
   const className = cn(
-    "inline-flex h-7 items-center gap-1 rounded-md border border-gray-200 px-2 text-xs font-medium text-slate-600 transition-colors",
-    href ? "hover:bg-gray-50" : "cursor-not-allowed opacity-40",
+    "inline-flex h-10 items-center gap-1 rounded-full border px-5 text-sm font-semibold transition-colors",
+    direction === "next" && href ? "border-primary bg-primary text-white hover:bg-primary-dark" : "border-border bg-white text-zinc-800",
+    href ? (direction === "next" ? "" : "hover:bg-zinc-50") : "cursor-not-allowed opacity-40",
   );
 
   if (!href) {
     return (
       <span className={className} aria-disabled="true">
-        {direction === "prev" && <ChevronLeft className="h-3.5 w-3.5" />}
+        {direction === "prev" && <ChevronLeft className="size-4" />}
         {label}
-        {direction === "next" && <ChevronRight className="h-3.5 w-3.5" />}
+        {direction === "next" && <ChevronRight className="size-4" />}
       </span>
     );
   }
 
   return (
     <Link href={href} scroll={false} className={className}>
-      {direction === "prev" && <ChevronLeft className="h-3.5 w-3.5" />}
+      {direction === "prev" && <ChevronLeft className="size-4" />}
       {label}
-      {direction === "next" && <ChevronRight className="h-3.5 w-3.5" />}
+      {direction === "next" && <ChevronRight className="size-4" />}
     </Link>
   );
 }
@@ -584,14 +491,13 @@ function SortHeader({
 
 function RegistrationRowItem({
   row,
-  zebra,
   selected,
   requiresAttendance,
   showResponses,
   selectable,
   canConfirm,
   canRemove,
-  hasRowActions,
+  showContact,
   onToggleSelect,
   onViewResponses,
   tiers,
@@ -599,14 +505,13 @@ function RegistrationRowItem({
   onRemove,
 }: {
   row: RegistrationRow;
-  zebra: boolean;
   selected: boolean;
   requiresAttendance: boolean;
   showResponses: boolean;
   selectable: boolean;
   canConfirm: boolean;
   canRemove: boolean;
-  hasRowActions: boolean;
+  showContact: boolean;
   onToggleSelect: () => void;
   onViewResponses: () => void;
   tiers: { name: string; amount: number }[];
@@ -614,7 +519,7 @@ function RegistrationRowItem({
   onRemove: () => void;
 }) {
   const [pickedTier, setPickedTier] = useState(row.tier ?? [...tiers].sort((a, b) => a.amount - b.amount)[0]?.name);
-  // Al pasar a "confirmada" (escáner o botón) la fila destella un tinte esmeralda.
+  // Al pasar a "confirmada" (escáner o botón) la fila destella un tinte verde.
   const still = useReducedMotion();
   const [prevConfirmed, setPrevConfirmed] = useState(row.attendanceConfirmed);
   const [flash, setFlash] = useState(false);
@@ -623,137 +528,63 @@ function RegistrationRowItem({
     setFlash(row.attendanceConfirmed);
   }
   const animateFlash = flash && !still;
+  const pending = requiresAttendance && !row.attendanceConfirmed;
   return (
     <motion.tr
       initial={false}
-      animate={animateFlash ? { backgroundColor: ["rgba(16,185,129,0.22)", "rgba(16,185,129,0)"] } : undefined}
+      animate={animateFlash ? { backgroundColor: ["rgba(21,128,61,0.14)", "rgba(21,128,61,0)"] } : undefined}
       transition={{ duration: 1.2, ease: "easeOut" }}
-      className={cn(
-        "border-b border-gray-100 transition-colors hover:bg-slate-100/70",
-        zebra && "bg-slate-50/50",
-        selected && "bg-primary-light",
-      )}
+      className={cn("border-b border-zinc-100 transition-colors hover:bg-zinc-50/70", selected && "bg-primary-light")}
     >
-      {selectable && <td className="px-3 py-2.5">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggleSelect}
-          className="h-4 w-4 cursor-pointer accent-primary"
-          aria-label={`Seleccionar ${row.name}`}
-        />
-      </td>}
-      <td className="px-3 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <Avatar className="h-7 w-7 border border-gray-200">
-            <AvatarImage src={row.photoURL} alt={row.name} />
-            <AvatarFallback className="bg-zinc-100 text-[10px] font-semibold text-zinc-700">
-              {initials(row.name)}
-            </AvatarFallback>
+      {selectable && <td className="py-3 pr-2"><input type="checkbox" checked={selected} onChange={onToggleSelect} className="size-4 cursor-pointer accent-primary" aria-label={`Seleccionar ${row.name}`} /></td>}
+      <td className="py-3 pr-3">
+        <div className="flex items-center gap-3">
+          <Avatar className="size-9">
+            <AvatarImage src={row.photoURL} alt="" />
+            <AvatarFallback className="bg-primary-light text-xs font-bold text-primary">{initials(row.name).slice(0, 1)}</AvatarFallback>
           </Avatar>
-          <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate font-medium text-slate-800">{row.name}</span>
-            {row.isCreator && (
-              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
-                <Award className="h-3.5 w-3.5" aria-hidden />
-                Creador
-              </span>
-            )}
-            {row.handle && (
-              <span className="shrink-0 text-xs font-normal text-slate-400">
-                @{row.handle}
-              </span>
-            )}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <span className="truncate text-[15px] font-bold text-foreground">{row.name}</span>
+            {row.isCreator && <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary"><Award className="size-3.5" aria-hidden />Creador</span>}
+            {row.handle && <span className="shrink-0 text-xs text-muted-foreground">@{row.handle}</span>}
           </span>
         </div>
-        {(row.email || row.phone) && (
-          <p className="mt-0.5 truncate pl-[2.375rem] text-[11px] text-slate-500">{[row.email, row.phone].filter(Boolean).join(" · ")}</p>
-        )}
       </td>
-      <td className="px-3 py-2.5 text-slate-500" suppressHydrationWarning>
-        {formatDateTime(row.registeredAt)}
-      </td>
-      <td className="px-3 py-2.5">
-        {!requiresAttendance ? (
-          <span className="text-[11px] text-slate-400">No se requiere</span>
-        ) : row.attendanceConfirmed ? (
-          <motion.span
-            initial={animateFlash ? { opacity: 0, scale: 0.8 } : false}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: "spring", stiffness: 420, damping: 26 }}
-            className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"
-          >
-            <Check className="h-3 w-3" />
-            Confirmada{row.paidAmount ? ` · ${row.tier ? `${row.tier} ` : ""}${formatCop(row.paidAmount)}` : ""}
-          </motion.span>
-        ) : row.seat === "interested" ? (
-          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-            Interesado · {row.seatHoursLeft === 0 ? "vence ya" : `vence en ${row.seatHoursLeft} h`}
-          </span>
-        ) : row.seat === "expired" ? (
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500" title="Pasaron 24 h sin confirmarse: su cupo ya no cuenta, pero puedes confirmarlo.">
-            Vencido
-          </span>
-        ) : row.seat === "offered" ? (
-          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800" title="Se le ofreció un cupo: tiene hasta el plazo para confirmarlo.">
-            Con oferta
-          </span>
-        ) : row.seat === "waitlist" ? (
-          <span className="inline-flex items-center rounded-full bg-primary-light px-2 py-0.5 text-[11px] font-semibold text-primary-dark" title="Cupos completos: entra solo si se libera uno.">
-            En espera
-          </span>
-        ) : (
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
-            Pendiente
-          </span>
-        )}
-      </td>
-      {hasRowActions && <td className="px-3 py-2.5">
-        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-          {showResponses && (
-            <button
-              type="button"
-              onClick={onViewResponses}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Respuestas
-            </button>
+      <td className="px-3 py-3 text-[13.5px] text-zinc-700">{showContact ? (row.email || row.phone ? <span className="block max-w-[220px] truncate">{row.email ?? row.phone}</span> : <span className="text-zinc-400">—</span>) : null}</td>
+      <td className="px-3 py-3 text-[13.5px] text-zinc-700">{row.tier ?? <span className="text-zinc-400">—</span>}</td>
+      <td className="py-3 pl-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {!requiresAttendance ? (
+            <span className="text-xs text-muted-foreground">No se requiere</span>
+          ) : row.attendanceConfirmed ? (
+            <motion.span initial={animateFlash ? { opacity: 0, scale: 0.8 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 26 }}>
+              <Chip tone="good"><Check aria-hidden />Ingresó{row.checkedInAt ? ` ${hourFmt.format(new Date(row.checkedInAt))}` : ""}{row.paidAmount ? ` · ${formatCop(row.paidAmount)}` : ""}</Chip>
+            </motion.span>
+          ) : row.seat === "interested" ? (
+            <Chip tone="warn">Interesado · {row.seatHoursLeft === 0 ? "vence ya" : `vence en ${row.seatHoursLeft} h`}</Chip>
+          ) : row.seat === "expired" ? (
+            <span title="Pasaron 24 h sin confirmarse: su cupo ya no cuenta, pero puedes confirmarlo."><Chip>Vencido</Chip></span>
+          ) : row.seat === "offered" ? (
+            <span title="Se le ofreció un cupo: tiene hasta el plazo para confirmarlo."><Chip tone="warn">Con oferta</Chip></span>
+          ) : row.seat === "waitlist" ? (
+            <span title="Cupos completos: entra solo si se libera uno."><Chip tone="brand">En espera</Chip></span>
+          ) : (
+            <Chip><Clock aria-hidden />Por llegar</Chip>
           )}
-          {requiresAttendance && canConfirm && !row.attendanceConfirmed && tiers.length > 1 && (
-            <select
-              value={pickedTier}
-              onChange={(e) => setPickedTier(e.target.value)}
-              aria-label={`Categoría que pagó ${row.name}`}
-              className="h-7 max-w-[9rem] rounded-md border border-gray-200 bg-white px-1.5 text-xs text-slate-700"
-            >
-              {tiers.map((t) => (
-                <option key={t.name} value={t.name}>{t.name} · {formatCop(t.amount)}</option>
-              ))}
+          {showResponses && <Button type="button" size="sm" variant="outline" onClick={onViewResponses}><FileText aria-hidden />Respuestas</Button>}
+          {pending && canConfirm && tiers.length > 1 && (
+            <select value={pickedTier} onChange={(e) => setPickedTier(e.target.value)} aria-label={`Categoría que pagó ${row.name}`} className="h-8 max-w-[9rem] rounded-full border border-border bg-white px-2 text-xs text-zinc-700">
+              {tiers.map((t) => <option key={t.name} value={t.name}>{t.name} · {formatCop(t.amount)}</option>)}
             </select>
           )}
-          {requiresAttendance && canConfirm && !row.attendanceConfirmed && (
-            <button
-              type="button"
-              onClick={() => onConfirm(tiers.length ? pickedTier : undefined)}
-              title="Confirmar asistencia"
-              aria-label={`Confirmar asistencia de ${row.name}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700"
-            >
-              <UserCheck className="h-3.5 w-3.5" />
-            </button>
+          {pending && canConfirm && (
+            <Button type="button" variant="outline" size="lg" onClick={() => onConfirm(tiers.length ? pickedTier : undefined)} aria-label={`Confirmar asistencia de ${row.name}`} className="h-9 px-4 text-sm font-semibold">Confirmar</Button>
           )}
-          {canRemove && <button
-            type="button"
-            onClick={onRemove}
-            title="Quitar del evento"
-            aria-label={`Quitar a ${row.name}`}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-slate-400 hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>}
+          {canRemove && (
+            <button type="button" onClick={onRemove} title="Quitar del evento" aria-label={`Quitar a ${row.name}`} className="ml-auto inline-flex size-8 items-center justify-center rounded-full text-zinc-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" aria-hidden /></button>
+          )}
         </div>
-      </td>}
+      </td>
     </motion.tr>
   );
 }

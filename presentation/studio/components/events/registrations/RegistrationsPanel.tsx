@@ -19,13 +19,15 @@ interface RegistrationsPanelProps {
   sortDir: "asc" | "desc";
   limit: number;
   query: string;
+  total?: number;
+  toolbarExtra?: React.ReactNode;
 }
 
 /**
  * SLOT B — el contenido cambia según el tipo de registro del evento:
  * none → vacío · internal → tabla · external → contador · form → tabla + respuestas.
  */
-export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, query }: RegistrationsPanelProps) {
+export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, query, total, toolbarExtra }: RegistrationsPanelProps) {
   switch (data.registrationType) {
     case "none":
       return <EmptyRegistrations />;
@@ -54,6 +56,8 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
             sortDir={sortDir}
             limit={limit}
             query={query}
+            total={total}
+            toolbarExtra={toolbarExtra}
             nextCursor={data.nextCursor}
             prevCursor={data.prevCursor}
             requiresAttendance
@@ -72,6 +76,8 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
           sortDir={sortDir}
           limit={limit}
           query={query}
+          total={total}
+          toolbarExtra={toolbarExtra}
           nextCursor={data.nextCursor}
           prevCursor={data.prevCursor}
           requiresAttendance={data.requiresAttendance}
@@ -90,6 +96,8 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
           sortDir={sortDir}
           limit={limit}
           query={query}
+          total={total}
+          toolbarExtra={toolbarExtra}
           nextCursor={data.nextCursor}
           prevCursor={data.prevCursor}
           requiresAttendance={data.requiresAttendance}

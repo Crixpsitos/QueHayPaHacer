@@ -66,6 +66,8 @@ export async function AttendanceTab({ id, sp }: TabProps) {
       sortDir={sortDir}
       limit={limit}
       query={search ?? ""}
+      total={attendance?.kpis.registered}
+      toolbarExtra={attendance ? <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} /> : undefined}
     />
   );
   if (!attendance) return panel;
@@ -76,11 +78,7 @@ export async function AttendanceTab({ id, sp }: TabProps) {
     <div className="space-y-6">
       <AttendanceKpiStrip k={attendance.kpis} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-3">
-          <h2 className="font-heading text-xl font-extrabold text-zinc-900">Quién viene</h2>
-          <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} />
-          {panel}
-        </div>
+        <div className="min-w-0">{panel}</div>
         <div className="space-y-5">
           {can(access.role, "scan_attendance") ? <ScannerCard eventId={id} /> : null}
           <CheckInHistogramCard h={attendance.histogram} />

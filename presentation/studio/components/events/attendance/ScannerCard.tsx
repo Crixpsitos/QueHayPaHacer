@@ -6,6 +6,8 @@ import { useState, useSyncExternalStore, useTransition } from "react"
 import { Camera } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { checkInByCodeAction } from "@/app/actions/studio/check-in-by-code.action"
+import { Button } from "@/app/components/ui/button"
+import { Input } from "@/app/components/ui/input"
 import { Card } from "../../insights/Card"
 import { BRAND } from "../../insights/theme"
 import { AttendanceScannerDialog } from "../registrations/AttendanceScannerDialog"
@@ -51,16 +53,14 @@ export function ScannerCard({ eventId }: { eventId: string }) {
       <form onSubmit={confirm} className="mt-4">
         <label htmlFor="door-code" className="text-[13px] font-semibold text-zinc-800">Código de la entrada</label>
         <div className="mt-1.5 flex gap-2">
-          <input id="door-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX - XXXX - XXXX" autoComplete="off" className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-3 py-2.5 font-mono text-sm tracking-wider focus-visible:outline-2" style={{ outlineColor: BRAND.wine }} />
-          <button type="submit" disabled={pending || !code.trim()} className="rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50" style={{ background: BRAND.wine }}>{pending ? "…" : "Confirmar"}</button>
+          <Input id="door-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX - XXXX - XXXX" autoComplete="off" className="h-11 min-w-0 flex-1 rounded-full border-border bg-white px-4 font-mono tracking-wider" />
+          <Button type="submit" size="lg" disabled={pending || !code.trim()} className="h-11 px-6 text-[15px] font-bold">{pending ? "…" : "Confirmar"}</Button>
         </div>
         <p aria-live="polite" className="mt-1.5 min-h-5 text-[13px]" style={{ color: msg?.ok ? BRAND.good : BRAND.wine }}>{msg?.text}</p>
       </form>
 
       <div className="mt-1 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-red-50" style={{ borderColor: BRAND.wine, color: BRAND.wine }}>
-          <Camera className="size-4" aria-hidden />Usar la cámara de este equipo
-        </button>
+        <Button type="button" variant="outline" size="lg" onClick={() => setOpen(true)} className="h-11 px-5 text-[15px] font-semibold"><Camera aria-hidden />Usar la cámara de este equipo</Button>
         <Link href={`/studio/door/${eventId}`} className="inline-flex items-center rounded-full px-3 py-2 text-sm font-semibold text-zinc-700 underline-offset-2 hover:underline">Abrir la Puerta aquí</Link>
       </div>
       <AttendanceScannerDialog eventId={eventId} open={open} onOpenChange={setOpen} />

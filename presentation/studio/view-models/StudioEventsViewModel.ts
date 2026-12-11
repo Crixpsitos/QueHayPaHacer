@@ -36,6 +36,8 @@ export interface RegistrationRow {
   photoURL?: string;
   registeredAt: string; // ISO
   attendanceConfirmed: boolean;
+  /** Hora del check-in (ISO). */
+  checkedInAt?: string;
   tier?: string;
   paidAmount?: number;
   isGuest?: boolean;

@@ -187,6 +187,8 @@ export interface EventRegistration {
   isCreator: boolean;
   registeredAt: Date;
   attendanceConfirmed: boolean;
+  /** Hora del check-in (si la hay). */
+  checkedInAt?: Date;
   /** Categoría y valor cobrado (eventos externos de pago). */
   tier?: string;
   paidAmount?: number;

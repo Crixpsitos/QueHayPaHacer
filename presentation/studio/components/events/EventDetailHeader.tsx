@@ -1,91 +1,60 @@
 import Link from "@/app/components/ui/navigation/IntentLink"
-import { ArrowLeft, CalendarDays, Eye, Pencil } from "lucide-react";
-import { cn } from "@/app/lib/utils/cn";
-import { can, type EventAccessRole } from "@/domain/entities/events/teamAccess";
-import type { RegistrationType } from "@/domain/entities/studio/Studio";
-import { REGISTRATION_TYPE_LABEL } from "../../lib/registrationType";
-import { daysLeft, daysLeftLabel } from "../../lib/daysLeft";
+import { CalendarDays, ChevronRight, Clock, Pencil, Star } from "lucide-react"
+import { Button } from "@/app/components/ui/button"
+import { can, type EventAccessRole } from "@/domain/entities/events/teamAccess"
+import type { RegistrationType } from "@/domain/entities/studio/Studio"
+import { ShareButton } from "@/presentation/shared/components/ShareButton"
+import { REGISTRATION_TYPE_LABEL } from "../../lib/registrationType"
+import { daysLeft, daysLeftLabel } from "../../lib/daysLeft"
+import { Chip } from "../ui/Chip"
 
 interface EventDetailHeaderProps {
-  eventId: string;
-  name: string;
-  status: string;
-  date: string; // ISO
-  registrationType: RegistrationType;
+  eventId: string
+  name: string
+  status: string
+  date: string // ISO
+  registrationType: RegistrationType
   /** Rol de quien mira (el UI oculta "Editar"/acciones según `permissions`; el servidor autoriza). */
-  viewerRole?: EventAccessRole;
+  viewerRole?: EventAccessRole
 }
 
-const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "long" }).format(new Date(iso));
+const dateFmt = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "numeric", month: "short" })
+const hourFmt = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true })
 
-export function EventDetailHeader({
-  eventId,
-  name,
-  status,
-  date,
-  registrationType,
-  viewerRole,
-}: EventDetailHeaderProps) {
-  const published = status.toLowerCase() === "published";
-  const left = daysLeftLabel(daysLeft(date));
-
+/** Cabecera del evento: ruta, portada, título con sus etiquetas y las acciones (Compartir, Editar). */
+export function EventDetailHeader({ eventId, name, status, date, registrationType, viewerRole }: EventDetailHeaderProps) {
+  const published = status.toLowerCase() === "published"
+  const left = daysLeftLabel(daysLeft(date))
+  const when = new Date(date)
   return (
     <div>
-      <Link
-        href="/studio/events"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Mis eventos
-      </Link>
+      <nav aria-label="Ruta" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <Link href="/studio/events" className="hover:text-foreground hover:underline">Eventos</Link>
+        <ChevronRight className="size-3.5" aria-hidden />
+        <span className="max-w-[40ch] truncate font-semibold text-foreground">{name}</span>
+      </nav>
 
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{name}</h1>
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                published ? "bg-[#ECFDF3] text-[#15803D]" : "bg-[#FFF4E0] text-[#B45309]",
-              )}
-            >
-              {published ? "Publicado" : "Borrador"}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-[#FDF2F4] px-2.5 py-0.5 text-xs font-semibold text-[#9B0A26]">
-              Registro: {REGISTRATION_TYPE_LABEL[registrationType]}
-            </span>
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-5">
+          <span aria-hidden className="grid size-[84px] shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-[#D42F3C] to-[#9B0A26] text-white"><Star className="size-8" /></span>
+          <div className="min-w-0">
+            <h1 className="font-heading text-[32px] font-extrabold leading-tight text-foreground">{name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Chip tone={published ? "good" : "warn"}>{published ? "Publicado" : "Borrador"}</Chip>
+              <Chip tone="neutral"><CalendarDays aria-hidden />{dateFmt.format(when)} · {hourFmt.format(when)}</Chip>
+              <Chip tone="brand">Registro: {REGISTRATION_TYPE_LABEL[registrationType]}</Chip>
+              {left && <Chip tone="cream"><Clock aria-hidden />{left}</Chip>}
+            </div>
           </div>
-
-          <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-slate-500">
-            <CalendarDays className="h-4 w-4 text-slate-400" />
-            {formatDate(date)}
-            {left && <span className="ml-1 rounded-full bg-[#FFF8E7] px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">{left}</span>}
-          </p>
         </div>
 
-        {/* Acciones del evento */}
-        <div className="flex shrink-0 items-center gap-2">
-          {published && (
-            <Link
-              href={`/eventos/${eventId}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-gray-50"
-            >
-              <Eye className="h-4 w-4" />
-              Ver evento
-            </Link>
-          )}
+        <div className="flex shrink-0 items-center gap-3">
+          {published && <ShareButton kind="event" id={eventId} title={name} when={`${dateFmt.format(when)} · ${hourFmt.format(when)}`} className="h-11 rounded-full px-5 text-[15px] font-semibold" />}
           {(!viewerRole || can(viewerRole, "edit_event")) && (
-          <Link
-            href={`/eventos/${eventId}/edit`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#9B0A26] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#7E0820]"
-          >
-            <Pencil className="h-4 w-4" />
-            Editar evento
-          </Link>
+            <Button asChild size="lg" className="h-11 px-5 text-[15px] font-bold"><Link href={`/eventos/${eventId}/edit`}><Pencil aria-hidden />Editar evento</Link></Button>
           )}
         </div>
       </div>
     </div>
-  );
+  )
 }

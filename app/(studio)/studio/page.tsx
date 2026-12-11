@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { getTokens } from "next-firebase-auth-edge";
+import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
 import { getStudioPageUid } from "@/app/actions/_session";
 import { StudioOverviewPro } from "@/presentation/studio/components/overview/pro/StudioOverviewPro";
 import { StudioOverview } from "@/presentation/studio/components/overview/StudioOverview";
@@ -33,6 +36,7 @@ export default async function StudioOverviewPage() {
   // Resumen desde el archivo JSON de la cuenta (se recalcula al abrir si pasaron >10 min). Si falla Firestore, lo recoge error.tsx.
   const { summary, refreshing, now } = await createServerContainer().studioSnapshotService.getAccountSummary(uid);
   const freshness = <FreshnessBadge updatedAt={summary.computedAt} serverNow={now} refreshing={refreshing} action={refreshSummaryAction} />;
-  if (summary.insights) return <StudioOverviewPro insights={summary.insights} freshness={freshness} />;
+  const name = (await getTokens(await cookies(), authConfig))?.decodedToken.name ?? "";
+  if (summary.insights) return <StudioOverviewPro insights={summary.insights} freshness={freshness} firstName={name.trim().split(/\s+/)[0]} />;
   return <StudioOverview data={StudioOverviewViewModelMapper.toViewModel(summary.overview)} freshness={freshness} />;
 }
