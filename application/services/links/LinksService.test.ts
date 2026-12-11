@@ -13,6 +13,7 @@ function fakeRepo(over: Partial<LinksRepo> = {}) {
     recordClick: async () => {},
     countByOwner: async () => 0,
     listByOwner: async () => [],
+    setInvestment: async (c, i) => { const d = docs.get(c); if (d) d.investment = i; },
     ...over,
   };
   return { repo, docs };
@@ -67,4 +68,16 @@ test("resolve: lee una vez por minuto (caché) y devuelve null para inexistente/
   const before = reads;
   assert.equal(await s.resolve("../x"), null);
   assert.equal(reads, before); // código inválido no gasta lectura
+});
+
+test("setInvestment: guarda a su dueño, valida y rechaza ajeno", async () => {
+  const { repo, docs } = fakeRepo();
+  const s = new LinksService(repo, () => "AAAAAAA");
+  await s.create(input);
+  assert.equal(await s.setInvestment("u1", "AAAAAAA", "51.600"), 51600);
+  assert.equal(docs.get("AAAAAAA")!.investment, 51600);
+  assert.equal(await s.setInvestment("u1", "AAAAAAA", ""), null);
+  await assert.rejects(s.setInvestment("u1", "AAAAAAA", "abc"), /entero/);
+  await assert.rejects(s.setInvestment("otro", "AAAAAAA", 100), /no encontrado/i);
+  await assert.rejects(s.setInvestment("u1", "ZZZZZZZ", 100), /no encontrado/i);
 });

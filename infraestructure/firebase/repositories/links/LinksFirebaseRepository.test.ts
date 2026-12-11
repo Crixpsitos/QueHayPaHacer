@@ -27,7 +27,7 @@ test("create: usa create() (no pisa un código existente) y guarda solo los camp
 test("findByCode: devuelve el enlace o null", async () => {
   const f = fakeDb({ "links/aB3xY9Z": { code: "aB3xY9Z", label: "IG", target: { type: "site", id: "s1" }, ownerUid: "u1", active: true, createdAt: 1 } });
   const repo = new LinksFirebaseRepository(f.db);
-  assert.deepEqual(await repo.findByCode("aB3xY9Z"), { code: "aB3xY9Z", label: "IG", target: { type: "site", id: "s1" }, ownerUid: "u1", active: true });
+  assert.deepEqual(await repo.findByCode("aB3xY9Z"), { code: "aB3xY9Z", label: "IG", target: { type: "site", id: "s1" }, ownerUid: "u1", active: true, investment: null });
   assert.equal(await repo.findByCode("nope000"), null);
 });
 

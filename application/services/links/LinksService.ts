@@ -1,7 +1,8 @@
 import { bogotaDay } from "@/domain/entities/sites/siteStats"
+import { parseInvestment } from "@/domain/entities/growth/namedLinks"
 import { generateLinkCode, isLinkCode, isLinkTargetType, type LinkTarget } from "@/domain/entities/links/link"
 
-export interface LinkDoc { code: string; label: string; target: LinkTarget; ownerUid: string; active: boolean }
+export interface LinkDoc { code: string; label: string; target: LinkTarget; ownerUid: string; active: boolean; /** COP, opcional (`studio-growth`). */ investment?: number | null }
 export interface LinkWithClicks extends LinkDoc { clicks: number }
 export interface LinksRepo {
   /** Falla con code 6 (ALREADY_EXISTS) si el código ya está tomado. */
@@ -10,6 +11,7 @@ export interface LinksRepo {
   recordClick(code: string, day: string): Promise<void>
   countByOwner(ownerUid: string): Promise<number>
   listByOwner(ownerUid: string, sinceDay: string): Promise<LinkWithClicks[]>
+  setInvestment(code: string, investment: number | null): Promise<void>
 }
 
 const MAX_LABEL = 60
@@ -59,6 +61,17 @@ export class LinksService {
 
   recordClick(code: string, day: string): Promise<void> {
     return this.repo.recordClick(code, day)
+  }
+
+  /** Guarda (o quita) la inversión de un enlace PROPIO. Valor inválido → error; enlace ajeno o inexistente → error genérico. */
+  async setInvestment(ownerUid: string, code: string, raw: unknown): Promise<number | null> {
+    const value = parseInvestment(raw)
+    if (raw !== null && raw !== "" && raw !== undefined && value === null) throw new Error("La inversión debe ser un número entero en pesos (0 a 1.000.000.000).")
+    const link = isLinkCode(code) ? await this.repo.findByCode(code) : null
+    if (!link || link.ownerUid !== ownerUid) throw new Error("Enlace no encontrado.")
+    await this.repo.setInvestment(code, value)
+    this.cache.delete(code)
+    return value
   }
 
   countByOwner(ownerUid: string): Promise<number> {
