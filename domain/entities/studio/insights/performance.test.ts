@@ -65,3 +65,6 @@ test("embudo del evento suma el paso «Tocaron Inscribirme» cuando ya se mide",
   assert.deepEqual(p.funnel.stages.map((s) => s.key), ["view", "open", "registered"])
   assert.equal(p.funnel.stages[0].toNextPct, 14.6)
 })
+test("toques menores que inscritos: no se muestra el paso", () => {
+  assert.deepEqual(eventPerformance(snap({ opens60: 10 }), avg, NOW).funnel.stages.map((s) => s.key), ["view", "registered"])
+})

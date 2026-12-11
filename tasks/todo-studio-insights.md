@@ -17,6 +17,6 @@
 ### Checkpoint 3: pantallas en develop, escritorio (hecho)
 ## Etapa 4 – Medición
 - [x] **T11 · `source` en la inscripción** (cliente → acción → fila → archivo).
-- [ ] **T12 · `register_open`** (seguimiento del botón «Inscribirme» → embudo de 4 pasos y oportunidad de origen).
+- [x] **T12 · `register_open`** (seguimiento del botón «Inscribirme» → embudo de 4 pasos y oportunidad de origen).
 ## Etapa 5
-- [ ] **T13 · Verificación final** — develop con evento de prueba, typecheck, test, build, memoria, push.
+- [x] **T13 · Verificación final** — develop con evento de prueba, typecheck, test, build, memoria, push.

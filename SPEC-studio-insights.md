@@ -81,3 +81,14 @@ export function rankOpportunities(list: Opportunity[]): Opportunity[] { return [
 
 ## Open Questions
 Ninguna: el usuario autorizó construir en automático con estas decisiones; si algo cambia, se avisa en el progreso.
+
+## Desviaciones y decisiones tomadas al construir (2026-12-11)
+- **Selector de período (Hoy / 7 días / Este año): no se construyó.** Las series guardadas son de 30 días (visitas: 60). Un selector real exige más series; se evaluará con `studio-growth`.
+- **Variación «vs. 30 días anteriores»** solo en Vistas e Inscritos. Asistencia e ingresos no tienen período anterior guardado → sin flecha.
+- **«Ingresos confirmados»** (pagos confirmados), no «estimados»: la estimación por categorías necesitaría cupo por categoría (fuera de alcance).
+- **Lista de espera** no cuenta como «inscritos por día» (sí en la curva de ritmo, como antes). Se corrigió una incongruencia entre KPI y embudo.
+- **Asistencia** solo se evalúa en eventos terminados (en salud, embudo y KPI). Un evento por venir no se castiga por «0 asistentes».
+- **Origen por inscripción (`source`)** solo existe en inscripciones nuevas. La conversión por canal usa únicamente eventos con ≥80 % de inscritos con origen, para que los eventos viejos no hagan ver mal a ningún canal.
+- **`register_open`** va solo al documento diario de estadísticas (sin tocar el evento ni `clicks`, para no disparar recálculos). El paso «Tocaron Inscribirme» solo se muestra si hay ≥ tantos toques como inscritos (dato completo); en el Resumen, solo si TODOS los eventos con visitas ya se miden.
+- **Estados vacíos** en cada bloque cuando no hay datos suficientes.
+- Las tarjetas son componentes de servidor con SVG propio (sin Recharts, sin JS extra en el navegador).

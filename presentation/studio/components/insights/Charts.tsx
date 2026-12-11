@@ -122,7 +122,7 @@ export function FunnelBars({ stages }: { stages: { key: string; label: string; c
     <ol className="space-y-1.5">
       {stages.map((s, i) => (
         <li key={s.key}>
-          <div className="grid grid-cols-[9.5rem_1fr_5rem] items-center gap-3">
+          <div className="grid grid-cols-[6.25rem_1fr_3.75rem] items-center gap-2 sm:grid-cols-[9.5rem_1fr_5rem] sm:gap-3">
             <span className="text-sm font-semibold text-zinc-800">{s.label}</span>
             <span className="block h-9 rounded-[10px]" style={{ background: BRAND.track }}>
               <span className="block h-9 rounded-[10px]" style={{ width: `${Math.max((s.count / top) * 100, s.count > 0 ? 6 : 0)}%`, background: SEQ[Math.min(i, SEQ.length - 1)] }} />
@@ -130,7 +130,7 @@ export function FunnelBars({ stages }: { stages: { key: string; label: string; c
             <span className="text-right font-heading text-xl font-extrabold text-zinc-900">{num(s.count)}</span>
           </div>
           {s.toNextPct !== null && (
-            <p className="py-1 pl-[10.5rem] text-xs text-zinc-600"><b className="text-zinc-900">{dec1(s.toNextPct)} %</b> pasa al siguiente paso</p>
+            <p className="py-1 pl-[6.75rem] text-xs sm:pl-[10.5rem] text-zinc-600"><b className="text-zinc-900">{dec1(s.toNextPct)} %</b> pasa al siguiente paso</p>
           )}
         </li>
       ))}

@@ -7,6 +7,8 @@ export interface FunnelLoss { from: StageKey; to: StageKey; lostPer100: number; 
 const LABEL: Record<StageKey, string> = { view: "Vieron tu evento", open: "Tocaron «Inscribirme»", registered: "Se inscribieron", attended: "Llegaron" }
 /** Con menos personas en el paso anterior no se saca conclusión. */
 export const MIN_FOR_LOSS = 30
+/** Toda inscripción interna pasa por «Inscribirme»: con menos toques que inscritos el dato está a medias y el paso se omite. */
+export const openedIsComplete = (opened: number, registered: number) => opened > 0 && opened >= registered
 
 /** `opened` = null mientras no se mida el toque en «Inscribirme» (eventos internos): el embudo queda de 3 pasos. */
 /**
