@@ -142,6 +142,16 @@ test("resumen: igual al cálculo actual, serie por día desde archivos y 0 lectu
   await svc.getAccountSummary("u1")
   assert.equal(source.listReads, reads, "vigente = 0 lecturas")
 })
+test("resumen: trae una fila por evento con cupo, estado y consejo", async () => {
+  const { svc, source, now } = setup()
+  source.eventRows = [evRow("e1", new Date(Date.UTC(2026, 11, 3)), { startDate: new Date(now() + 20 * 86_400_000), capacity: 4, registrations: 4 }), evRow("d1", new Date(Date.UTC(2026, 11, 3)), { status: "draft" })]
+  const r = await svc.getAccountSummary("u1")
+  const rows = r.summary.eventRows!
+  assert.equal(rows.length, 2)
+  assert.equal(rows.find((x) => x.id === "e1")!.fillPct, 100)
+  assert.equal(rows.find((x) => x.id === "e1")!.state, "soldout")
+  assert.equal(rows.find((x) => x.id === "d1")!.state, "draft")
+})
 test("resumen: recalcula a los 10 min y cuando la cuenta está marcada atrasada", async () => {
   const { svc, source, advance } = setup()
   await svc.getAccountSummary("u1")

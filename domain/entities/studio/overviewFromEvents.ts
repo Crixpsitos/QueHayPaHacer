@@ -7,6 +7,9 @@ export interface OverviewEventRow {
   status: string
   createdAt: Date | null
   endDate: Date | null
+  /** Opcionales: los usa la lista/calendario de `studio-events-calendar`. */
+  startDate?: Date | null
+  capacity?: number | null
   registrationType: string
   views: number
   registrations: number

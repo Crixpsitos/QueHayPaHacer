@@ -9,6 +9,7 @@ import {
 import { foldStats, STATS_WINDOW_DAYS } from "@/domain/entities/studio/insights/statsFold"
 import { bogotaDay } from "@/domain/entities/studio/snapshotMath"
 import { aggregateAnswers } from "@/domain/entities/studio/attendance/formAnswers"
+import { buildEventRow, MAX_EVENT_ROWS } from "@/domain/entities/studio/insights/eventRows"
 import { buildAccountInsights } from "@/domain/entities/studio/insights/account"
 import { overviewFromEvents } from "@/domain/entities/studio/overviewFromEvents"
 
@@ -171,7 +172,7 @@ export class StudioSnapshotService {
   async getAccountSummary(ownerUid: string): Promise<AccountSummaryResult> {
     const [cur, staleMarker] = await Promise.all([this.safeRead<AccountSummary>(snapshotPaths.summary(ownerUid)), this.safeRead(snapshotPaths.stale(ownerUid))])
     const stale = staleMarker !== null
-    if (cur && cur.value.schema === SNAPSHOT_SCHEMA && cur.value.insights && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false, now: this.clock() }
+    if (cur && cur.value.schema === SNAPSHOT_SCHEMA && cur.value.insights && cur.value.eventRows && !needsRecompute(this.clock(), cur.value.computedAt, stale)) return { summary: cur.value, refreshing: false, now: this.clock() }
     return this.recompute(ownerUid, cur, false)
   }
 
@@ -211,7 +212,13 @@ export class StudioSnapshotService {
       return { date, registrations: snaps.reduce((sum, s) => sum + (s && monthIds.has(s.snapshot.eventId) ? s.snapshot.regsByDay[date] ?? 0 : 0), 0) }
     })
     const insights = buildAccountInsights(snaps.flatMap((s) => (s ? [s.snapshot] : [])), nowMs)
-    return { schema: SNAPSHOT_SCHEMA, computedAt: nowMs, overview: { ...computed, registrationsTimeline }, insights }
+    const snapById = new Map(snaps.flatMap((s) => (s ? [[s.snapshot.eventId, s.snapshot] as const] : [])))
+    const eventRows = [...rows].sort((a, b) => (b.startDate?.getTime() ?? b.createdAt?.getTime() ?? 0) - (a.startDate?.getTime() ?? a.createdAt?.getTime() ?? 0)).slice(0, MAX_EVENT_ROWS).map((r) => {
+      const s = snapById.get(r.id)
+      return buildEventRow({ id: r.id, title: r.title, status: r.status, startDate: r.startDate?.getTime() ?? null, endDate: r.endDate?.getTime() ?? null, views: r.views, registered: r.registrations, capacity: r.capacity ?? null,
+        registrationType: r.registrationType, waitlist: s ? s.counts.waitlist : null, attended: s ? s.counts.attended : null, healthScore: insights.activeEvents.find((a) => a.id === r.id)?.healthScore ?? null }, nowMs)
+    })
+    return { schema: SNAPSHOT_SCHEMA, computedAt: nowMs, overview: { ...computed, registrationsTimeline }, insights, eventRows }
   }
 
   // ---------- utilidades ----------

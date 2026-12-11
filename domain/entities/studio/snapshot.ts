@@ -83,4 +83,6 @@ export interface AccountSummary {
   overview: import("./Studio").OrganizerOverview
   /** Análisis del Resumen profesional (`studio-insights`). Los resúmenes anteriores no lo traen: se recalculan al abrir. */
   insights?: import("./insights/account").AccountInsights
+  /** Una fila por evento para «Mis eventos» y el Calendario (`studio-events-calendar`). Los resúmenes anteriores no la traen: se recalculan al abrir. */
+  eventRows?: import("./insights/eventRows").EventRow[]
 }
