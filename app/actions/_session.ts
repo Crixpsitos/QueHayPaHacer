@@ -7,6 +7,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { can, resolveEventRole, type EventAccessRole, type TeamAction, type TeamRole } from "@/domain/entities/events/teamAccess"
 import type { TeamEventItem } from "@/domain/entities/studio/Studio"
+import { decideStudioAccess, type StudioAccess } from "./studioAccess"
 
 /**
  * CONTRATO DE PERMISOS DE EQUIPO (la matriz vive en domain/entities/events/teamAccess.ts)
@@ -116,14 +117,21 @@ export async function getMyTeamAccess(): Promise<{ hasTeamEvents: boolean }> {
   return { hasTeamEvents: (await listMyTeamEvents()).length > 0 }
 }
 
+/** Única fuente de verdad de quién entra a Studio (plan en caché; el equipo solo se consulta si no es Premium). */
+export async function resolveStudioAccess(): Promise<StudioAccess> {
+  const uid = await getSessionUid()
+  const plan = uid ? await getCachedUserPlan(uid) : null
+  const hasTeamEvents = uid && plan !== "premium" ? (await getMyTeamAccess()).hasTeamEvents : false
+  return decideStudioAccess({ uid, plan, hasTeamEvents })
+}
+
 /**
  * Studio limitado: quien no es Premium pero es miembro de eventos ajenos solo ve "Eventos del equipo".
  * Las páginas propias del Premium (resumen, sitios, colaboradores, soporte) lo llaman primero para
  * llevarlo a /studio/events. NO sustituye los guards de datos (`getPremiumSessionUid`, etc.).
  */
 export async function redirectLimitedToEvents(): Promise<void> {
-  if (!(await getSessionUid()) || (await getPremiumSessionUid())) return
-  if ((await listMyTeamEvents()).length > 0) redirect("/studio/events")
+  if ((await resolveStudioAccess()).kind === "team") redirect("/studio/events")
 }
 
 /** Perfil visible para la sesión: público, o es el propio. */

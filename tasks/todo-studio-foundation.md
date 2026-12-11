@@ -9,11 +9,11 @@ Leyenda: **S** 1–2 archivos · **M** 3–5 archivos. Verificación común: `pn
   - Archivos: ninguno permanente.
 
 ## Fase 2 — Acceso único
-- [ ] **T2 · `decideStudioAccess` puro con pruebas** (S) · dep: —
+- [x] **T2 · `decideStudioAccess` puro con pruebas** (S) · dep: —
   - Acepta: devuelve `premium | team | none(anon|basic)` según uid, plan y equipo; 4 caminos probados; sin imports de Firebase.
   - Verifica: `pnpm test` (nuevo caso en `_session.test.ts` o archivo nuevo junto a él).
   - Archivos: `app/actions/_session.ts`, `app/actions/_session.test.ts`.
-- [ ] **T3 · `resolveStudioAccess` y `StudioGate` lo usan** (S) · dep: T2
+- [x] **T3 · `resolveStudioAccess` y `StudioGate` lo usan** (S) · dep: T2
   - Acepta: `StudioGate` ya no llama `userService.getUserById`; mismos destinos que hoy (`anon`→`/premium`, `basic` sin equipo→`/profile`, `team`→limitado, `premium`→completo); `getPremiumSessionUid` y `redirectLimitedToEvents` se apoyan en la misma decisión.
   - Verifica: `pnpm typecheck`, `pnpm test`; manual con las 3 cuentas del kit QA.
   - Archivos: `app/actions/_session.ts`, `presentation/studio/components/StudioGate.tsx`.

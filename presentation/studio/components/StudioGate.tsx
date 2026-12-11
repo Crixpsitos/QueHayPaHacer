@@ -3,9 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTokens } from "next-firebase-auth-edge";
 import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
-import { getMyTeamAccess } from "@/app/actions/_session";
+import { resolveStudioAccess } from "@/app/actions/_session";
 import { StudioShell } from "./StudioShell";
-import { createServerContainer } from "@/infraestructure/di/container";
 
 /**
  * Acceso a datos runtime (cookies/tokens) + gating Premium.
@@ -20,17 +19,11 @@ export async function StudioGate({ children }: { children: ReactNode }) {
   }
 
   const { decodedToken } = tokens;
-  const { userService } = createServerContainer();
-  const user = await userService.getUserById(decodedToken.uid);
 
-  // Sin Premium propio: pasa solo si es miembro (editor/lector/control de acceso) de eventos de un
-  // dueño Premium → experiencia limitada. Si no, como siempre.
-  let limited = false;
-  if (user?.plan !== "premium") {
-    const { hasTeamEvents } = await getMyTeamAccess();
-    if (!hasTeamEvents) redirect("/profile");
-    limited = true;
-  }
+  // Premium → completo. Miembro de equipo sin Premium propio → limitado. Si no, como siempre.
+  const access = await resolveStudioAccess();
+  if (access.kind === "none") redirect("/profile");
+  const limited = access.kind === "team";
 
   return (
     <StudioShell
