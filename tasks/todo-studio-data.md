@@ -9,7 +9,7 @@ Verificación común: `pnpm typecheck && pnpm test`; eslint solo en archivos toc
   - Acepta: `getEventSnapshot` (falta / dirty / >24 h / contadores públicos >10 min → reconcilia con candado), `markDirty`, `applyRegistered`, `forceRefresh` (límite 1/min), choque de generación reintenta ≤3, fallo de Storage no lanza.
 - [x] **T4 · Resumen de cuenta** (M) — `StudioSnapshotService.getAccountSummary` (+test), reutiliza `overviewFromEvents`
   - Acepta: recalcula si falta/stale/>10 min con candado; con candado tomado devuelve el anterior «actualizando»; equivale al resumen actual con los mismos datos; serie por día desde los archivos.
-### Checkpoint A: núcleo verde con dobles
+### Checkpoint A: núcleo verde con dobles (hecho; Next 16.5.1 incluido, build limpio)
 - [ ] **T5a · Ganchos de inscripción** (M) — `register-event`, `cancel`, `confirm-attendance`, `remove-participant` (+ helper `snapshotHooks.ts`)
   - Acepta: register aplica diferencia; el resto marca `dirty`; si el hook falla la acción responde igual.
 - [ ] **T5b · Resto de ganchos** (M) — `check-in-by-code`, `rebalance-event-seats`/externo, update/publish/delete de evento (delete borra el JSON)
