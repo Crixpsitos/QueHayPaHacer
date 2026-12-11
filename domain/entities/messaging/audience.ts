@@ -38,13 +38,13 @@ export function buildAudience(events: AudEvent[], regs: AudReg[], now: number, t
   const top: TopPerson[] = []
   let base = 0, returned = 0
   for (const [uid, rs] of per) {
-    const attended = [...new Set(rs.filter((r) => r.checkedIn || r.status === "accepted").map((r) => r.eventId))].map((id) => byId.get(id)!).sort((a, b) => a.startMs - b.startMs)
+    const attended = [...new Set(rs.filter((r) => r.checkedIn).map((r) => r.eventId))].map((id) => byId.get(id)!).sort((a, b) => a.startMs - b.startMs)
     for (let i = 0; i < 4; i++) if (attended.length > i) curve[i]++
     if (attended.length >= 2) groups.recurring.push(uid)
     if (attended.length >= 1 && attended[0].startMs < lastEventStart) { base++; if (attended.length >= 2) returned++ }
     // Se pierde: sus dos últimas inscripciones a eventos YA pasados no terminaron en ingreso (y tiene ≥ 2).
     const past = [...new Map(rs.filter((r) => byId.get(r.eventId)!.startMs <= now && r.status !== "waitlist" && r.status !== "offered").map((r) => [r.eventId, r])).values()].sort((a, b) => byId.get(a.eventId)!.startMs - byId.get(b.eventId)!.startMs)
-    if (past.length >= 2 && past.slice(-2).every((r) => !(r.checkedIn || r.status === "accepted"))) groups.lost.push(uid)
+    if (past.length >= 2 && past.slice(-2).every((r) => !(r.checkedIn))) groups.lost.push(uid)
     const first = Math.min(...rs.map((r) => r.registeredAt)), last = Math.max(...rs.map((r) => r.registeredAt))
     if (now - first <= 30 * DAY) groups.newMonth.push(uid)
     if (attended.length >= 1 && now - last >= 90 * DAY) groups.reactivate.push(uid)

@@ -50,6 +50,11 @@ import { StudioFirebaseMapper } from "../firebase/mappers/studio/StudioFirebaseM
 import { StudioService } from "@/application/services/studio/StudioService";
 import { StudioSnapshotService } from "@/application/services/studio/StudioSnapshotService";
 import { StudioSnapshotStore } from "../storage/studio/StudioSnapshotStore";
+import { MessagingService } from "@/application/services/messaging/MessagingService";
+import { AudienceService } from "@/application/services/messaging/AudienceService";
+import { MessagingFirebaseRepository } from "../firebase/repositories/messaging/MessagingFirebaseRepository";
+import { EVENT_FIELD } from "@/domain/entities/messaging/metrics";
+import { unsubscribeHeaders } from "@/domain/entities/email/unsubscribeToken";
 import { bogotaMonthStart } from "../firebase/repositories/studio/StudioFirebaseRepository";
 import { SitesFirebaseRepository } from "../firebase/repositories/sites/SitesFirebaseRepository";
 import { SitesAdapter } from "../adapters/sites/SitesAdapter";
@@ -480,8 +485,38 @@ export const createServerContainer = () => {
     log: (m) => console.warn(`[email] ${m}`),
   });
 
+  // Mensajes del organizador (Studio): envíos, automáticos, plantillas y audiencia
+  const messagingRepo = new MessagingFirebaseRepository(getFirebaseFirestore());
+  const audienceService = new AudienceService({
+    repo: messagingRepo,
+    store: new StudioSnapshotStore(),
+    nameOf: async (uid) => (await userService.getUserById(uid))?.displayName ?? "",
+    clock: () => Date.now(),
+  });
+  const messagingService = new MessagingService({
+    repo: messagingRepo,
+    contact: async (uid) => { const u = await userService.getUserById(uid); return { email: u?.email ?? null, name: u?.displayName ?? "" }; },
+    allows: (uid) => notificationPrefsService.allows(uid, "email", "transactional"),
+    unsub: (uid) => (process.env.EMAIL_UNSUBSCRIBE_SECRET ? unsubscribeHeaders(siteUrlForEmail, uid, process.env.EMAIL_UNSUBSCRIBE_SECRET) : null),
+    groupUids: (owner, group) => audienceService.groupUids(owner, group),
+    enqueue: (item) => emailQueueService.enqueue(item),
+    emailEnabled: () => emailService.enabled,
+    siteUrl: siteUrlForEmail,
+    clock: () => Date.now(),
+    newId: () => getFirebaseFirestore().collection("emailCampaigns").doc().id,
+  });
+
   // rebotes y quejas que avisa Resend (webhook firmado)
   const emailEventsService = new EmailEventsService({
+    count: async (emailId, type) => {
+      const field = EVENT_FIELD[type];
+      if (!field) return;
+      const campaignId = await emailOutboxRepo.campaignByProviderId(emailId);
+      if (!campaignId) return;
+      // una vez por correo y tipo: «abre» y «clic» cuentan personas, no repeticiones
+      try { await getFirebaseFirestore().collection("emailEvents").doc(`c_${emailId}_${type}`).create({ campaignId, type, expireAt: new Date(Date.now() + 90 * 86_400_000) }); } catch (e) { if ((e as { code?: number }).code === 6) return; throw e; }
+      await messagingRepo.incCounter(campaignId, field);
+    },
     uidByEmailId: (id) => emailOutboxRepo.uidByProviderId(id),
     unsubscribe: (uid) => notificationPrefsService.unsubscribe(uid),
     record: async (id, data) => {
@@ -586,6 +621,8 @@ export const createServerContainer = () => {
     dailyStatsRepository,
     linksService,
     ambassadorsService,
+    messagingService,
+    audienceService,
     userService,
     campaignService,
     categoriesService,

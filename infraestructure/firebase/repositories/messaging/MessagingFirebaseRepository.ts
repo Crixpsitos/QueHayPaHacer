@@ -1,0 +1,70 @@
+import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore"
+import { FirebaseBaseRepository } from "../FirebaseBaseRepository"
+import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate } from "@/domain/repository/messaging/IMessagingRepository"
+import { ZERO, type Counters } from "@/domain/entities/messaging/metrics"
+
+const ms = (v: unknown): number | null => (v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis() : typeof v === "string" && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : null)
+const EVENT_FIELDS = ["title", "status", "startDate", "endDate", "author.id", "location.venue", "categoryInfo.title"] as const
+const toEvent = (d: FirebaseFirestore.QueryDocumentSnapshot): OwnerEvent => ({ id: d.id, ownerUid: String(d.get("author.id") ?? ""), title: String(d.get("title") ?? ""), startMs: ms(d.get("startDate")) ?? 0, endMs: ms(d.get("endDate")), status: String(d.get("status") ?? ""), category: (d.get("categoryInfo.title") as string | undefined) || null, venue: (d.get("location.venue") as string | undefined) || null })
+
+/**
+ * Mensajes. `emailCampaigns/{id}` (contadores y asunto, sin destinatarios), `emailTemplates/{id}`, `messageSettings/{uid}`; solo Admin SDK.
+ * Los inscritos se leen de `events/{id}/registrations` con proyección (uid, estado, ingreso): jamás correo ni teléfono.
+ */
+export class MessagingFirebaseRepository extends FirebaseBaseRepository implements IMessagingRepository {
+  protected readonly collectionName = "emailCampaigns"
+  constructor(db: Firestore) { super(db) }
+  private get templates() { return this.db.collection("emailTemplates") }
+  private get settings() { return this.db.collection("messageSettings") }
+
+  async listCampaigns(ownerUid: string, limit: number): Promise<Campaign[]> {
+    const s = await this.collection.where("ownerUid", "==", ownerUid).limit(200).get() // sin índice compuesto: el orden es en memoria
+    return s.docs.map((d) => this.campaign(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt).slice(0, limit)
+  }
+  async addCampaign(c: Campaign): Promise<void> { await this.collection.doc(c.id).create({ ...c, expireAt: new Date(c.createdAt + 365 * 86_400_000) }) }
+  async countCampaignsSince(ownerUid: string, sinceMs: number): Promise<number> {
+    return (await this.listCampaigns(ownerUid, 50)).filter((c) => c.createdAt >= sinceMs).length
+  }
+  async incCounter(campaignId: string, field: keyof Counters): Promise<void> {
+    await this.collection.doc(campaignId).update({ [`counters.${field}`]: FieldValue.increment(1) }).catch((e) => { if ((e as { code?: number }).code !== 5) throw e })
+  }
+
+  async listTemplates(ownerUid: string): Promise<SavedTemplate[]> {
+    const s = await this.templates.where("ownerUid", "==", ownerUid).limit(50).get()
+    return s.docs.map((d) => ({ id: d.id, ownerUid, name: String(d.get("name") ?? ""), doc: d.get("doc"), createdAt: Number(d.get("createdAt") ?? 0) })).sort((a, b) => b.createdAt - a.createdAt)
+  }
+  async addTemplate(t: SavedTemplate): Promise<void> { await this.templates.doc(t.id).set(t) }
+  async deleteTemplate(ownerUid: string, id: string): Promise<void> {
+    const ref = this.templates.doc(id)
+    if ((await ref.get()).get("ownerUid") === ownerUid) await ref.delete() // solo la propia
+  }
+
+  async getSettings(ownerUid: string): Promise<MessageSettings | null> {
+    const s = await this.settings.doc(ownerUid).get()
+    return s.exists ? (s.data() as MessageSettings) : null
+  }
+  async saveSettings(ownerUid: string, s: MessageSettings): Promise<void> { await this.settings.doc(ownerUid).set({ ...s, anyEnabled: Object.values(s.enabled).some(Boolean) }) }
+  async ownersWithAutomations(): Promise<string[]> {
+    const s = await this.settings.where("anyEnabled", "==", true).limit(500).get()
+    return s.docs.map((d) => d.id)
+  }
+
+  async eventsStartingBetween(fromMs: number, toMs: number): Promise<OwnerEvent[]> {
+    const s = await this.db.collection("events").where("startDate", ">=", new Date(fromMs)).where("startDate", "<=", new Date(toMs)).select(...EVENT_FIELDS).limit(1000).get()
+    return s.docs.map(toEvent).filter((e) => e.status === "published")
+  }
+  async ownerEvents(ownerUid: string, limit: number): Promise<OwnerEvent[]> {
+    const s = await this.db.collection("events").where("author.id", "==", ownerUid).select(...EVENT_FIELDS).limit(300).get()
+    return s.docs.map(toEvent).sort((a, b) => b.startMs - a.startMs).slice(0, limit)
+  }
+
+  async registrants(eventId: string, limit: number): Promise<{ rows: Registrant[]; truncated: boolean }> {
+    const s = await this.db.collection("events").doc(eventId).collection("registrations").select("userId", "status", "checkedInAt", "registeredAt", "guest").limit(limit + 1).get()
+    const rows = s.docs.slice(0, limit).filter((d) => d.get("guest") !== true && typeof d.get("userId") === "string" && d.get("userId")).map((d) => ({ uid: d.get("userId") as string, status: String(d.get("status") ?? "registered"), checkedIn: d.get("checkedInAt") != null, registeredAt: ms(d.get("registeredAt")) ?? 0 }))
+    return { rows, truncated: s.size > limit }
+  }
+
+  private campaign(id: string, d: DocumentData): Campaign {
+    return { id, ownerUid: d.ownerUid, subject: d.subject, doc: d.doc, audience: d.audience, recipients: d.recipients ?? 0, skipped: d.skipped ?? 0, counters: { ...ZERO, ...(d.counters ?? {}) }, createdAt: d.createdAt ?? 0 }
+  }
+}

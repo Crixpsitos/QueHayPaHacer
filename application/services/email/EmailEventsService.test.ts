@@ -25,3 +25,11 @@ test("idempotente: Resend repite el aviso y no se procesa dos veces; correo desc
   assert.equal(s.unsub.length, 1)
   assert.equal(await setup(false).svc.handle({ type: "email.complained", emailId: "zz" }), "ignored")
 })
+
+test("conteo por envío: se llama con cada aviso y un fallo del conteo no impide apagar al que se queja", async () => {
+  const seen: string[] = []; const unsub: string[] = []
+  const svc = new EmailEventsService({ uidByEmailId: async () => "u1", unsubscribe: async (u) => { unsub.push(u) }, record: async () => true, count: async (id, t) => { seen.push(`${id}:${t}`); throw new Error("boom") }, clock: () => new Date(), log: () => {} })
+  await svc.handle({ type: "email.opened", emailId: "e1" })
+  assert.equal(await svc.handle({ type: "email.complained", emailId: "e1" }), "unsubscribed")
+  assert.deepEqual(seen, ["e1:email.opened", "e1:email.complained"]); assert.deepEqual(unsub, ["u1"])
+})

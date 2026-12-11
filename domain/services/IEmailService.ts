@@ -5,6 +5,9 @@ export interface EmailMessage {
   html: string
   /** Cabeceras extra (List-Unsubscribe, List-Unsubscribe-Post). */
   headers?: Record<string, string>
+  /** Nombre visible del remitente (el correo sigue siendo el del dominio verificado) y a quién se responde. */
+  fromName?: string
+  replyTo?: string
   /** Para evitar duplicados si se reintenta. */
   idempotencyKey?: string
   /** Etiquetas visibles en el panel de Resend (p. ej. `kind`) para medir cada tipo de correo. */

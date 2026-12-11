@@ -40,3 +40,11 @@ test("lote: error de red o de Resend marca todos y respeta si se puede reintenta
   assert.deepEqual((await s.sendBatch([msg("a@x.co"), msg("b@x.co")])).map((x) => !x.ok && x.retryable), [true, true])
   await assert.rejects(new ResendEmailService("k", "A <a@x.co>", fake()).sendBatch(Array.from({ length: 101 }, (_, i) => msg(`u${i}@x.co`))), /Máximo 100/)
 })
+
+test("fromOf: nombre visible limpio sobre el correo verificado; sin nombre no cambia", async () => {
+  const { fromOf } = await import("./ResendEmailService")
+  assert.equal(fromOf("QHPA <no-responder@qhpa.co>", 'Casa <Taller>, "Ibagué"'), "Casa Taller Ibagué via QHPA <no-responder@qhpa.co>")
+  assert.equal(fromOf("no-responder@qhpa.co", "Casa"), "Casa via QHPA <no-responder@qhpa.co>")
+  assert.equal(fromOf("QHPA <a@b.co>", undefined), "QHPA <a@b.co>")
+  assert.equal(fromOf("QHPA <a@b.co>", "<>"), "QHPA <a@b.co>")
+})

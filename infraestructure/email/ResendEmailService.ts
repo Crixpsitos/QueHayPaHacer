@@ -10,7 +10,12 @@ export interface ResendLike {
 
 export const MAX_BATCH = 100
 const retryable = (status: number | null) => status === null || status === 429 || status >= 500
-const payload = (from: string, m: EmailMessage) => ({ from, to: [m.to], subject: m.subject, text: m.text, html: m.html, ...(m.headers ? { headers: m.headers } : {}), ...(m.tags ? { tags: m.tags } : {}) })
+/** «Nombre via QHPA <correo@dominio>»: el nombre se limpia (sin <>\",; ni saltos) para no romper la cabecera. */
+export const fromOf = (from: string, name?: string): string => {
+  const clean = (name ?? "").replace(/[<>",;\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50)
+  return clean ? `${clean} via QHPA <${/<([^>]+)>/.exec(from)?.[1] ?? from}>` : from
+}
+const payload = (from: string, m: EmailMessage) => ({ from: fromOf(from, m.fromName), to: [m.to], ...(m.replyTo ? { reply_to: m.replyTo } : {}), subject: m.subject, text: m.text, html: m.html, ...(m.headers ? { headers: m.headers } : {}), ...(m.tags ? { tags: m.tags } : {}) })
 
 /**
  * Resend con su paquete oficial. La clave viene del entorno (`RESEND_API_KEY`, secreto de App Hosting) y NUNCA se imprime.

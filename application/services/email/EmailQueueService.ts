@@ -6,7 +6,7 @@ const BATCH = 100
 
 const MAX_ATTEMPTS = 3
 const RETRY_MS = 3_600_000
-const PRIORITY: Record<EmailKind, number> = { transactional: 0, forYou: 1, weekly: 2 }
+const PRIORITY: Record<EmailKind, number> = { transactional: 0, forYou: 1, weekly: 2, organizer: 3 }
 const day = (d: Date) => new Date(d.getTime() - 5 * 3_600_000).toISOString().slice(0, 10)
 
 export interface EmailQueueDeps {
@@ -39,7 +39,7 @@ export class EmailQueueService {
         chunk.push(pending.shift()!)
       }
       if (!chunk.length) break
-      const results = await this.d.email.sendBatch(chunk.map((m) => ({ to: m.to, subject: m.subject, text: m.text, html: m.html, headers: m.headers, idempotencyKey: m.id, tags: [{ name: "kind", value: m.kind }] })))
+      const results = await this.d.email.sendBatch(chunk.map((m) => ({ to: m.to, subject: m.subject, text: m.text, html: m.html, headers: m.headers, fromName: m.fromName, replyTo: m.replyTo, idempotencyKey: m.id, tags: [{ name: "kind", value: m.kind }] })))
       for (const [j, m] of chunk.entries()) {
         const r = results[j] ?? { ok: false as const, error: "Sin resultado.", retryable: true }
         if (r.ok) {

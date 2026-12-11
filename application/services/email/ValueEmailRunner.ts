@@ -63,7 +63,7 @@ export class ValueEmailRunner {
     return { forYou, weekly }
   }
 
-  private async queue(uid: string, kind: Exclude<EmailKind, "transactional">, id: string, items: ValueItem[], now: Date, extra: { anytime?: { title: string; path: string }[]; sites?: { title: string; path: string; place: string; imageUrl?: string }[] } = {}): Promise<boolean> {
+  private async queue(uid: string, kind: "forYou" | "weekly", id: string, items: ValueItem[], now: Date, extra: { anytime?: { title: string; path: string }[]; sites?: { title: string; path: string; place: string; imageUrl?: string }[] } = {}): Promise<boolean> {
     const to = await this.d.getEmail(uid)
     if (!to || !this.d.secret) return false
     const u = unsubscribeHeaders(this.d.siteUrl, uid, this.d.secret)

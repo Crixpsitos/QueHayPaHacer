@@ -25,10 +25,10 @@ test("recipientsFor: espera/cancelados fuera; mismo día solo sin ingresar; grac
   assert.deepEqual(recipientsFor("thanks", regs), ["b"])
 })
 
-test("id de cola estable; correos de fábrica válidos; por defecto: 24 h y gracias activos", () => {
+test("id de cola estable; correos de fábrica válidos; por defecto todos apagados", () => {
   assert.equal(autoMessageId("thanks", "e1", "u1"), "msg_thanks_e1_u1")
   for (const f of Object.values(FACTORY)) assert.doesNotThrow(() => sanitizeDoc(f.doc))
-  assert.deepEqual(DEFAULT_ENABLED, { reminder24: true, reminderDay: false, thanks: true })
+  assert.deepEqual(DEFAULT_ENABLED, { reminder24: false, reminderDay: false, thanks: false })
 })
 
 test("summarize: tasas sobre lo entregado; sin base → null", () => {

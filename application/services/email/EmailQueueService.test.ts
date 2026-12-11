@@ -14,6 +14,7 @@ function setup(cap: number, results: Record<string, EmailResult> = {}) {
     async enqueue(i) { if (db.has(i.id)) return false; db.set(i.id, { ...i }); return true },
     async due(now, n) { return [...db.values()].filter((i) => i.status === "queued" && i.sendAfter <= now).slice(0, n) },
     async uidByProviderId(pid) { return [...db.values()].find((i) => i.providerId === pid)?.uid ?? null },
+    async campaignByProviderId(pid) { return [...db.values()].find((i) => i.providerId === pid)?.campaignId ?? null },
     async markSent(id, pid, at) { Object.assign(db.get(id)!, { status: "sent", providerId: pid, sentAt: at }) },
     async markRetry(id, attempts, after, err) { Object.assign(db.get(id)!, { attempts, lastError: err, ...(after ? { sendAfter: after } : { status: "failed" }) }) },
   }
@@ -64,4 +65,12 @@ test("un envío fallido no gasta cupo del día", async () => {
   await s.svc.enqueue(item("bad", "transactional")); await s.svc.enqueue(item("ok", "transactional"))
   const r = await s.svc.drain()
   assert.equal(r.sent, 1)
+})
+
+test("organizer: va después de todo lo demás y viaja con nombre visible y responder-a", async () => {
+  const q = setup(10)
+  await q.svc.enqueue(item("camp", "organizer", { fromName: "Casa Taller", replyTo: "hola@casa.co", campaignId: "c1" }))
+  await q.svc.enqueue(item("tx", "transactional"))
+  assert.deepEqual(await q.svc.drain(), { sent: 2, failed: 0, left: 0 })
+  assert.deepEqual(q.sent, ["tx", "camp"])
 })

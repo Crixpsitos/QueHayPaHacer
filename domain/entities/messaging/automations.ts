@@ -25,7 +25,7 @@ export function dueToday(events: AutoEvent[], enabled: Record<AutoKind, boolean>
 /** Quién recibe cada automático: inscritos vigentes (no en espera ni cancelados); el del mismo día, solo quien aún no ingresó; «gracias», solo quien ingresó. */
 export function recipientsFor(kind: AutoKind, regs: AutoReg[]): string[] {
   const live = regs.filter((r) => r.status !== "canceled" && r.status !== "waitlist" && r.status !== "offered")
-  const pick = kind === "thanks" ? live.filter((r) => r.checkedIn || r.status === "accepted") : kind === "reminderDay" ? live.filter((r) => !r.checkedIn && r.status !== "accepted") : live
+  const pick = kind === "thanks" ? live.filter((r) => r.checkedIn) : kind === "reminderDay" ? live.filter((r) => !r.checkedIn) : live
   return [...new Set(pick.map((r) => r.uid))]
 }
 
@@ -37,7 +37,8 @@ export const AUTO_META: Record<AutoKind, { title: string; sub: string }> = {
   reminderDay: { title: "Recordatorio el mismo día", sub: "A los que aún no han ingresado" },
   thanks: { title: "Gracias por venir", sub: "El día después, a quienes ingresaron" },
 }
-export const DEFAULT_ENABLED: Record<AutoKind, boolean> = { reminder24: true, reminderDay: false, thanks: true }
+/** Apagados por defecto: nadie recibe correos de un organizador hasta que él los activa. */
+export const DEFAULT_ENABLED: Record<AutoKind, boolean> = { reminder24: false, reminderDay: false, thanks: false }
 
 const doc = (subject: string, blocks: EmailDoc["blocks"]): EmailDoc => ({ subject, preheader: "", blocks })
 /** Correos de fábrica: el organizador los puede editar (se guarda su versión en `messageSettings`). */

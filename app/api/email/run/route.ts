@@ -17,7 +17,8 @@ export async function POST(request: Request) {
   try {
     const enqueued = await c.valueEmailRunner.run(() => fetchWeekendDigest(), () => fetchUpcomingEventsForEmail());
     const organizers = await c.organizerEmailRunner.run();
-    return NextResponse.json({ enqueued, organizers, drained: await c.emailQueueService.drain() });
+    const automations = await c.messagingService.runAutomations();
+    return NextResponse.json({ enqueued, organizers, automations, drained: await c.emailQueueService.drain() });
   } catch (error) {
     console.error("[email-run]", error instanceof Error ? error.message : "error");
     return NextResponse.json({ error: "Run failed." }, { status: 500 });
