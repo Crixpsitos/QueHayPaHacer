@@ -268,6 +268,7 @@ export function RegistrationsTable({
           <p className="mt-0.5 text-[13px] text-muted-foreground">{total !== undefined ? `${total} inscritos · ` : ""}busca por nombre{permissions.view_attendee_contact ? ", correo o teléfono" : ""}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {addAction}
           {requiresAttendance && canScan && (
             <Button type="button" size="lg" onClick={() => setScanOpen(true)} className="h-10 px-4 text-sm font-semibold"><ScanLine aria-hidden />Escanear asistencia</Button>
           )}
