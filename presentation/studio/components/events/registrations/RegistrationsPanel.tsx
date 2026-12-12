@@ -7,7 +7,7 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { EventIncomeCard } from "@/presentation/events/components/EventIncomeCard";
 import { SeatsRebalance } from "./SeatsRebalance";
-import { AddGuestDialog } from "./AddGuestDialog";
+import { AddGuestDialog, type GuestContext } from "./AddGuestDialog";
 
 interface RegistrationsPanelProps {
   data: EventRegistrationsViewModel;
@@ -20,6 +20,8 @@ interface RegistrationsPanelProps {
   limit: number;
   query: string;
   total?: number;
+  /** Cupo, inscritos y correo: alimentan el formulario «Agregar persona». */
+  guestCtx?: GuestContext;
   toolbarExtra?: React.ReactNode;
 }
 
@@ -27,7 +29,10 @@ interface RegistrationsPanelProps {
  * SLOT B — el contenido cambia según el tipo de registro del evento:
  * none → vacío · internal → tabla · external → contador · form → tabla + respuestas.
  */
-export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, query, total, toolbarExtra }: RegistrationsPanelProps) {
+export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, query, total, toolbarExtra, guestCtx }: RegistrationsPanelProps) {
+  const addAction = guestCtx && data.permissions.confirm_attendance ? (
+    <AddGuestDialog eventId={data.eventId} tiers={data.tiers ?? []} ctx={guestCtx} trigger={<Button type="button" size="lg" className="h-10 px-4 text-sm font-semibold"><UserPlus aria-hidden />Agregar persona</Button>} />
+  ) : undefined;
   switch (data.registrationType) {
     case "none":
       return <EmptyRegistrations />;
@@ -37,16 +42,6 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
         <div className="space-y-6">
           <SeatsRebalance eventId={data.eventId} />
           <ExternalClicksPanel clicks={data.externalClicks ?? 0} url={data.externalUrl} />
-          {/* Personas sin cuenta: se agregan aquí. La lista, el escáner QR y el CSV son los de la tabla de abajo (un solo lugar). */}
-          <AddGuestDialog
-            eventId={data.eventId}
-            tiers={data.tiers ?? []}
-            trigger={
-              <Button type="button">
-                <UserPlus className="h-4 w-4" aria-hidden /> Agregar persona sin cuenta
-              </Button>
-            }
-          />
           {data.tiers?.length ? <EventIncomeCard eventId={data.eventId} /> : null}
           <RegistrationsTable
             eventId={data.eventId}
@@ -58,6 +53,7 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
             query={query}
             total={total}
             toolbarExtra={toolbarExtra}
+            addAction={addAction}
             nextCursor={data.nextCursor}
             prevCursor={data.prevCursor}
             requiresAttendance
@@ -78,6 +74,7 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
           query={query}
           total={total}
           toolbarExtra={toolbarExtra}
+            addAction={addAction}
           nextCursor={data.nextCursor}
           prevCursor={data.prevCursor}
           requiresAttendance={data.requiresAttendance}
@@ -98,6 +95,7 @@ export function RegistrationsPanel({ data, sessionId, sortBy, sortDir, limit, qu
           query={query}
           total={total}
           toolbarExtra={toolbarExtra}
+            addAction={addAction}
           nextCursor={data.nextCursor}
           prevCursor={data.prevCursor}
           requiresAttendance={data.requiresAttendance}

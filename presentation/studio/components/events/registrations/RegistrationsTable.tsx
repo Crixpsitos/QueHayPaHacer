@@ -67,6 +67,8 @@ interface RegistrationsTableProps {
   total?: number;
   /** Filtros por estado que se pintan junto a la búsqueda. */
   toolbarExtra?: React.ReactNode;
+  /** Botón «Agregar persona» (diálogo). */
+  addAction?: React.ReactNode;
   /** Categorías cobrables (eventos externos de pago): al confirmar se elige cuál pagó. */
   tiers?: { name: string; amount: number }[];
   /** Permisos del rol de quien mira (la UI solo oculta; el servidor autoriza cada acción). */
@@ -97,6 +99,7 @@ export function RegistrationsTable({
   withFormResponses = false,
   total,
   toolbarExtra,
+  addAction,
   tiers = [],
   permissions,
 }: RegistrationsTableProps) {

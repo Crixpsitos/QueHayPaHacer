@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { createServerContainer } from "@/infraestructure/di/container";
 import { can } from "@/domain/entities/events/teamAccess";
 import { requireEventPermission } from "@/app/actions/_session";
 import { RegistrationsPanel } from "@/presentation/studio/components/events/registrations/RegistrationsPanel";
@@ -67,6 +68,7 @@ export async function AttendanceTab({ id, sp }: TabProps) {
       limit={limit}
       query={search ?? ""}
       total={attendance?.kpis.registered}
+      guestCtx={{ capacity: attendance?.kpis.capacity ?? null, registered: attendance?.kpis.registered ?? 0, emailEnabled: createServerContainer().emailService.enabled }}
       toolbarExtra={attendance ? <AttendanceFilterChips status={status} limit={limit} query={search ?? ""} sort={sortBy} dir={sortDir} /> : undefined}
     />
   );
