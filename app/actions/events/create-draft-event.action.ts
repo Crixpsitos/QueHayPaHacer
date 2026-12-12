@@ -18,6 +18,7 @@ import { cookies } from "next/headers";
 import { toSlug } from "@/app/lib/utils/slug";
 import { safeParse } from "valibot";
 import { withDefaultEnd } from "./lib/withDefaultEnd";
+import { externalLinkError } from "./lib/externalLink";
 
 interface CreateDraftEventActionResult {
   success?: boolean;
@@ -85,6 +86,9 @@ export async function createDraftEventAction(
       error: resultParse.issues.map((issue) => issue.message).join(", "),
     };
   }
+
+  const linkErr = await externalLinkError(resultParse.output.registrationType, resultParse.output.externalUrl);
+  if (linkErr) return { success: false, error: linkErr };
 
   // Evento nuevo: quien lo crea es el dueño; el equipo solo puede ser de su red.
   const { event: withTeam, changedUids } = await applyTeamPolicy(

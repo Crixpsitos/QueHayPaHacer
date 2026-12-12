@@ -4,6 +4,7 @@ import { createServerContainer } from "@/infraestructure/di/container";
 import { afterSessionChange, sessionOwnerError, sessionSiteLinkError } from "./lib/sessionOwnership";
 import type { FormSessionDto } from "@/application/dto/events/EventSessionDto";
 import type { EventSession } from "@/domain/entities/events/EventSession";
+import { externalLinkError } from "./lib/externalLink";
 
 type SaveDraftSessionResult =
   | { success: true; session: EventSession }
@@ -21,6 +22,9 @@ export async function saveDraftSessionAction(
   if (ownerError) return { success: false, error: ownerError };
   const linkError = await sessionSiteLinkError(eventId, data.location?.siteId, data.id);
   if (linkError) return { success: false, error: linkError };
+
+  const linkErr = await externalLinkError(data.registrationType, data.externalUrl);
+  if (linkErr) return { success: false, error: linkErr };
 
   const payload = {
     eventId,

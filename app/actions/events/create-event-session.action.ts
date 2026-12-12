@@ -6,6 +6,7 @@ import { afterSessionChange, sessionOwnerError, sessionSiteLinkError } from "./l
 import { SessionSchema } from "@/application/dto/events/EventSessionDto";
 import { SessionOverlapError } from "@/application/services/events/EventSessionService";
 import type { EventSession } from "@/domain/entities/events/EventSession";
+import { externalLinkError } from "./lib/externalLink";
 
 type CreateSessionResult =
   | { success: true; session: EventSession; hasOverlap: boolean }
@@ -43,6 +44,9 @@ export async function createEventSessionAction(
       error: result.issues.map((i) => i.message).join(", "),
     };
   }
+
+  const linkErr = await externalLinkError(result.output.registrationType, result.output.externalUrl);
+  if (linkErr) return { success: false, error: linkErr };
 
   try {
     const { eventSessionService } = createServerContainer();

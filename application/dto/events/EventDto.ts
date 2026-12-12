@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { checkExternalUrl, PAYMENT_MESSAGE } from "@/domain/entities/events/externalLinkGuard";
 import { normalizeHttpUrl, normalizeHttpUrlOrKeep } from "@/domain/entities/shared/normalizeHttpUrl";
 import { EXTERNAL_BUTTON_LABEL_MAX, EXTERNAL_NOTICE_MAX } from "@/app/lib/events/externalLink";
 
@@ -236,6 +237,18 @@ export const step6Schema = v.pipe(
         return normalizeHttpUrl(data.externalUrl) !== null;
       },
       "Ingresa una URL válida.",
+    ),
+    ["externalUrl"],
+  ),
+  // Enlace a una pasarela de pago: la inscripción externa es solo gratis (los acortadores se resuelven en el servidor).
+  v.forward(
+    v.check(
+      (data) => {
+        if (data.registrationType !== "external" || !data.externalUrl?.trim()) return true;
+        const c = checkExternalUrl(data.externalUrl);
+        return c.ok || c.reason !== "payment";
+      },
+      PAYMENT_MESSAGE,
     ),
     ["externalUrl"],
   ),

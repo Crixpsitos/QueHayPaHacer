@@ -24,6 +24,7 @@ import { linkedSiteIds } from "@/app/lib/sites/siteEvents";
 import { isQhpaAdmin } from "@/app/lib/sites/qhpaAdmin";
 import { enforcePlanFeatures, moderationFieldsForSubmission, withServerOwnedFields } from "./lib/eventModerationPolicy";
 import { withDefaultEnd } from "./lib/withDefaultEnd";
+import { externalLinkError } from "./lib/externalLink";
 
 interface UpdateEventActionResult {
   success?: boolean;
@@ -102,6 +103,9 @@ export async function updateEventAction(
       error: resultParse.issues.map((issue) => issue.message).join(", "),
     };
   }
+
+  const linkErr = await externalLinkError(resultParse.output.registrationType, resultParse.output.externalUrl);
+  if (linkErr) return { success: false, error: linkErr };
 
   // Un evento publicado/en revisión no puede quedar con datos que no pasarían
   // la validación de publicación.

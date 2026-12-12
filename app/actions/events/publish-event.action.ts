@@ -27,6 +27,7 @@ import { applyTeamPolicy, invalidateTeamAccess } from "./lib/teamPolicy";
 import { isQhpaAdmin } from "@/app/lib/sites/qhpaAdmin";
 import { enforcePlanFeatures, moderationFieldsForSubmission, withServerOwnedFields } from "./lib/eventModerationPolicy";
 import { withDefaultEnd } from "./lib/withDefaultEnd";
+import { externalLinkError } from "./lib/externalLink";
 
 type PublishEventActionResult =
   | {
@@ -175,6 +176,9 @@ export async function publishEventAction(
         "No se pudo publicar el evento. Por favor verifica los datos.",
     };
   }
+
+  const linkErr = await externalLinkError(event.registrationType, event.externalUrl);
+  if (linkErr) return { success: false, error: linkErr };
 
   const domainData = EventViewModelMapper.toDomain(
     resultParse.output as unknown as EventViewModel,

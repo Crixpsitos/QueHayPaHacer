@@ -1,4 +1,5 @@
 import { PriceTierSchema } from "./EventDto";
+import { checkExternalUrl, PAYMENT_MESSAGE } from "@/domain/entities/events/externalLinkGuard";
 import { resolveEnd } from "@/domain/entities/events/openEnd";
 import * as v from "valibot";
 import { normalizeHttpUrl, normalizeHttpUrlOrKeep } from "@/domain/entities/shared/normalizeHttpUrl";
@@ -135,6 +136,18 @@ export const SessionSchema = v.pipe(
     v.check(
       (data) => data.registrationType !== "external" || !data.externalUrl?.trim() || normalizeHttpUrl(data.externalUrl) !== null,
       "Ingresa una URL válida.",
+    ),
+    ["externalUrl"],
+  ),
+  // Enlace a una pasarela de pago: la inscripción externa es solo gratis (los acortadores se resuelven en el servidor).
+  v.forward(
+    v.check(
+      (data) => {
+        if (data.registrationType !== "external" || !data.externalUrl?.trim()) return true;
+        const c = checkExternalUrl(data.externalUrl);
+        return c.ok || c.reason !== "payment";
+      },
+      PAYMENT_MESSAGE,
     ),
     ["externalUrl"],
   ),
