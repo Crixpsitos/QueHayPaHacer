@@ -19,8 +19,8 @@ export interface StudioNavItem {
   icon: LucideIcon;
   /** Coincidencia exacta de ruta (para el item "Resumen"). */
   exact?: boolean;
-  /** No entra en la barra inferior del celular (cabe en 5; el celular se rehace en `studio-polish`). */
-  desktopOnly?: boolean;
+  /** Va en la barra inferior del celular; el resto entra por «Más». */
+  bar?: boolean;
 }
 
 export interface StudioNavGroup {
@@ -33,23 +33,23 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
   {
     title: "Principal",
     items: [
-      { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true },
-      { label: "Eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays },
-      { label: "Calendario", short: "Calendario", href: "/studio/calendar", icon: CalendarRange, desktopOnly: true },
+      { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true, bar: true },
+      { label: "Eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays, bar: true },
+      { label: "Calendario", short: "Calendario", href: "/studio/calendar", icon: CalendarRange },
     ],
   },
   {
     title: "Crecimiento",
     items: [
-      { label: "Visitas y enlaces", short: "Visitas", href: "/studio/links", icon: Link2 },
-      { label: "Embajadores", short: "Embajadores", href: "/studio/ambassadors", icon: Megaphone, desktopOnly: true },
+      { label: "Visitas y enlaces", short: "Visitas", href: "/studio/links", icon: Link2, bar: true },
+      { label: "Embajadores", short: "Embajadores", href: "/studio/ambassadors", icon: Megaphone },
     ],
   },
   {
     title: "Comunidad",
     items: [
-      { label: "Mensajes", short: "Mensajes", href: "/studio/messages", icon: Mail, desktopOnly: true },
-      { label: "Audiencia", short: "Audiencia", href: "/studio/audience", icon: UsersRound, desktopOnly: true },
+      { label: "Mensajes", short: "Mensajes", href: "/studio/messages", icon: Mail, bar: true },
+      { label: "Audiencia", short: "Audiencia", href: "/studio/audience", icon: UsersRound },
     ],
   },
   {
@@ -61,8 +61,10 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
   },
 ];
 
-/** Lista plana (barra móvil y etiqueta de sección). */
-export const STUDIO_NAV: StudioNavItem[] = STUDIO_NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.desktopOnly);
+/** Barra inferior del celular (4 destinos + «Más»). */
+export const STUDIO_NAV: StudioNavItem[] = STUDIO_NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.bar);
+/** Lo que abre «Más» en el celular. */
+export const STUDIO_NAV_MORE: StudioNavItem[] = STUDIO_NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.bar);
 
 /** Modo limitado (miembro de equipo sin Premium propio): solo los eventos donde participa. */
 export const STUDIO_NAV_LIMITED: StudioNavItem[] = [

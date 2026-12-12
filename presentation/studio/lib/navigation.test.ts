@@ -1,11 +1,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STUDIO_NAV, STUDIO_NAV_GROUPS, STUDIO_NAV_LIMITED, getActiveSectionLabel } from "./navigation"
+import { STUDIO_NAV, STUDIO_NAV_GROUPS, STUDIO_NAV_LIMITED, STUDIO_NAV_MORE, getActiveSectionLabel } from "./navigation"
 
-test("STUDIO_NAV es la lista de los grupos sin lo solo-escritorio, sin repetir", () => {
-  const flat = STUDIO_NAV_GROUPS.flatMap((g) => g.items)
-  assert.deepEqual(flat.filter((i) => !i.desktopOnly).map((i) => i.href), STUDIO_NAV.map((i) => i.href))
-  assert.equal(new Set(flat.map((i) => i.href)).size, flat.length)
+test("barra móvil + «Más» cubren todos los ítems, sin repetir", () => {
+  const flat = STUDIO_NAV_GROUPS.flatMap((g) => g.items).map((i) => i.href)
+  assert.deepEqual([...STUDIO_NAV, ...STUDIO_NAV_MORE].map((i) => i.href).sort(), [...flat].sort())
+  assert.equal(new Set(flat).size, flat.length)
 })
 test("grupos: Principal, Crecimiento y Cuenta con los ítems del diseño ya construidos", () => {
   assert.deepEqual(STUDIO_NAV_GROUPS.map((g) => g.title), ["Principal", "Crecimiento", "Comunidad", "Cuenta"])
@@ -14,8 +14,9 @@ test("grupos: Principal, Crecimiento y Cuenta con los ítems del diseño ya cons
   assert.deepEqual(STUDIO_NAV_GROUPS[2].items.map((i) => i.href), ["/studio/messages", "/studio/audience"])
   assert.deepEqual(STUDIO_NAV_GROUPS[3].items.map((i) => i.href), ["/studio/collaborators", "/studio/support"])
 })
-test("la barra móvil cabe en 5 ítems", () => {
-  assert.ok(STUDIO_NAV.length <= 5)
+test("la barra móvil lleva 4 destinos y el 5.º es «Más»", () => {
+  assert.deepEqual(STUDIO_NAV.map((i) => i.href), ["/studio", "/studio/events", "/studio/links", "/studio/messages"])
+  assert.ok(STUDIO_NAV_MORE.some((i) => i.href === "/studio/calendar") && STUDIO_NAV_MORE.some((i) => i.href === "/studio/ambassadors"))
 })
 test("etiqueta de sección activa y modo limitado", () => {
   assert.equal(getActiveSectionLabel("/studio"), "Resumen")
