@@ -1,3 +1,4 @@
+import { isGuestKey } from "@/domain/entities/messaging/audience"
 import { AUTO_KINDS, DEFAULT_ENABLED, FACTORY, autoMessageId, dueToday, recipientsFor, type AutoKind } from "@/domain/entities/messaging/automations"
 import { sanitizeDoc, type EmailDoc } from "@/domain/entities/messaging/blocks"
 import { ZERO, summarize, type Summary } from "@/domain/entities/messaging/metrics"
@@ -139,7 +140,7 @@ export class MessagingService {
   /** Una persona: acepta correos, tiene correo vivo → se encola con su baja. false si se omite. */
   private async deliver(a: { id: string; ownerUid: string; uid: string; doc: EmailDoc; event: OwnerEvent | null; s: MessageSettings; campaignId?: string }): Promise<boolean> {
     if (!(await this.d.allows(a.uid))) return false
-    const c = await this.d.contact(a.uid)
+    const c = isGuestKey(a.uid) ? (await this.d.repo.guestContact(a.uid)) ?? { email: null, name: "" } : await this.d.contact(a.uid)
     if (!c.email) return false
     return this.queue({ ...a, to: c.email, name: c.name })
   }

@@ -50,7 +50,7 @@ export function AudienceView({ a }: { a: AV }) {
           <Button asChild size="sm" className="mt-3"><Link href="/studio/messages/editor">Escribirles</Link></Button>
         </Card>
       </div>
-      <p className="text-[12px] text-zinc-600">Solo ves a quienes se inscribieron a TUS eventos con una cuenta; no se muestran correos ni teléfonos. Los invitados agregados a mano no cuentan. {a.refreshing ? "Se está actualizando." : `Actualizado ${day.format(new Date(d.computedAt))}.`}</p>
+      <p className="text-[12px] text-zinc-600">Cuenta a quienes se inscribieron a TUS eventos, con cuenta o agregados a mano; no se muestran correos ni teléfonos. Va quien ingresó por QR, por código o con «Confirmar». {a.refreshing ? "Se está actualizando." : `Actualizado ${day.format(new Date(d.computedAt))}.`}</p>
     </div>
   )
 }

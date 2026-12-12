@@ -17,5 +17,7 @@ export class FakeMessagingRepo implements IMessagingRepository {
   async ownersWithAutomations() { return [...this.settings].filter(([, s]) => Object.values(s.enabled).some(Boolean)).map(([u]) => u) }
   async eventsStartingBetween(a: number, b: number) { return this.events.filter((e) => e.status === "published" && e.startMs >= a && e.startMs <= b) }
   async ownerEvents(uid: string, n: number) { return this.events.filter((e) => e.ownerUid === uid).slice(0, n) }
+  guests = new Map<string, { email: string | null; name: string }>()
+  async guestContact(key: string) { return this.guests.get(key) ?? null }
   async registrants(id: string, limit: number) { this.registrantReads++; const r = this.regs.get(id) ?? []; return { rows: r.slice(0, limit), truncated: r.length > limit } }
 }

@@ -1,7 +1,7 @@
 import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore"
 import { FirebaseBaseRepository } from "../FirebaseBaseRepository"
 import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate } from "@/domain/repository/messaging/IMessagingRepository"
-import { didAttend } from "@/domain/entities/messaging/audience"
+import { contactKey, didAttend, guestKey } from "@/domain/entities/messaging/audience"
 import { ZERO, type Counters } from "@/domain/entities/messaging/metrics"
 
 const ms = (v: unknown): number | null => (v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis() : typeof v === "string" && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : null)
@@ -61,9 +61,22 @@ export class MessagingFirebaseRepository extends FirebaseBaseRepository implemen
   }
 
   async registrants(eventId: string, limit: number): Promise<{ rows: Registrant[]; truncated: boolean }> {
-    const s = await this.eventsDb.collection("events").doc(eventId).collection("registrations").select("userId", "status", "checkedInAt", "registeredAt", "guest").limit(limit + 1).get()
-    const rows = s.docs.slice(0, limit).filter((d) => d.get("guest") !== true && typeof d.get("userId") === "string" && d.get("userId")).map((d) => ({ uid: d.get("userId") as string, status: String(d.get("status") ?? "registered"), checkedIn: didAttend(String(d.get("status") ?? ""), d.get("checkedInAt") != null), registeredAt: ms(d.get("registeredAt")) ?? 0 }))
+    const s = await this.eventsDb.collection("events").doc(eventId).collection("registrations").select("userId", "status", "checkedInAt", "registeredAt", "guest", "email", "phone").limit(limit + 1).get()
+    const rows: Registrant[] = []
+    for (const d of s.docs.slice(0, limit)) {
+      const guest = d.get("guest") === true
+      const id = guest ? d.id : d.get("userId")
+      if (typeof id !== "string" || !id) continue
+      rows.push({ uid: guest ? guestKey(eventId, id) : id, status: String(d.get("status") ?? "registered"), checkedIn: didAttend(String(d.get("status") ?? ""), d.get("checkedInAt") != null), registeredAt: ms(d.get("registeredAt")) ?? 0, contactKey: contactKey(d.get("email") as string | undefined, d.get("phone") as string | undefined) })
+    }
     return { rows, truncated: s.size > limit }
+  }
+
+  async guestContact(key: string): Promise<{ email: string | null; name: string } | null> {
+    const m = /^g_([A-Za-z0-9]+)_([A-Za-z0-9_-]+)$/.exec(key)
+    if (!m) return null
+    const d = await this.eventsDb.collection("events").doc(m[1]).collection("registrations").doc(m[2]).get()
+    return d.exists ? { email: (d.get("email") as string | undefined) || null, name: String(d.get("name") ?? "") } : null
   }
 
   private campaign(id: string, d: DocumentData): Campaign {

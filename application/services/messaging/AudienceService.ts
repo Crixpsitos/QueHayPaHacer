@@ -1,4 +1,4 @@
-import { AUDIENCE_SCHEMA, buildAudience, type AudienceData, type AudReg, type TopPerson } from "@/domain/entities/messaging/audience"
+import { AUDIENCE_SCHEMA, buildAudience, mergeByContact, type AudienceData, type AudReg, type TopPerson } from "@/domain/entities/messaging/audience"
 import type { IMessagingRepository } from "@/domain/repository/messaging/IMessagingRepository"
 import type { IStudioSnapshotStore } from "@/domain/services/studio/IStudioSnapshotStore"
 import { tryLock, unlock } from "@/domain/services/studio/snapshotLock"
@@ -49,9 +49,9 @@ export class AudienceService {
       if (left <= 0) { truncated = true; break }
       const r = await this.d.repo.registrants(e.id, left)
       truncated ||= r.truncated
-      for (const x of r.rows) regs.push({ uid: x.uid, eventId: e.id, registeredAt: x.registeredAt, status: x.status, checkedIn: x.checkedIn })
+      for (const x of r.rows) regs.push({ uid: x.uid, eventId: e.id, registeredAt: x.registeredAt, status: x.status, checkedIn: x.checkedIn, contactKey: x.contactKey })
     }
-    return buildAudience(events.map((e) => ({ id: e.id, startMs: e.startMs, category: e.category })), regs, now, truncated)
+    return buildAudience(events.map((e) => ({ id: e.id, startMs: e.startMs, category: e.category })), mergeByContact(regs), now, truncated)
   }
 
   /** Los nombres de las 5 personas más fieles se leen del perfil al pintar: no viven en el JSON. */

@@ -1,13 +1,35 @@
 /** Audiencia: quién va a los eventos de una cuenta y cuántos vuelven. Pura. Persona = `uid` (opaco); sin nombres, correos ni teléfonos. */
-export const AUDIENCE_SCHEMA = 1
+export const AUDIENCE_SCHEMA = 2
 export const MAX_GROUP = 5000
 const DAY = 86_400_000
+
+/** Persona sin cuenta (anotada a mano): clave opaca; el correo se lee del registro al enviar, nunca va al JSON. */
+export const guestKey = (eventId: string, id: string): string => `g_${eventId}_${id}`
+export const isGuestKey = (k: string): boolean => k.startsWith("g_")
+/** Huella para reconocer a la misma persona entre eventos (correo; si no hay, teléfono). No es reversible a mano, pero tampoco se guarda. */
+export function contactKey(email: string | null | undefined, phone: string | null | undefined): string | undefined {
+  const e = (email ?? "").trim().toLowerCase()
+  if (e) return `e:${e}`
+  const p = (phone ?? "").replace(/\D/g, "").replace(/^57(?=\d{10}$)/, "")
+  return p.length >= 7 ? `p:${p}` : undefined
+}
+/** Une filas de la misma persona: gana la cuenta; entre invitados, la clave menor (estable). */
+export function mergeByContact<T extends { uid: string; contactKey?: string }>(rows: T[]): T[] {
+  const canon = new Map<string, string>()
+  for (const r of rows) {
+    if (!r.contactKey) continue
+    const cur = canon.get(r.contactKey)
+    const better = cur === undefined || (isGuestKey(cur) && !isGuestKey(r.uid)) || (isGuestKey(cur) === isGuestKey(r.uid) && r.uid < cur)
+    if (better) canon.set(r.contactKey, r.uid)
+  }
+  return rows.map((r) => (r.contactKey ? { ...r, uid: canon.get(r.contactKey) as string } : r))
+}
 
 /** Asistió: hay hora de ingreso o quedó «accepted», sin importar cómo se confirmó (QR, código a mano o botón Confirmar). */
 export const didAttend = (status: string, hasCheckIn: boolean): boolean => hasCheckIn || status === "accepted"
 
 export interface AudEvent { id: string; startMs: number; category: string | null }
-export interface AudReg { uid: string; eventId: string; registeredAt: number; status: string; checkedIn: boolean }
+export interface AudReg { uid: string; eventId: string; registeredAt: number; status: string; checkedIn: boolean; contactKey?: string }
 export type GroupKey = "recurring" | "lost" | "newMonth" | "reactivate"
 export interface TopPerson { uid: string; events: number; lastMs: number; category: string | null }
 export interface AudienceData {

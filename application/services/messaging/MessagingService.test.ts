@@ -16,7 +16,7 @@ function setup(o: { emailOn?: boolean; blocked?: string[] } = {}) {
   let n = 0
   const deps: MessagingDeps = {
     repo, siteUrl: "https://qhpa.co", clock: () => NOW, newId: () => `id${++n}`, emailEnabled: () => o.emailOn !== false,
-    contact: async (uid) => ({ email: uid === "nomail" ? null : `${uid}@x.co`, name: uid === "own" ? "Casa Taller" : `Persona ${uid}` }),
+    contact: async (uid) => uid.startsWith("g_") ? { email: null, name: "" } : ({ email: uid === "nomail" ? null : `${uid}@x.co`, name: uid === "own" ? "Casa Taller" : `Persona ${uid}` }),
     allows: async (uid) => !(o.blocked ?? []).includes(uid),
     unsub: (uid) => ({ link: `https://qhpa.co/baja?u=${uid}`, headers: { "List-Unsubscribe": "<x>" } }),
     groupUids: async () => ["a", "b", "nomail"],
@@ -86,4 +86,13 @@ test("resumen del período usa solo los últimos 30 días", async () => {
   s.repo.campaigns.push({ ...base, id: "n", createdAt: NOW - 86_400_000, counters: { sent: 10, delivered: 10, opened: 5, clicked: 1, bounced: 0, complained: 0 } }, { ...base, id: "v", createdAt: NOW - 40 * 86_400_000, counters: { sent: 100, delivered: 100, opened: 0, clicked: 0, bounced: 50, complained: 0 } })
   const o = await s.svc.overview("own")
   assert.equal(o.summary.sent, 10); assert.equal(o.summary.openPct, 50)
+})
+
+test("invitados anotados a mano reciben el correo (se resuelve en servidor) y respetan la baja", async () => {
+  const s = setup({ blocked: ["g_mañana_z"] })
+  s.repo.regs.set("mañana", [{ uid: "g_mañana_y", status: "registered", checkedIn: false, registeredAt: 1 }, { uid: "g_mañana_z", status: "registered", checkedIn: false, registeredAt: 1 }, { uid: "g_mañana_n", status: "registered", checkedIn: false, registeredAt: 1 }])
+  s.repo.guests.set("g_mañana_y", { email: "luz@x.co", name: "Luz" }); s.repo.guests.set("g_mañana_z", { email: "zoe@x.co", name: "Zoe" })
+  const r = await s.svc.sendCampaign("own", { doc, audience: { kind: "event", eventId: "mañana" } })
+  assert.equal(r.recipients, 1); assert.equal(r.skipped, 2) // y sí; z pidió baja; n sin correo
+  assert.equal([...s.queue.values()][0].to, "luz@x.co")
 })
