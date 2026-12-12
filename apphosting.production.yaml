@@ -110,7 +110,7 @@ env:
       - RUNTIME
 
   - variable: EMAIL_DAILY_CAP
-    value: "100"
+    value: "1000"
     availability:
       - RUNTIME
 
