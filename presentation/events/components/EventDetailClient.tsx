@@ -34,6 +34,7 @@ import { dateParts, formatPrice, formatTierAmount, formatTimeRange, priceTiers }
 import { useEventViewer } from "../hooks/useEventViewer";
 import { invalidateMyData } from "@/app/lib/clientCache/clientCache";
 import { analytics as ga } from "@/app/lib/analytics";
+import { checkExternalUrl } from "@/domain/entities/events/externalLinkGuard";
 
 // Lazy — solo se carga si el usuario abre el modal
 const EventRegistrationModal = lazy(() =>
@@ -157,10 +158,12 @@ export function EventDetailClient({
   };
 
   const isExternal = event.registrationType === "external";
+  // Evento viejo con enlace a una pasarela de pago: no se ofrece el botón (la ruta /r/e/ tampoco redirige).
+  const externalBlocked = isExternal && !!event.externalUrl && !checkExternalUrl(event.externalUrl).ok;
   const buttonColor = isExternal ? safeHexColor(event.externalButtonColor) : undefined;
   const buttonLabel = (isExternal && event.externalButtonLabel?.trim()) || DEFAULT_EXTERNAL_BUTTON_LABEL;
 
-  const ctaButton = (
+  const ctaButton = externalBlocked ? null : (
     <button
       type="button"
       onClick={register}
@@ -227,8 +230,8 @@ export function EventDetailClient({
   } else {
     action = (
       <div className="space-y-2">
-        <AttentionRing>{ctaButton}</AttentionRing>
-        {isExternal && event.externalUrl && (
+        {ctaButton && <AttentionRing>{ctaButton}</AttentionRing>}
+        {isExternal && event.externalUrl && !externalBlocked && (
           <div className="flex gap-2 rounded-xl bg-[#F4F4F5] p-3 text-xs leading-relaxed text-[#3F3F46]">
             <Info className="mt-0.5 size-4 shrink-0 text-[#71717A]" aria-hidden="true" />
             <p>{event.externalNotice?.trim() || DEFAULT_EXTERNAL_NOTICE}</p>
@@ -406,7 +409,7 @@ export function EventDetailClient({
         </div>
       </Section>
 
-      {showCta && (
+      {showCta && ctaButton && (
         <MobileCtaBar price={price} sub={`${d.day} ${d.monthShort}, ${timeRange}`}>
           {ctaButton}
         </MobileCtaBar>

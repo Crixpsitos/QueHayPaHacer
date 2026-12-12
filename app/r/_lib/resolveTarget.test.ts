@@ -41,3 +41,8 @@ test("sitio: red fuera de la lista, red faltante o destino inválido → null", 
   assert.equal(resolveSiteTarget("booking", null, doc), null);
   assert.equal(resolveSiteTarget("call", null, doc), null);
 });
+
+test("resolveEventTarget: pasarela de pago guardada no redirige", () => {
+  assert.equal(resolveEventTarget("register", { externalUrl: "https://checkout.wompi.co/l/x" }), null)
+  assert.equal(resolveEventTarget("register", { externalUrl: "https://forms.gle/x" }), "https://forms.gle/x")
+})

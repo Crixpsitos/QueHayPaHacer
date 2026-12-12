@@ -1,3 +1,5 @@
+import { hostOf, isPaymentHost } from "@/domain/entities/events/externalLinkGuard";
+
 /**
  * Destinos de las rutas `/r/e|s/[id]`. REGLA: el destino sale SIEMPRE de un documento guardado, nunca de la URL de la
  * petición (la URL solo elige cuál campo del documento). Así no hay redirección abierta.
@@ -28,7 +30,10 @@ export const SITE_OUT_TARGETS = ["website", "booking", "social"] as const; // `c
 export const SITE_SOCIAL_NETWORKS = ["instagram", "facebook", "tiktok", "twitter"] as const;
 
 export function resolveEventTarget(to: string | null, doc: { externalUrl?: string }): string | null {
-  return to === "register" ? safeHttpUrl(doc.externalUrl) : null;
+  if (to !== "register") return null;
+  const url = safeHttpUrl(doc.externalUrl);
+  const host = url ? hostOf(url) : null;
+  return host && isPaymentHost(host) ? null : url; // enlace a pasarela de pago (evento viejo): 404 y sin contar clic
 }
 
 export function resolveSiteTarget(

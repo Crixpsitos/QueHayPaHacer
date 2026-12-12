@@ -180,7 +180,7 @@ export const Step6Registration = ({ form }: Step6RegistrationProps) => {
                     className="rounded-lg border-[#E4E4E7] h-11 focus:border-[#D42F3C] focus:ring-1 focus:ring-[#D42F3C]/20"
                     {...field}
                   />
-                  {fieldState.invalid && <FieldError>{fieldState.error?.message}</FieldError>}
+                  {fieldState.invalid ? <FieldError>{fieldState.error?.message}</FieldError> : <p className="mt-1.5 text-xs text-[#52525B]">Solo para inscribirse gratis. Si vas a cobrar la entrada, hazlo con QHPA: los enlaces a pasarelas de pago no se aceptan.</p>}
                 </Field>
               )}
             />
