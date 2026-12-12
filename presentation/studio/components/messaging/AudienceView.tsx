@@ -12,7 +12,7 @@ const GROUPS = [["recurring", "Recurrentes", "Fueron a 2 o más de tus eventos"]
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()
 
 function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="rounded-[20px] border border-zinc-200 bg-white p-4"><dt className="text-[13px] font-semibold text-zinc-700">{label}</dt><dd className="mt-1 font-heading text-2xl font-extrabold text-zinc-900">{value}</dd><p className="mt-0.5 text-[12px] text-zinc-600">{note}</p></div>
+  return <div className="rounded-[20px] border border-zinc-200 bg-white p-4"><dt className="text-[13px] font-semibold text-zinc-700">{label}</dt><dd className="mt-1 font-heading text-2xl font-extrabold text-zinc-900">{value}</dd><dd className="mt-0.5 text-[12px] text-zinc-600">{note}</dd></div>
 }
 
 /** Audiencia: solo quienes se inscribieron a TUS eventos, con cuenta. Nunca se muestran correos ni teléfonos. */

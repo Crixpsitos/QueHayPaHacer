@@ -61,7 +61,7 @@ function ExpandableDescription({ text }: { text: string }) {
   const isLong = text.length > 320 || text.split("\n").length > 6;
   return (
     <div className="min-w-0 rounded-lg border border-gray-100 bg-slate-50 p-3">
-      <p className="text-[11px] font-semibold text-slate-400">
+      <p className="text-[11px] font-semibold text-slate-600">
         Descripción
       </p>
       <p
@@ -253,8 +253,9 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-600">Categoría</label>
+            <label htmlFor="support-category" className="mb-1.5 block text-xs font-medium text-slate-600">Categoría</label>
             <select
+              id="support-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-zinc-400"
@@ -273,7 +274,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
               <span
                 className={cn(
                   "text-[11px] tabular-nums",
-                  description.length >= DESCRIPTION_MAX ? "text-red-500" : "text-slate-400",
+                  description.length >= DESCRIPTION_MAX ? "text-red-500" : "text-slate-600",
                 )}
               >
                 {description.length}/{DESCRIPTION_MAX}
@@ -321,7 +322,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-gray-300 text-slate-400 transition-colors hover:border-primary/25 hover:text-primary"
+                className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-gray-300 text-slate-600 transition-colors hover:border-primary/25 hover:text-primary"
               >
                 <ImagePlus className="h-4 w-4" />
                 <span className="text-[10px]">Subir</span>
@@ -343,11 +344,11 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="text-sm font-semibold text-slate-900">
             Historial de tickets{" "}
-            <span className="font-normal text-slate-400">({tickets.length})</span>
+            <span className="font-normal text-slate-600">({tickets.length})</span>
           </h2>
 
           {tickets.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">Aún no has enviado tickets.</p>
+            <p className="py-8 text-center text-sm text-slate-600">Aún no has enviado tickets.</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {tickets.map((t) => (
@@ -361,7 +362,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
                       <p className="line-clamp-1 text-sm font-medium text-slate-800">{t.subject}</p>
                       <StatusBadge status={t.status} />
                     </div>
-                    <p className="mt-1 truncate text-xs text-slate-400">
+                    <p className="mt-1 truncate text-xs text-slate-600">
                       {t.category} · {formatDate(t.createdAt)}
                     </p>
                   </button>
@@ -378,7 +379,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
           {detailLoading || !detail ? (
             <>
               <DialogTitle className="sr-only">Cargando ticket</DialogTitle>
-              <div className="py-10 text-center text-sm text-slate-400">Cargando ticket…</div>
+              <div className="py-10 text-center text-sm text-slate-600">Cargando ticket…</div>
             </>
           ) : (
             <>
@@ -402,11 +403,11 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
                 {/* Respuestas de soporte de QHPA */}
                 {detail.replies.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-[11px] font-semibold text-slate-400">Respuesta de soporte</p>
+                    <p className="text-[11px] font-semibold text-slate-600">Respuesta de soporte</p>
                     {detail.replies.map((r, i) => (
                       <div key={i} className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                         <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{r.text}</p>
-                        <p className="mt-1 text-[11px] text-slate-400">Qué Hay Pa Hacer · {formatDate(r.at)}</p>
+                        <p className="mt-1 text-[11px] text-slate-600">Qué Hay Pa Hacer · {formatDate(r.at)}</p>
                       </div>
                     ))}
                   </div>
@@ -415,7 +416,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
                 {/* Evidencias */}
                 {detail.attachments.length > 0 && (
                   <div>
-                    <p className="mb-1.5 text-[11px] font-semibold text-slate-400">
+                    <p className="mb-1.5 text-[11px] font-semibold text-slate-600">
                       Evidencias
                     </p>
                     <div className="flex flex-wrap gap-2">

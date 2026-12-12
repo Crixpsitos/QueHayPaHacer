@@ -171,15 +171,15 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
       {/* Invitar */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <UserPlus className="h-4 w-4 text-slate-400" />
+          <UserPlus className="h-4 w-4 text-slate-600" />
           Invitar colaboradores
         </h2>
-        <p className="mt-0.5 text-xs text-slate-400">
+        <p className="mt-0.5 text-xs text-slate-600">
           Busca por nombre o correo, selecciona una o varias personas y envía las invitaciones.
         </p>
 
         <div className="relative mt-3">
-          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
           <input
             type="text"
             value={q}
@@ -188,7 +188,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
             className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-9 text-sm outline-none focus:border-zinc-400"
           />
           {searching && (
-            <Loader2 className="absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400" />
+            <Loader2 className="absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-600" />
           )}
         </div>
 
@@ -210,7 +210,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">{u.displayName}</p>
-                    <p className="truncate text-xs text-slate-400">{u.email}</p>
+                    <p className="truncate text-xs text-slate-600">{u.email}</p>
                   </div>
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded border ${
@@ -303,7 +303,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
                 </Avatar>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900">{inv.fromDisplayName}</p>
-                  <p className="text-xs text-slate-400">Te invitó a su red · {formatDate(inv.invitedAt)}</p>
+                  <p className="text-xs text-slate-600">Te invitó a su red · {formatDate(inv.invitedAt)}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -344,7 +344,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">{inv.toDisplayName}</p>
-                    <p className="truncate text-xs text-slate-400">Pendiente · {inv.toEmail}</p>
+                    <p className="truncate text-xs text-slate-600">Pendiente · {inv.toEmail}</p>
                   </div>
                   <button
                     type="button"
@@ -375,7 +375,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">{c.displayName}</p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-600">
                       {c.kind === "external" ? "Externo" : "Creador"}
                     </p>
                   </div>
@@ -410,8 +410,8 @@ function Section({
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-        <Icon className="h-4 w-4 text-slate-400" />
-        {title} <span className="font-normal text-slate-400">({count})</span>
+        <Icon className="h-4 w-4 text-slate-600" />
+        {title} <span className="font-normal text-slate-600">({count})</span>
       </h2>
       {children}
     </div>
@@ -419,5 +419,5 @@ function Section({
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="py-8 text-center text-sm text-slate-400">{text}</p>;
+  return <p className="py-8 text-center text-sm text-slate-600">{text}</p>;
 }

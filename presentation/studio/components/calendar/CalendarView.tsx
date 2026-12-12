@@ -71,9 +71,9 @@ export function CalendarView({ rows, month, day, today, now, view, freshness }: 
               </ul>
             )
           ) : (
-            <div role="grid" aria-label={title} className="overflow-x-auto">
+            <div role="group" aria-label={title} tabIndex={0} className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div className="grid min-w-[640px] grid-cols-7 border-l border-t border-border text-sm">
-                {DOW.map((d) => <div key={d} role="columnheader" className="border-b border-r border-border bg-zinc-50 px-2.5 py-2 text-[12px] font-bold text-zinc-600">{d}</div>)}
+                {DOW.map((d) => <div key={d} className="border-b border-r border-border bg-zinc-50 px-2.5 py-2 text-[12px] font-bold text-zinc-600">{d}</div>)}
                 {(view === "semana" ? weekGrid(day, rows) : monthGrid(month, rows).weeks.flat()).map((c) => (
                   <DayBox key={c.day} c={c} today={today} good={good.has(c.day)} tall={view === "semana"} />
                 ))}
@@ -120,8 +120,8 @@ export function CalendarView({ rows, month, day, today, now, view, freshness }: 
 function DayBox({ c, today, good, tall }: { c: DayCell; today: string; good: boolean; tall: boolean }) {
   const isToday = c.day === today
   return (
-    <div role="gridcell" className={`border-b border-r border-border p-2 ${tall ? "min-h-[220px]" : "min-h-[104px]"} ${c.inMonth ? "bg-white" : "bg-zinc-50"}`}>
-      <span className={isToday ? "inline-grid size-6 place-items-center rounded-full bg-primary text-[12px] font-bold text-white" : `text-[12px] ${c.inMonth ? "font-semibold text-zinc-800" : "text-zinc-400"}`}>{Number(c.day.slice(8))}</span>
+    <div className={`border-b border-r border-border p-2 ${tall ? "min-h-[220px]" : "min-h-[104px]"} ${c.inMonth ? "bg-white" : "bg-zinc-50"}`}>
+      <span className={isToday ? "inline-grid size-6 place-items-center rounded-full bg-primary text-[12px] font-bold text-white" : `text-[12px] ${c.inMonth ? "font-semibold text-zinc-800" : "text-zinc-500"}`}>{Number(c.day.slice(8))}</span>
       <ul className="mt-1.5 space-y-1">
         {c.events.slice(0, tall ? 8 : 3).map((e) => {
           const s = STATE_STYLE[e.state]

@@ -18,7 +18,7 @@ const pct = (v: number | null) => (v === null ? "—" : `${dec1(v)} %`)
 const day = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short", year: "numeric" })
 
 function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="rounded-[20px] border border-zinc-200 bg-white p-4"><dt className="text-[13px] font-semibold text-zinc-700">{label}</dt><dd className="mt-1 font-heading text-2xl font-extrabold text-zinc-900">{value}</dd><p className="mt-0.5 text-[12px] text-zinc-600">{note}</p></div>
+  return <div className="rounded-[20px] border border-zinc-200 bg-white p-4"><dt className="text-[13px] font-semibold text-zinc-700">{label}</dt><dd className="mt-1 font-heading text-2xl font-extrabold text-zinc-900">{value}</dd><dd className="mt-0.5 text-[12px] text-zinc-600">{note}</dd></div>
 }
 
 function Thumb({ html, title }: { html: string; title: string }) {
