@@ -1,0 +1,28 @@
+# SPEC · studio-query-pilot
+
+## Objetivo
+Probar, solo en Studio y midiendo, el patrón «el servidor entrega el esqueleto y la API entrega los datos; el cliente los guarda con React Query persistido en IndexedDB». Si baja de verdad las peticiones a Cloud Run y a Firestore, se extiende a la app pública; si no, se descarta con la medición en mano.
+
+## Alcance del piloto
+Pantallas **Eventos** (`/studio/events`) y **Calendario** (`/studio/calendar`): hoy cada filtro, orden, búsqueda y cambio de mes es una petición RSC completa a Cloud Run. Ambas leen `summary.eventRows` (sin datos personales).
+
+## Diseño
+1. **API** `GET /api/studio/summary`: verifica sesión y acceso Premium (misma regla que `resolveStudioAccess`), devuelve `{ summary, computedAt, now }` de `getAccountSummary`. `Cache-Control: private, no-store` (nunca CDN: es de la cuenta). `ETag` = `computedAt`; con `If-None-Match` igual responde 304 sin cuerpo.
+2. **Cliente**: `QueryClient` en un provider SOLO dentro del marco de Studio. `staleTime` = 5 min (igual que el `cacheLife("minutes")` del servidor), `gcTime` 24 h, `refetchOnWindowFocus` apagado.
+3. **Persistencia**: IndexedDB (`idb-keyval`), clave por `uid`, `maxAge` 24 h, `buster` = id de despliegue; se borra al cerrar sesión y cuando cambia el `uid`. Solo se persiste la clave `studio-summary`.
+4. **Filtros/orden/búsqueda/mes/vista** se calculan en el cliente sobre los datos en caché y la URL se actualiza con `history.replaceState` (sigue siendo compartible). Cero peticiones por interacción.
+5. **Actualizar**: el botón «Actualizar ahora» llama la acción existente y luego invalida la clave. Tras guardar/crear/publicar un evento se invalida la clave (la próxima visita refresca en segundo plano). «Actualizado hace X» sale de `computedAt`.
+6. **Primera carga**: el servidor sigue entregando el esqueleto (sin datos) y el cliente muestra el último caché al instante (si hay) y refresca en segundo plano; sin caché muestra el esqueleto de carga.
+7. **Interruptor** `NEXT_PUBLIC_STUDIO_QUERY` (apagado por defecto en prod hasta medir): apagado = comportamiento actual intacto.
+
+## Fuera de alcance
+Mutaciones con optimismo, el resto de pantallas de Studio, la app pública, Redis, datos con correo/teléfono (nunca a IndexedDB).
+
+## Medición (criterio de éxito)
+Guion Playwright idéntico antes y después: abrir Eventos, 3 filtros, 2 búsquedas, ordenar, ir a Calendario, 3 meses, volver a Eventos, recargar (con caché). Se cuentan peticiones al servidor (documento, RSC, API) y se compara. Éxito: ≥70 % menos peticiones en el guion y cero datos obsoletos tras «Actualizar ahora».
+
+## Seguridad
+API exige sesión y Premium; sin datos de otras cuentas; sin PII en IndexedDB; limpieza al logout; la caché del navegador nunca se comparte entre cuentas (clave por uid + borrado).
+
+## Comandos
+`pnpm typecheck` · `pnpm test` · `pnpm build` · guion `~/.cache/qhpa-qa/polish/measure.mjs`

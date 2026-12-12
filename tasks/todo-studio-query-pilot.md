@@ -1,0 +1,8 @@
+- [ ] T0 Línea base: guion de medición y cifras ANTES (interruptor apagado)
+- [ ] T1 Dependencias (@tanstack/react-query, react-query-persist-client, idb-keyval) + tipos compartidos
+- [ ] T2 API /api/studio/summary (sesión+Premium, ETag/304) + test
+- [ ] T3 StudioQueryProvider + persister IndexedDB (clave por uid, buster, maxAge) + test del persister
+- [ ] T4 Eventos en cliente (filtro/orden/búsqueda sin peticiones, URL con replaceState)
+- [ ] T5 Calendario en cliente (mes/semana/lista sin peticiones)
+- [ ] T6 Invalidación (Actualizar ahora, guardar/publicar evento) y limpieza en logout
+- [ ] T7 Medición DESPUÉS, comparación y decisión
