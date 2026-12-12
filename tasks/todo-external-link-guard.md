@@ -1,0 +1,5 @@
+- [ ] T1 domain/entities/events/externalLinkGuard.ts (+test)
+- [ ] T2 infraestructure/security/resolveShortLink.ts (+test)
+- [ ] T3 validación en EventDto/EventSessionDto y acciones (+test)
+- [ ] T4 /r/e/[id], ficha pública y aviso en Step6Registration
+- [ ] T5 scripts/flag-external-payment-links.ts, typecheck/test/build, push
