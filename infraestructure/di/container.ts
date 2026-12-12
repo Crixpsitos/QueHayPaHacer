@@ -8,7 +8,7 @@ import { CampaignAdapter } from "@/infraestructure/adapters/campaign/CampaignAda
 import { UserService } from "@/application/services/user/UserService";
 import { CampaignService } from "@/application/services/campaign/CampaignService";
 
-import { getFirebaseFirestore, getEnterpriseFirestore } from "../firebase/config/admin/firebase";
+import { getFirebaseFirestore, getEnterpriseFirestore, getFirebaseAdminAuth } from "../firebase/config/admin/firebase";
 import { CampaignFirebaseMapper } from "../firebase/mappers/campaing/CampaignFirebaseMapper";
 import { UserFirebaseMapper } from "../firebase/mappers/user/UserFirebaseMapper";
 import { CategoriesFirebaseRepository } from "../firebase/repositories/categories/CategoriesFirebaseRepository";
@@ -214,7 +214,7 @@ export const createServerContainer = () => {
   );
   const eventRegistrationService = new EventRegistrationService(eventRegistrationRepository);
   // personas sin cuenta que agrega quien organiza (entrada con QR)
-  const eventGuestService = new EventGuestService({ repo: new EventGuestFirebaseRepository(getFirebaseFirestore()), randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)) });
+  const eventGuestService = new EventGuestService({ repo: new EventGuestFirebaseRepository(getFirebaseFirestore(), async (email) => (await getFirebaseAdminAuth().getUserByEmail(email).catch(() => null))?.uid ?? null), randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)) });
 
   const eventFeed = new EventFeed(
     eventsService,
