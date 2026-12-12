@@ -75,7 +75,6 @@ interface RegistrationsTableProps {
   permissions: Record<TeamAction, boolean>;
 }
 
-const LIMIT_OPTIONS = [10, 25, 50, 100];
 
 const formatDateTime = (iso: string) =>
   new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
@@ -91,7 +90,6 @@ export function RegistrationsTable({
   rows,
   sortBy,
   sortDir,
-  limit,
   query,
   nextCursor,
   prevCursor,
@@ -111,7 +109,6 @@ export function RegistrationsTable({
   const showResponses = withFormResponses && permissions.view_attendee_contact;
   const hasRowActions = showResponses || canConfirm || canRemove;
   const selectable = canConfirm || canRemove;
-  const colCount = 3 + (hasRowActions ? 1 : 0) + (selectable ? 1 : 0);
   const [local, setLocal] = useState("");
   const router = useRouter();
   const pathname = usePathname();
@@ -155,7 +152,6 @@ export function RegistrationsTable({
     replaceResettingCursor({ sort: key, dir: nextDir });
   };
 
-  const changeLimit = (n: number) => replaceResettingCursor({ limit: String(n) });
 
   const formColumns = useMemo(
     () => (withFormResponses ? data[0]?.formResponses?.map((r) => r.label) ?? [] : []),
