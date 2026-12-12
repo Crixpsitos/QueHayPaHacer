@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
-import { CircleCheck, Search } from "lucide-react"
+import Link from "next/link"
+import { ArrowLeft, CircleCheck, Search } from "lucide-react"
 import { confirmAttendanceAction } from "@/app/actions/studio/confirm-attendance.action"
 import { searchRegistrantsAction, type RegistrantHit } from "@/app/actions/studio/search-registrants.action"
 import { ScannerBody } from "../registrations/AttendanceScannerDialog"
@@ -39,8 +40,11 @@ export function DoorClient({ eventId, title, attended, registered, recent }: Doo
     })
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      <header className="-mx-4 rounded-b-2xl px-4 py-4 text-white sm:mx-0 sm:rounded-2xl" style={{ background: BRAND.wine }}>
+    // Pantalla completa: cubre el menú del Estudio (quien está en la puerta no navega, escanea).
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-background pb-[env(safe-area-inset-bottom)]">
+    <div className="mx-auto max-w-md space-y-4 px-4 pb-8">
+      <header className="-mx-4 rounded-b-2xl px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white" style={{ background: BRAND.wine }}>
+        <Link href={`/studio/events/${eventId}`} className="mb-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowLeft className="size-4" aria-hidden />Salir de la puerta</Link>
         <p className="text-[13px] opacity-90">Check-in · {title}</p>
         <p className="mt-1"><span className="font-heading text-4xl font-extrabold">{num(attended)}</span> <span className="opacity-90">de {num(registered)} han ingresado</span></p>
         <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Ingresos" className="mt-3 h-2.5 rounded-full bg-white/25"><div className="h-2.5 rounded-full" style={{ width: `${pct}%`, background: BRAND.gold }} /></div>
@@ -79,6 +83,7 @@ export function DoorClient({ eventId, title, attended, registered, recent }: Doo
           </ul>
         )}
       </section>
+    </div>
     </div>
   )
 }
