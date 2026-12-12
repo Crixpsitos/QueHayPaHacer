@@ -3,6 +3,9 @@ export const AUDIENCE_SCHEMA = 1
 export const MAX_GROUP = 5000
 const DAY = 86_400_000
 
+/** Asistió: hay hora de ingreso o quedó «accepted», sin importar cómo se confirmó (QR, código a mano o botón Confirmar). */
+export const didAttend = (status: string, hasCheckIn: boolean): boolean => hasCheckIn || status === "accepted"
+
 export interface AudEvent { id: string; startMs: number; category: string | null }
 export interface AudReg { uid: string; eventId: string; registeredAt: number; status: string; checkedIn: boolean }
 export type GroupKey = "recurring" | "lost" | "newMonth" | "reactivate"

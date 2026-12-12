@@ -1,6 +1,7 @@
 import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore"
 import { FirebaseBaseRepository } from "../FirebaseBaseRepository"
 import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate } from "@/domain/repository/messaging/IMessagingRepository"
+import { didAttend } from "@/domain/entities/messaging/audience"
 import { ZERO, type Counters } from "@/domain/entities/messaging/metrics"
 
 const ms = (v: unknown): number | null => (v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis() : typeof v === "string" && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : null)
@@ -61,7 +62,7 @@ export class MessagingFirebaseRepository extends FirebaseBaseRepository implemen
 
   async registrants(eventId: string, limit: number): Promise<{ rows: Registrant[]; truncated: boolean }> {
     const s = await this.eventsDb.collection("events").doc(eventId).collection("registrations").select("userId", "status", "checkedInAt", "registeredAt", "guest").limit(limit + 1).get()
-    const rows = s.docs.slice(0, limit).filter((d) => d.get("guest") !== true && typeof d.get("userId") === "string" && d.get("userId")).map((d) => ({ uid: d.get("userId") as string, status: String(d.get("status") ?? "registered"), checkedIn: d.get("checkedInAt") != null, registeredAt: ms(d.get("registeredAt")) ?? 0 }))
+    const rows = s.docs.slice(0, limit).filter((d) => d.get("guest") !== true && typeof d.get("userId") === "string" && d.get("userId")).map((d) => ({ uid: d.get("userId") as string, status: String(d.get("status") ?? "registered"), checkedIn: didAttend(String(d.get("status") ?? ""), d.get("checkedInAt") != null), registeredAt: ms(d.get("registeredAt")) ?? 0 }))
     return { rows, truncated: s.size > limit }
   }
 

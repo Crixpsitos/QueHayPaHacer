@@ -38,3 +38,11 @@ test("sin datos: returnPct null y listas vacías; ignora eventos desconocidos", 
   const a = buildAudience([], [reg("a", "zz", 1, true)], NOW)
   assert.equal(a.people, 0); assert.equal(a.returnPct, null); assert.deepEqual(a.top, [])
 })
+
+test("asistió = ingreso (QR, código o botón) o estado accepted", async () => {
+  const { didAttend } = await import("./audience")
+  assert.equal(didAttend("registered", true), true)
+  assert.equal(didAttend("accepted", false), true)
+  assert.equal(didAttend("registered", false), false)
+  assert.equal(didAttend("canceled", false), false)
+})
