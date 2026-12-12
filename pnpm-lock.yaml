@@ -199,6 +199,12 @@ importers:
       '@tailwindcss/typography':
         specifier: ^0.5.19
         version: 0.5.20(tailwindcss@4.3.3)
+      '@tanstack/react-query':
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.0)(react@19.3.0)
+      '@tanstack/react-query-persist-client':
+        specifier: ^5.108.7
+        version: 5.108.7(@tanstack/react-query@5.108.7(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0)
       '@tiptap/core':
         specifier: ^3.23.6
         version: 3.31.3(@tiptap/pm@3.31.3)
@@ -241,6 +247,9 @@ importers:
       firebase-admin:
         specifier: ^14.0.0
         version: 14.4.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2)(encoding@0.1.13)(supports-color@7.2.0)
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
       image-size:
         specifier: ^2.0.2
         version: 2.0.4
@@ -2737,6 +2746,31 @@ packages:
     peerDependencies:
       tailwindcss: '>=3.0.0 || >=4.0.0 || insiders'
 
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+
+  '@tanstack/query-persist-client-core@5.108.7':
+    resolution: {integrity: sha512-2vXYmIE4yOikIRlV0hBpApGdrjSV+LfbUw0nwzFpSGoP+yMUDDo1CfML9DrG332U6b5FQ+ymA/yQYLDiS0sBAg==}
+
+  '@tanstack/react-query-persist-client@5.108.7':
+    resolution: {integrity: sha512-qPY5FyxRUIhaD284oSa8d722XYbohsKkkRXnodGs5H/+EmlJZSh74hDmI2gsbxVD5tkV5UcKnn9kDmXj/OHZlg==}
+    peerDependencies:
+      '@tanstack/react-query': ^5.108.7
+      '@types/react': ^18 || ^19
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@tanstack/react-query@5.108.7':
+    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
+    peerDependencies:
+      '@types/react': ^18 || ^19
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   '@tiptap/core@3.31.3':
     resolution: {integrity: sha512-Cz50pvciQrxdSxgTkHOVz0uD0Yl/8Xt0QatGD6ILm47jW8EzyHR9RkUGs/D5IqzXKuVPntfw1ttaT926vXfiRg==}
     peerDependencies:
@@ -4382,6 +4416,9 @@ packages:
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
+
+  idb-keyval@6.3.0:
+    resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
 
   idb@7.1.1:
     resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
@@ -8558,6 +8595,27 @@ snapshots:
       postcss-selector-parser: 6.0.10
       tailwindcss: 4.3.3
 
+  '@tanstack/query-core@5.108.7': {}
+
+  '@tanstack/query-persist-client-core@5.108.7':
+    dependencies:
+      '@tanstack/query-core': 5.108.7
+
+  '@tanstack/react-query-persist-client@5.108.7(@tanstack/react-query@5.108.7(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0)':
+    dependencies:
+      '@tanstack/query-persist-client-core': 5.108.7
+      '@tanstack/react-query': 5.108.7(@types/react@19.3.0)(react@19.3.0)
+      react: 19.3.0
+    optionalDependencies:
+      '@types/react': 19.3.0
+
+  '@tanstack/react-query@5.108.7(@types/react@19.3.0)(react@19.3.0)':
+    dependencies:
+      '@tanstack/query-core': 5.108.7
+      react: 19.3.0
+    optionalDependencies:
+      '@types/react': 19.3.0
+
   '@tiptap/core@3.31.3(@tiptap/pm@3.31.3)':
     dependencies:
       '@tiptap/pm': 3.31.3
@@ -10543,6 +10601,8 @@ snapshots:
   iconv-lite@0.7.3:
     dependencies:
       safer-buffer: 2.1.2
+
+  idb-keyval@6.3.0: {}
 
   idb@7.1.1: {}
 
