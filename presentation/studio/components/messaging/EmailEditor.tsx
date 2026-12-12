@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, useTransition } from "react"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ALIGNS, BUTTON_COLORS, BUTTON_SHAPES, MAX_BLOCKS, NETWORKS, type Block, type EmailDoc } from "@/domain/entities/messaging/blocks"
 import { blockHtml, footer, renderEmail } from "@/domain/entities/messaging/render"
 import { sampleCtx } from "@/domain/entities/messaging/sample"
-import { saveAutomationDocAction, saveTemplateAction, sendCampaignAction, sendTestEmailAction } from "@/app/actions/studio/messaging.action"
+import { saveAutomationDocAction, saveDraftAction, saveTemplateAction, sendCampaignAction, sendTestEmailAction } from "@/app/actions/studio/messaging.action"
 import { notify } from "@/presentation/shared/lib/notify"
 import { nowMs } from "../../lib/clock"
 import { Chip } from "../ui/Chip"
@@ -22,6 +22,8 @@ import type { CampaignAudience } from "@/domain/repository/messaging/IMessagingR
 
 export interface EditorProps {
   initial: EmailDoc
+  /** Cuándo se guardó el borrador que se retomó (ms); null si empieza de cero. */
+  savedAt?: number | null
   /** campaign: se envía; auto: edita el correo de un automático. */
   mode: { kind: "campaign" } | { kind: "auto"; auto: "reminder24" | "reminderDay" | "thanks"; title: string }
   siteUrl: string
@@ -107,6 +109,25 @@ export function EmailEditor(p: EditorProps) {
   const [tplName, setTplName] = useState("")
   const [aud, setAud] = useState<string>(p.groups[0] ? `g:${p.groups[0].key}` : p.events[0] ? `e:${p.events[0].id}` : "")
   const [pending, start] = useTransition()
+  // Borrador: se guarda solo 1,5 s después del último cambio (solo correos nuevos; los automáticos tienen su propio «Guardar»).
+  const [savedAt, setSavedAt] = useState<number | null>(p.savedAt ?? null)
+  const [tick, setTick] = useState(0)
+  const lastSaved = useRef<EmailDoc>(p.initial)
+  useEffect(() => {
+    if (p.mode.kind !== "campaign" || doc === lastSaved.current) return
+    const t = setTimeout(async () => {
+      const r = await saveDraftAction(doc).catch(() => null)
+      if (r?.success) { lastSaved.current = doc; setSavedAt(r.updatedAt) }
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [doc, p.mode.kind])
+  useEffect(() => { const i = setInterval(() => setTick((n) => n + 1), 30_000); return () => clearInterval(i) }, [])
+  const savedLabel = (() => {
+    void tick
+    if (!savedAt) return "Borrador (se guarda solo mientras escribes)"
+    const m = Math.max(0, Math.round((nowMs() - savedAt) / 60_000))
+    return m < 1 ? "Borrador guardado hace un momento" : `Borrador guardado hace ${m} min`
+  })()
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
 
   const ctx = useMemo(() => ({ ...sampleCtx(p.siteUrl, nowMs()), senderName: p.senderName || "Tu organización" }), [p.siteUrl, p.senderName])
@@ -161,7 +182,7 @@ export function EmailEditor(p: EditorProps) {
         <div className="min-w-0 flex-1">
           <label className="sr-only" htmlFor="subj">Asunto del correo</label>
           <input id="subj" value={doc.subject} maxLength={120} onChange={(e) => setDoc({ ...doc, subject: e.target.value })} placeholder="Asunto del correo" className="w-full min-w-[200px] bg-transparent font-heading text-lg font-extrabold text-zinc-900 outline-none" />
-          <p className="text-xs text-zinc-600">{p.mode.kind === "auto" ? `Automático: ${p.mode.title}` : "Borrador (se guarda al enviar o como plantilla)"}</p>
+          <p className="text-xs text-zinc-600">{p.mode.kind === "auto" ? `Automático: ${p.mode.title}` : savedLabel}</p>
         </div>
         <div className="inline-flex rounded-full border border-border bg-white p-1" role="group" aria-label="Vista previa">
           <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-white"><Monitor className="size-3.5" aria-hidden />Escritorio</button>

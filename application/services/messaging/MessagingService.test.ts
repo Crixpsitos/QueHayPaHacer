@@ -96,3 +96,16 @@ test("invitados anotados a mano reciben el correo (se resuelve en servidor) y re
   assert.equal(r.recipients, 1); assert.equal(r.skipped, 2) // y sí; z pidió baja; n sin correo
   assert.equal([...s.queue.values()][0].to, "luz@x.co")
 })
+
+test("borrador del editor: uno por cuenta, se limpia y se borra al enviar", async () => {
+  const s = setup()
+  assert.equal(await s.svc.getDraft("own"), null)
+  await s.svc.saveDraft("own", { subject: "  Borrador ", blocks: [{ type: "text", text: "<b>x</b>" }] })
+  const d = await s.svc.getDraft("own")
+  assert.equal(d?.doc.subject.trim(), "Borrador"); assert.equal(d?.updatedAt, NOW)
+  assert.equal(await s.svc.getDraft("otro"), null) // por cuenta
+  await s.svc.saveDraft("own", { subject: "v2", blocks: [] })
+  assert.equal((await s.svc.getDraft("own"))?.doc.subject, "v2") // se reemplaza
+  await s.svc.sendCampaign("own", { doc, audience: { kind: "event", eventId: "mañana" } })
+  assert.equal(await s.svc.getDraft("own"), null) // enviado: ya no es borrador
+})

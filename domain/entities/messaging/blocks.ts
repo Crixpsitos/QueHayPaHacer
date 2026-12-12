@@ -58,10 +58,11 @@ export function sanitizeBlock(raw: unknown, i: number): Block | null {
 }
 
 /** Documento limpio: asunto obligatorio, ≤ 40 bloques válidos, ids únicos. Lanza con un mensaje claro si no se puede usar. */
-export function sanitizeDoc(raw: unknown): EmailDoc {
+/** `draft`: borrador del editor, admite asunto vacío y sin bloques (el envío sí los exige). */
+export function sanitizeDoc(raw: unknown, opts: { draft?: boolean } = {}): EmailDoc {
   if (!isObj(raw)) throw new Error("Correo inválido.")
   const subject = str(raw.subject, MAX_SUBJECT)
-  if (!subject) throw new Error("Escribe el asunto del correo.")
+  if (!subject && !opts.draft) throw new Error("Escribe el asunto del correo.")
   const list = Array.isArray(raw.blocks) ? raw.blocks : []
   if (list.length > MAX_BLOCKS) throw new Error(`Un correo admite hasta ${MAX_BLOCKS} bloques.`)
   const seen = new Set<string>()
@@ -72,6 +73,6 @@ export function sanitizeDoc(raw: unknown): EmailDoc {
     seen.add(x.id)
     return [x]
   })
-  if (!blocks.length) throw new Error("Agrega al menos un bloque al correo.")
+  if (!blocks.length && !opts.draft) throw new Error("Agrega al menos un bloque al correo.")
   return { subject, preheader: str(raw.preheader, 140), blocks }
 }

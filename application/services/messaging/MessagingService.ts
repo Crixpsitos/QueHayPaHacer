@@ -66,6 +66,16 @@ export class MessagingService {
     await this.d.repo.addTemplate({ id, ownerUid, name: clean, doc: sanitizeDoc(doc), createdAt: this.d.clock() })
     return id
   }
+  async getDraft(ownerUid: string): Promise<{ doc: EmailDoc; updatedAt: number } | null> {
+    const d = await this.d.repo.getDraft(ownerUid)
+    return d ? { doc: sanitizeDoc(d.doc, { draft: true }), updatedAt: d.updatedAt } : null
+  }
+  /** Autoguardado del editor: se limpia igual que lo que se envía, pero admite asunto vacío y sin bloques. */
+  async saveDraft(ownerUid: string, doc: unknown): Promise<number> {
+    const updatedAt = this.d.clock()
+    await this.d.repo.saveDraft({ ownerUid, doc: sanitizeDoc(doc, { draft: true }), updatedAt })
+    return updatedAt
+  }
   deleteTemplate(ownerUid: string, id: string): Promise<void> { return this.d.repo.deleteTemplate(ownerUid, id) }
 
   /** «Enviarme una prueba»: al correo de la propia cuenta, con datos de ejemplo. */
@@ -105,6 +115,7 @@ export class MessagingService {
       queued += res.filter(Boolean).length
     }
     await this.d.repo.addCampaign({ id, ownerUid, subject: doc.subject, doc, audience: input.audience, recipients: queued, skipped: uids.length - queued, counters: { ...ZERO, sent: queued }, createdAt: now })
+    await this.d.repo.deleteDraft(ownerUid).catch(() => undefined) // enviado: ya no es borrador
     return { id, recipients: queued, skipped: uids.length - queued, truncated }
   }
 

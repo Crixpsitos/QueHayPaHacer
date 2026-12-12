@@ -1,4 +1,4 @@
-import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate } from "@/domain/repository/messaging/IMessagingRepository"
+import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate, Draft } from "@/domain/repository/messaging/IMessagingRepository"
 import { ZERO, type Counters } from "@/domain/entities/messaging/metrics"
 
 /** Doble en memoria para las pruebas del módulo. */
@@ -12,6 +12,10 @@ export class FakeMessagingRepo implements IMessagingRepository {
   async listTemplates(uid: string) { return this.templates.filter((t) => t.ownerUid === uid) }
   async addTemplate(t: SavedTemplate) { this.templates.push(t) }
   async deleteTemplate(uid: string, id: string) { this.templates = this.templates.filter((t) => !(t.ownerUid === uid && t.id === id)) }
+  drafts = new Map<string, Draft>()
+  async getDraft(u: string) { return this.drafts.get(u) ?? null }
+  async saveDraft(d: Draft) { this.drafts.set(d.ownerUid, d) }
+  async deleteDraft(u: string) { this.drafts.delete(u) }
   async getSettings(uid: string) { return this.settings.get(uid) ?? null }
   async saveSettings(uid: string, s: MessageSettings) { this.settings.set(uid, s) }
   async ownersWithAutomations() { return [...this.settings].filter(([, s]) => Object.values(s.enabled).some(Boolean)).map(([u]) => u) }

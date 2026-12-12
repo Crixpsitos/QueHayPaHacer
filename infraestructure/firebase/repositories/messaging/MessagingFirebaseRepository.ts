@@ -1,6 +1,6 @@
 import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore"
 import { FirebaseBaseRepository } from "../FirebaseBaseRepository"
-import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate } from "@/domain/repository/messaging/IMessagingRepository"
+import type { Campaign, IMessagingRepository, MessageSettings, OwnerEvent, Registrant, SavedTemplate, Draft } from "@/domain/repository/messaging/IMessagingRepository"
 import { contactKey, didAttend, guestKey } from "@/domain/entities/messaging/audience"
 import { ZERO, type Counters } from "@/domain/entities/messaging/metrics"
 
@@ -40,6 +40,14 @@ export class MessagingFirebaseRepository extends FirebaseBaseRepository implemen
     const ref = this.templates.doc(id)
     if ((await ref.get()).get("ownerUid") === ownerUid) await ref.delete() // solo la propia
   }
+
+  private get drafts() { return this.db.collection("emailDrafts") }
+  async getDraft(ownerUid: string): Promise<Draft | null> {
+    const s = await this.drafts.doc(ownerUid).get()
+    return s.exists ? { ownerUid, doc: s.get("doc"), updatedAt: Number(s.get("updatedAt") ?? 0) } : null
+  }
+  async saveDraft(d: Draft): Promise<void> { await this.drafts.doc(d.ownerUid).set(d) }
+  async deleteDraft(ownerUid: string): Promise<void> { await this.drafts.doc(ownerUid).delete() }
 
   async getSettings(ownerUid: string): Promise<MessageSettings | null> {
     const s = await this.settings.doc(ownerUid).get()

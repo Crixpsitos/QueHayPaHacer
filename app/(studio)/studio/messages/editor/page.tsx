@@ -23,19 +23,21 @@ async function EditorData({ searchParams }: { searchParams: SP }) {
   if (!uid) return null
   const sp = await searchParams
   const c = createServerContainer()
-  const [settings, saved, aud, page] = await Promise.all([c.messagingService.settings(uid), c.messagingService.listTemplates(uid), c.audienceService.get(uid), c.studioService.getOrganizerEvents(uid, { limit: 25 })])
+  const [settings, saved, aud, page, draft] = await Promise.all([c.messagingService.settings(uid), c.messagingService.listTemplates(uid), c.audienceService.get(uid), c.studioService.getOrganizerEvents(uid, { limit: 25 }), c.messagingService.getDraft(uid)])
   const factory = [...AUTO_KINDS, "newEvent" as const].map((k) => ({ key: `f:${k}`, name: FACTORY[k].name, note: FACTORY[k].note, doc: FACTORY[k].doc }))
   const templates = [...factory, ...saved.map((t) => ({ key: `t:${t.id}`, name: t.name, note: "Tuya", doc: t.doc }))]
   const auto = AUTO_KINDS.find((k) => k === sp.auto) as AutoKind | undefined
   let initial: EmailDoc = { subject: "", preheader: "", blocks: [] }
   if (auto) initial = settings.docs[auto] ?? FACTORY[auto].doc
   else if (sp.tpl) initial = templates.find((t) => t.key === sp.tpl)?.doc ?? initial
+  else if (draft) initial = draft.doc // vuelve a donde lo dejó
   const mode: EditorProps["mode"] = auto ? { kind: "auto", auto, title: AUTO_META[auto].title } : { kind: "campaign" }
   const g = aud.data
   return (
     <EmailEditor
       key={`${auto ?? ""}${sp.tpl ?? ""}`}
       initial={initial}
+      savedAt={!auto && !sp.tpl ? draft?.updatedAt ?? null : null}
       mode={mode}
       siteUrl={SITE_URL}
       senderName={settings.senderName}

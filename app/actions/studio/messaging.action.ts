@@ -29,6 +29,12 @@ export async function saveTemplateAction(name: string, doc: unknown): Promise<Ms
   try { return { success: true, id: await createServerContainer().messagingService.saveTemplate(uid, name, doc) } } catch (e) { return fail(e, "No se pudo guardar la plantilla.") }
 }
 
+export async function saveDraftAction(doc: unknown): Promise<MsgResult<{ updatedAt: number }>> {
+  const uid = await getPremiumSessionUid()
+  if (!uid) return NO_SESSION
+  try { return { success: true, updatedAt: await createServerContainer().messagingService.saveDraft(uid, doc) } } catch (e) { return fail(e, "No se pudo guardar el borrador.") }
+}
+
 export async function deleteTemplateAction(id: string): Promise<MsgResult> {
   const uid = await getPremiumSessionUid()
   if (!uid) return NO_SESSION

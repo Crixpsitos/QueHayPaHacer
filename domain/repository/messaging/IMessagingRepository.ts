@@ -7,6 +7,8 @@ export type CampaignAudience = { kind: "group"; group: GroupKey } | { kind: "eve
 /** `emailCampaigns/{id}`. Nunca guarda correos ni nombres de destinatarios: solo cuántos. */
 export interface Campaign { id: string; ownerUid: string; subject: string; doc: EmailDoc; audience: CampaignAudience; recipients: number; skipped: number; counters: Counters; createdAt: number }
 export interface SavedTemplate { id: string; ownerUid: string; name: string; doc: EmailDoc; createdAt: number }
+/** `emailDrafts/{ownerUid}`: el borrador del editor, uno por cuenta. */
+export interface Draft { ownerUid: string; doc: EmailDoc; updatedAt: number }
 export interface MessageSettings { enabled: Record<AutoKind, boolean>; docs: Partial<Record<AutoKind, EmailDoc>>; senderName: string; replyTo: string }
 export interface OwnerEvent { id: string; ownerUid: string; title: string; startMs: number; endMs: number | null; status: string; category: string | null; venue: string | null }
 /** `uid` = cuenta, o clave `g_…` si la persona fue anotada a mano. `contactKey` solo sirve para reconocerla entre eventos. */
@@ -21,6 +23,9 @@ export interface IMessagingRepository {
   listTemplates(ownerUid: string): Promise<SavedTemplate[]>
   addTemplate(t: SavedTemplate): Promise<void>
   deleteTemplate(ownerUid: string, id: string): Promise<void>
+  getDraft(ownerUid: string): Promise<Draft | null>
+  saveDraft(d: Draft): Promise<void>
+  deleteDraft(ownerUid: string): Promise<void>
   getSettings(ownerUid: string): Promise<MessageSettings | null>
   saveSettings(ownerUid: string, s: MessageSettings): Promise<void>
   /** Cuentas con algún automático encendido. */
