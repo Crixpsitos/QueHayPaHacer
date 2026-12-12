@@ -88,6 +88,10 @@ env:
 #   value: "Qué Hay Pa Hacer <avisos@yquehaypahacer.com>"
 # - variable: EMAIL_DAILY_CAP
 #   value: "100"
+- variable: STUDIO_QUERY # piloto studio-query-pilot: Eventos y Calendario por React Query + IndexedDB (en producción NO se define = apagado)
+  value: "1"
+  availability:
+    - RUNTIME
 # - variable: NEXT_PUBLIC_FIREBASE_VAPID_KEY
 #   value: "PEGA_AQUI_LA_CLAVE_PUBLICA_VAPID"
 #   availability: [BUILD, RUNTIME]

@@ -7,6 +7,7 @@ import { dateAdvice, type TipIcon } from "@/domain/entities/studio/calendar/date
 import { bogotaDay } from "@/domain/entities/studio/snapshotMath"
 import { Card } from "../insights/Card"
 import { PillNav } from "../ui/PillNav"
+import { SoftLink } from "../../query/softNav"
 import { STATE_LABEL, STATE_STYLE, StateChip } from "../events/StateChip"
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -19,7 +20,8 @@ const TIP_ICON: Record<TipIcon, typeof Lightbulb> = { good: Lightbulb, warn: Tri
 const TIP_COLOR: Record<TipIcon, string> = { good: "#15803D", warn: "#B45309", clock: "#9B0A26" }
 
 /** Calendario del Studio: mes, semana o lista, con «buenos días» según los eventos propios y los consejos de fechas. */
-export function CalendarView({ rows, month, day, today, now, view, freshness }: { rows: EventRow[]; month: string; day: string; today: string; now: number; view: View; freshness?: React.ReactNode }) {
+export function CalendarView({ rows, month, day, today, now, view, freshness, soft = false }: { rows: EventRow[]; month: string; day: string; today: string; now: number; view: View; freshness?: React.ReactNode; soft?: boolean }) {
+  const L = soft ? SoftLink : Link
   const [y, m] = month.split("-").map(Number)
   const advice = dateAdvice(rows, now)
   const good = new Set(advice.goodDays)
@@ -49,11 +51,11 @@ export function CalendarView({ rows, month, day, today, now, view, freshness }: 
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2 className="font-heading text-[24px] font-extrabold capitalize text-foreground">{title}</h2>
             <div className="flex items-center gap-1.5">
-              <Link href={prev} aria-label={view === "semana" ? "Semana anterior" : "Mes anterior"} className="grid size-10 place-items-center rounded-full border border-border hover:bg-zinc-50"><ChevronLeft className="size-4" aria-hidden /></Link>
-              <Link href={next} aria-label={view === "semana" ? "Semana siguiente" : "Mes siguiente"} className="grid size-10 place-items-center rounded-full border border-border hover:bg-zinc-50"><ChevronRight className="size-4" aria-hidden /></Link>
-              <Link href={goToday} className="ml-1 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-zinc-50">Hoy</Link>
+              <L href={prev} aria-label={view === "semana" ? "Semana anterior" : "Mes anterior"} className="grid size-10 place-items-center rounded-full border border-border hover:bg-zinc-50"><ChevronLeft className="size-4" aria-hidden /></L>
+              <L href={next} aria-label={view === "semana" ? "Semana siguiente" : "Mes siguiente"} className="grid size-10 place-items-center rounded-full border border-border hover:bg-zinc-50"><ChevronRight className="size-4" aria-hidden /></L>
+              <L href={goToday} className="ml-1 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-zinc-50">Hoy</L>
             </div>
-            <PillNav className="ml-auto" label="Vista" active={view} items={[{ key: "mes", label: "Mes", href: href({ v: "mes" }) }, { key: "semana", label: "Semana", href: href({ v: "semana" }) }, { key: "lista", label: "Lista", href: href({ v: "lista" }) }]} />
+            <PillNav soft={soft} className="ml-auto" label="Vista" active={view} items={[{ key: "mes", label: "Mes", href: href({ v: "mes" }) }, { key: "semana", label: "Semana", href: href({ v: "semana" }) }, { key: "lista", label: "Lista", href: href({ v: "lista" }) }]} />
           </div>
 
           {view === "lista" ? (

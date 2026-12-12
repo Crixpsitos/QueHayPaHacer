@@ -247,9 +247,6 @@ importers:
       firebase-admin:
         specifier: ^14.0.0
         version: 14.4.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2)(encoding@0.1.13)(supports-color@7.2.0)
-      idb-keyval:
-        specifier: ^6.3.0
-        version: 6.3.0
       image-size:
         specifier: ^2.0.2
         version: 2.0.4
@@ -4416,9 +4413,6 @@ packages:
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
-
-  idb-keyval@6.3.0:
-    resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
 
   idb@7.1.1:
     resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
@@ -10601,8 +10595,6 @@ snapshots:
   iconv-lite@0.7.3:
     dependencies:
       safer-buffer: 2.1.2
-
-  idb-keyval@6.3.0: {}
 
   idb@7.1.1: {}
 

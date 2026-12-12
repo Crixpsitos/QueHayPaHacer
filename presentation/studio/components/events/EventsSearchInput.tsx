@@ -4,6 +4,7 @@ import { Loader2, Search, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Input } from "@/app/components/ui/input";
+import { softNavigate } from "../../query/softNav";
 
 const DEBOUNCE_MS = 350;
 
@@ -11,11 +12,14 @@ interface EventsSearchInputProps {
   /** Valor inicial del query param `q` (renderizado en el server). */
   query: string;
   placeholder?: string;
+  /** Modo cliente: solo cambia la URL (sin pedir nada al servidor). */
+  soft?: boolean;
 }
 
 export function EventsSearchInput({
   query,
   placeholder = "Buscar por nombre…",
+  soft = false,
 }: EventsSearchInputProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -51,10 +55,10 @@ export function EventsSearchInput({
     params.delete("cursor");
     params.delete("direction");
 
-    startTransition(() => {
-      const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    });
+    const qs = params.toString();
+    const url = qs ? `${pathname}?${qs}` : pathname;
+    if (soft) return softNavigate(url, true);
+    startTransition(() => router.replace(url, { scroll: false }));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

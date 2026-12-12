@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StudioHeader } from "./StudioHeader";
 import { StudioSidebar } from "./StudioSidebar";
 import { StudioMobileNav } from "./StudioMobileNav";
+import { StudioQueryProvider } from "../query/StudioQueryProvider";
 
 interface StudioShellProps {
   displayName: string;
@@ -10,6 +11,8 @@ interface StudioShellProps {
   premiumLabel: string;
   /** Miembro de equipo sin Premium propio: experiencia reducida (la UI decide qué mostrar). */
   limited?: boolean;
+  /** uid Premium: con `STUDIO_QUERY=1` los datos van por React Query persistido (piloto). */
+  uid?: string;
   children: ReactNode;
 }
 
@@ -22,9 +25,10 @@ export function StudioShell({
   photoURL,
   premiumLabel,
   limited = false,
+  uid,
   children,
 }: StudioShellProps) {
-  return (
+  const content = (
     <div className="studio-theme flex min-h-screen flex-col bg-background font-sans text-foreground antialiased lg:flex-row">
       {/* Celular y tablet: barra superior compacta (marca + menú de la cuenta). Desde lg manda el menú lateral. */}
       <StudioHeader displayName={displayName} email={email} photoURL={photoURL} limited={limited} />
@@ -35,4 +39,5 @@ export function StudioShell({
       <StudioMobileNav limited={limited} />
     </div>
   );
+  return uid && !limited && process.env.STUDIO_QUERY === "1" ? <StudioQueryProvider uid={uid}>{content}</StudioQueryProvider> : content;
 }

@@ -66,7 +66,7 @@ export function createClientCache(backend: CacheBackend) {
 }
 
 /** Claves que dependen de datos propios y se invalidan al mutarlos (ver invalidateMyData). */
-export const MY_DATA_KEYS = ["my-profile", "my-events", "preference-events"] as const;
+export const MY_DATA_KEYS = ["my-profile", "my-events", "preference-events", "studio-rq"] as const;
 
 // --- Respaldo IndexedDB -------------------------------------------------------------------------------------
 

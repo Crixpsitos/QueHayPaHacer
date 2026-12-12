@@ -41,7 +41,6 @@
     "embla-carousel-react": "^8.6.0",
     "firebase": "^12.11.0",
     "firebase-admin": "^14.0.0",
-    "idb-keyval": "^6.3.0",
     "image-size": "^2.0.2",
     "jsqr": "1.4.0",
     "lucide-react": "^1.14.0",

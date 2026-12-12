@@ -1,8 +1,8 @@
 - [x] T0 Línea base (dev, guion measure.mjs, 6 eventos QA): 31 peticiones al servidor en el guion; cada filtro/búsqueda/orden/mes = 1 petición RSC
 - [x] T1 Dependencias (@tanstack/react-query, react-query-persist-client, idb-keyval) + tipos compartidos
 - [x] T2 API /api/studio/summary (sesión+Premium, ETag/304) + test
-- [ ] T3 StudioQueryProvider + persister IndexedDB (clave por uid, buster, maxAge) + test del persister
-- [ ] T4 Eventos en cliente (filtro/orden/búsqueda sin peticiones, URL con replaceState)
-- [ ] T5 Calendario en cliente (mes/semana/lista sin peticiones)
-- [ ] T6 Invalidación (Actualizar ahora, guardar/publicar evento) y limpieza en logout
-- [ ] T7 Medición DESPUÉS, comparación y decisión
+- [x] T3 StudioQueryProvider + persister IndexedDB (clave por uid, buster, maxAge) + test del persister
+- [x] T4 Eventos en cliente (filtro/orden/búsqueda sin peticiones, URL con replaceState)
+- [x] T5 Calendario en cliente (mes/semana/lista sin peticiones)
+- [x] T6 Invalidación (Actualizar ahora, guardar/publicar evento) y limpieza en logout
+- [x] T7 (resultado en el SPEC) Medición DESPUÉS, comparación y decisión

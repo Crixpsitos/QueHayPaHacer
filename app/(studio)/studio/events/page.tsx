@@ -9,6 +9,7 @@ import type {
 } from "@/domain/entities/studio/Studio";
 import { createServerContainer } from "@/infraestructure/di/container";
 import { cacheLife } from "next/cache";
+import { EventsClient } from "@/presentation/studio/components/events/EventsClient";
 import { EventsBoard } from "@/presentation/studio/components/events/EventsBoard";
 import { FreshnessBadge } from "@/presentation/studio/components/FreshnessBadge";
 import { refreshSummaryAction } from "@/app/actions/studio/refresh-summary.action";
@@ -75,6 +76,16 @@ export default async function StudioEventsPage({ searchParams }: StudioEventsPag
         nextCursor={null}
         prevCursor={null}
       />
+    );
+  }
+
+  // Modo cliente (piloto studio-query-pilot): el servidor solo entrega el esqueleto; las cifras salen de la API + caché del navegador.
+  if (process.env.STUDIO_QUERY === "1") {
+    return (
+      <div className="space-y-10">
+        <EventsClient uid={uid} />
+        {teamEvents.length > 0 && <TeamEventsList events={teamEvents} />}
+      </div>
     );
   }
 

@@ -10,6 +10,7 @@ import { PillNav } from "../ui/PillNav"
 import { EventsSearchInput } from "./EventsSearchInput"
 import { ExportEventsButton } from "./ExportEventsButton"
 import { StateChip } from "./StateChip"
+import { SoftLink } from "../../query/softNav"
 
 const when = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })
 const TIP_ICON: Record<TipKind, typeof Lightbulb> = { waitlist: Users, soldout: Lightbulb, attendance: Mail, draft: TriangleAlert, soon: TriangleAlert }
@@ -17,7 +18,7 @@ const TIP_ICON: Record<TipKind, typeof Lightbulb> = { waitlist: Users, soldout: 
 const COVER: Record<CalState, string> = { open: "from-[#D42F3C] to-[#9B0A26]", rhythm: "from-[#D42F3C] to-[#9B0A26]", soldout: "from-[#C21F3A] to-[#8A0922]", draft: "from-[#9B0A26] to-[#7E0820]", done: "from-[#7E0820] to-[#5C0011]" }
 
 /** «Eventos» del diseño: tarjetas con portada, cifras, cupo, el consejo que más conviene y la salud. Pura presentación sobre `summary.eventRows`. */
-export function EventsBoard({ rows, filter, sort, query, freshness }: { rows: EventRow[]; filter: BoardFilter; sort: RowSort; query: string; freshness?: React.ReactNode }) {
+export function EventsBoard({ rows, filter, sort, query, freshness, soft = false }: { rows: EventRow[]; filter: BoardFilter; sort: RowSort; query: string; freshness?: React.ReactNode; soft?: boolean }) {
   const shown = boardRows(rows, filter, query, sort)
   const counts = countByFilter(rows)
   const attention = rows.filter((r) => r.tip && r.impact >= 500).length
@@ -43,10 +44,10 @@ export function EventsBoard({ rows, filter, sort, query, freshness }: { rows: Ev
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-[260px] flex-1"><EventsSearchInput query={query} placeholder="Buscar evento" /></div>
-        <PillNav label="Filtrar eventos" active={filter} items={BOARD_FILTERS.map((f) => ({ key: f.key, label: f.label, href: href({ f: f.key }), count: counts[f.key] }))} />
+        <div className="min-w-[260px] flex-1"><EventsSearchInput query={query} placeholder="Buscar evento" soft={soft} /></div>
+        <PillNav soft={soft} label="Filtrar eventos" active={filter} items={BOARD_FILTERS.map((f) => ({ key: f.key, label: f.label, href: href({ f: f.key }), count: counts[f.key] }))} />
         <Button asChild variant="outline" size="lg" className="h-11 px-5 text-[15px] font-semibold">
-          <Link href={href({ s: sort === "opportunity" ? "soonest" : "opportunity" })}><ArrowUpDown aria-hidden />Ordenar: {sort === "opportunity" ? "más oportunidad" : "próximos primero"}</Link>
+          {soft ? <SoftLink href={href({ s: sort === "opportunity" ? "soonest" : "opportunity" })}><ArrowUpDown aria-hidden />Ordenar: {sort === "opportunity" ? "más oportunidad" : "próximos primero"}</SoftLink> : <Link href={href({ s: sort === "opportunity" ? "soonest" : "opportunity" })}><ArrowUpDown aria-hidden />Ordenar: {sort === "opportunity" ? "más oportunidad" : "próximos primero"}</Link>}
         </Button>
       </div>
 

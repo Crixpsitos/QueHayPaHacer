@@ -16,10 +16,12 @@ interface FreshnessBadgeProps {
   refreshing?: boolean;
   /** Server action «Actualizar ahora» (máx. una vez por minuto). */
   action: () => Promise<ForceRefreshResult>;
+  /** Modo cliente (React Query): se llama tras actualizar, en vez de refrescar la ruta del servidor. */
+  onDone?: () => void;
 }
 
 /** «Actualizado hace X» + «Actualizar ahora». Texto con icono, nunca solo color. */
-export function FreshnessBadge({ updatedAt, serverNow, refreshing = false, action }: FreshnessBadgeProps) {
+export function FreshnessBadge({ updatedAt, serverNow, refreshing = false, action, onDone }: FreshnessBadgeProps) {
   const router = useRouter();
   const [clientNow, setClientNow] = useState(serverNow);
   // Nunca por debajo de la hora del servidor (tras «Actualizar ahora» llegan props nuevas).
@@ -37,7 +39,8 @@ export function FreshnessBadge({ updatedAt, serverNow, refreshing = false, actio
       const r = await action().catch(() => ({ ok: false as const, waitSeconds: 0 }));
       if (r.ok) {
         setNotice(null);
-        router.refresh();
+        if (onDone) onDone();
+        else router.refresh();
       } else {
         setNotice(r.waitSeconds > 0 ? `Ya está al día. Puedes volver a actualizar en ${r.waitSeconds} s.` : "No se pudo actualizar. Intenta de nuevo.");
       }

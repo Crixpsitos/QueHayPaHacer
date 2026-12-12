@@ -26,3 +26,11 @@ API exige sesión y Premium; sin datos de otras cuentas; sin PII en IndexedDB; l
 
 ## Comandos
 `pnpm typecheck` · `pnpm test` · `pnpm build` · guion `~/.cache/qhpa-qa/polish/measure.mjs`
+
+## Resultado de la medición (2026-12-12, dev, 6 eventos de prueba, guion `measure.mjs`)
+| | Antes | Después |
+|---|---|---|
+| Peticiones por filtro/orden/búsqueda/mes (9 interacciones) | 9 | **0** |
+| Total del guion (incluye 4 cargas de página) | 25 | 16 (−36 %) |
+Lo que queda (16) son cargas de página y llamadas propias de la app (`/api/auth/me`, `/api/version`), fuera del piloto. El criterio «≥70 % menos en el guion» NO se cumple porque el guion está dominado por cargas de página; sí se cumple en lo que el piloto ataca (interacciones: −100 %). Recarga con caché (<5 min): pinta desde IndexedDB sin llamar a `/api/studio/summary`. «Actualizar ahora» → acción + 1 llamada a la API → dato nuevo.
+Interruptor `STUDIO_QUERY=1` (encendido en `apphosting.yaml` de develop; en prod sin definir = apagado).

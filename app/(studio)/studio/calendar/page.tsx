@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { getStudioPageUid } from "@/app/actions/_session"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { refreshSummaryAction } from "@/app/actions/studio/refresh-summary.action"
+import { CalendarClient } from "@/presentation/studio/components/calendar/CalendarClient"
 import { CalendarView } from "@/presentation/studio/components/calendar/CalendarView"
 import { FreshnessBadge } from "@/presentation/studio/components/FreshnessBadge"
 import { nowMs } from "@/presentation/studio/lib/clock"
@@ -23,6 +24,7 @@ async function CalendarData({ searchParams }: { searchParams: Promise<{ m?: stri
   const sp = await searchParams
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
   const uid = await getStudioPageUid()
+  if (uid && process.env.STUDIO_QUERY === "1") return <CalendarClient uid={uid} />
   const { summary, refreshing, now } = uid ? await createServerContainer().studioSnapshotService.getAccountSummary(uid) : { summary: null, refreshing: false, now: nowMs() }
   const today = bogotaDay(now)
   const day = isDay(sp.d) ? sp.d : today

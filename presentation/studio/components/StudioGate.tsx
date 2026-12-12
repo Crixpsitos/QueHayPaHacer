@@ -32,6 +32,7 @@ export async function StudioGate({ children }: { children: ReactNode }) {
       photoURL={decodedToken.picture ?? undefined}
       premiumLabel={limited ? "Equipo" : "Plan Premium"}
       limited={limited}
+      uid={decodedToken.uid}
     >
       {children}
     </StudioShell>
