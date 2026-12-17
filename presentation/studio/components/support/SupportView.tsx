@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/app/components/ui/dialog";
+import { HelpBefore } from "./HelpBefore";
 import { cn } from "@/app/lib/utils/cn";
 import { useStudioRefresh } from "@/presentation/studio/query/refresh";
 import { notify } from "@/presentation/shared/lib/notify";
@@ -232,6 +233,8 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
           </p>
         </div>
       </div>
+
+      <HelpBefore />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         {/* Formulario */}

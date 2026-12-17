@@ -21,6 +21,7 @@ import { respondCollaboratorInvitationAction } from "@/app/actions/studio/respon
 import { cancelInvitationAction } from "@/app/actions/studio/cancel-invitation.action";
 import { removeCollaboratorAction } from "@/app/actions/studio/remove-collaborator.action";
 import { ExternalProfileForm } from "./ExternalProfileForm";
+import { RolesCard } from "./RolesCard";
 import type {
   CollaboratorVM,
   InvitationVM,
@@ -294,6 +295,8 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
           )}
         </div>
       </div>
+
+      <RolesCard />
 
       {/* Invitaciones recibidas */}
       {received.length > 0 && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useOptimistic, useRef, useTransition, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { softNavigate } from "@/presentation/studio/query/softNav";
 import { navToSearch, nextNav, type Nav, type NavOption } from "@/presentation/studio/lib/panelNav";
@@ -25,7 +25,10 @@ export function PanelNavProvider({ f, d, t, options, children, soft }: { f: Nav[
   const router = useRouter();
   const pathname = usePathname();
   const server = useMemo<Nav>(() => ({ f, d, t }), [f, d, t]);
-  const [nav, setOptimistic] = useOptimistic<Nav, Nav>(server, (_current, next) => next);
+  const [optimistic, setOptimistic] = useOptimistic<Nav, Nav>(server, (_current, next) => next);
+  // Modo cliente: lo tocado se resalta ya; vale mientras `server` (lo ya cargado) sea el mismo contra el que se tocó.
+  const [softPick, setSoftPick] = useState<{ base: Nav; next: Nav } | null>(null);
+  const nav = soft && softPick && softPick.base === server ? softPick.next : optimistic;
   const [pending, startTransition] = useTransition();
   const latest = useRef(server);
   // Con la transición terminada, lo que mandó el servidor es la verdad; mientras hay toques en vuelo, manda el último toque.
@@ -35,7 +38,10 @@ export function PanelNavProvider({ f, d, t, options, children, soft }: { f: Nav[
     (patch: Partial<Nav>) => {
       const next = nextNav(options, latest.current, patch);
       latest.current = next;
-      if (soft) return softNavigate(`${pathname}?${navToSearch(next)}`);
+      if (soft) {
+        setSoftPick({ base: server, next });
+        return softNavigate(`${pathname}?${navToSearch(next)}`);
+      }
       startTransition(() => {
         setOptimistic(next);
         router.replace(`${pathname}?${navToSearch(next)}`, { scroll: false });
@@ -43,7 +49,7 @@ export function PanelNavProvider({ f, d, t, options, children, soft }: { f: Nav[
         router.refresh();
       });
     },
-    [options, pathname, router, setOptimistic, soft],
+    [options, pathname, router, server, setOptimistic, soft],
   );
 
   const refresh = useCallback(() => (soft ? soft.onRefresh() : router.refresh()), [soft, router]);
