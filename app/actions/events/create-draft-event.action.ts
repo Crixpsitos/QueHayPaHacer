@@ -87,7 +87,7 @@ export async function createDraftEventAction(
     };
   }
 
-  const linkErr = await externalLinkError(resultParse.output.registrationType, resultParse.output.externalUrl);
+  const linkErr = await externalLinkError(resultParse.output.registrationType, resultParse.output.externalUrl, undefined, resultParse.output.price);
   if (linkErr) return { success: false, error: linkErr };
 
   // Evento nuevo: quien lo crea es el dueño; el equipo solo puede ser de su red.

@@ -23,7 +23,7 @@ export async function saveDraftSessionAction(
   const linkError = await sessionSiteLinkError(eventId, data.location?.siteId, data.id);
   if (linkError) return { success: false, error: linkError };
 
-  const linkErr = await externalLinkError(data.registrationType, data.externalUrl);
+  const linkErr = await externalLinkError(data.registrationType, data.externalUrl, undefined, data.price);
   if (linkErr) return { success: false, error: linkErr };
 
   const payload = {

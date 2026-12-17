@@ -45,7 +45,7 @@ export async function createEventSessionAction(
     };
   }
 
-  const linkErr = await externalLinkError(result.output.registrationType, result.output.externalUrl);
+  const linkErr = await externalLinkError(result.output.registrationType, result.output.externalUrl, undefined, result.output.price);
   if (linkErr) return { success: false, error: linkErr };
 
   try {

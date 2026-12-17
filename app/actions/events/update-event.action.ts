@@ -104,7 +104,7 @@ export async function updateEventAction(
     };
   }
 
-  const linkErr = await externalLinkError(resultParse.output.registrationType, resultParse.output.externalUrl);
+  const linkErr = await externalLinkError(resultParse.output.registrationType, resultParse.output.externalUrl, undefined, resultParse.output.price);
   if (linkErr) return { success: false, error: linkErr };
 
   // Un evento publicado/en revisión no puede quedar con datos que no pasarían

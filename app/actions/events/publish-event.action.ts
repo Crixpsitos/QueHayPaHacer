@@ -187,7 +187,7 @@ export async function publishEventAction(
     };
   }
 
-  const linkErr = await externalLinkError(event.registrationType, event.externalUrl);
+  const linkErr = await externalLinkError(event.registrationType, event.externalUrl, undefined, event.price);
   if (linkErr) return { success: false, error: linkErr };
 
   const domainData = EventViewModelMapper.toDomain(

@@ -96,6 +96,10 @@ env:
   value: "1"
   availability:
     - RUNTIME
+- variable: EXTERNAL_FREE_ONLY # inscripción por enlace externo solo para eventos gratis (cobrar = con QHPA). Solo develop; en producción NO se define hasta decidirlo
+  value: "1"
+  availability:
+    - RUNTIME
 # - variable: NEXT_PUBLIC_FIREBASE_VAPID_KEY
 #   value: "PEGA_AQUI_LA_CLAVE_PUBLICA_VAPID"
 #   availability: [BUILD, RUNTIME]
