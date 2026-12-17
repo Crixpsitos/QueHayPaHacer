@@ -11,6 +11,7 @@ import { bogotaDay } from "@/domain/entities/studio/snapshotMath"
 import { aggregateAnswers } from "@/domain/entities/studio/attendance/formAnswers"
 import { buildEventRow, MAX_EVENT_ROWS } from "@/domain/entities/studio/insights/eventRows"
 import { buildAccountInsights } from "@/domain/entities/studio/insights/account"
+import { periodDaysFor } from "@/domain/entities/studio/insights/periods"
 import { overviewFromEvents } from "@/domain/entities/studio/overviewFromEvents"
 
 const LOCK_TTL = 60_000
@@ -211,14 +212,16 @@ export class StudioSnapshotService {
       const date = new Date(bounds.startOfCurrentMonth.getTime() + DAY_MS * i).toISOString().split("T")[0]
       return { date, registrations: snaps.reduce((sum, s) => sum + (s && monthIds.has(s.snapshot.eventId) ? s.snapshot.regsByDay[date] ?? 0 : 0), 0) }
     })
-    const insights = buildAccountInsights(snaps.flatMap((s) => (s ? [s.snapshot] : [])), nowMs)
+    const flatSnaps = snaps.flatMap((s) => (s ? [s.snapshot] : []))
+    const insights = buildAccountInsights(flatSnaps, nowMs)
+    const insightsByPeriod = { "1": buildAccountInsights(flatSnaps, nowMs, 1), "7": buildAccountInsights(flatSnaps, nowMs, 7), year: buildAccountInsights(flatSnaps, nowMs, periodDaysFor("year", nowMs)) }
     const snapById = new Map(snaps.flatMap((s) => (s ? [[s.snapshot.eventId, s.snapshot] as const] : [])))
     const eventRows = [...rows].sort((a, b) => (b.startDate?.getTime() ?? b.createdAt?.getTime() ?? 0) - (a.startDate?.getTime() ?? a.createdAt?.getTime() ?? 0)).slice(0, MAX_EVENT_ROWS).map((r) => {
       const s = snapById.get(r.id)
       return buildEventRow({ id: r.id, title: r.title, status: r.status, startDate: r.startDate?.getTime() ?? null, endDate: r.endDate?.getTime() ?? null, views: r.views, registered: r.registrations, capacity: r.capacity ?? null, venue: r.venue ?? null, publishedAt: r.publishedAt?.getTime() ?? null,
         registrationType: r.registrationType, waitlist: s ? s.counts.waitlist : null, attended: s ? s.counts.attended : null, healthScore: insights.healthById[r.id] ?? null }, nowMs)
     })
-    return { schema: SNAPSHOT_SCHEMA, computedAt: nowMs, overview: { ...computed, registrationsTimeline }, insights, eventRows }
+    return { schema: SNAPSHOT_SCHEMA, computedAt: nowMs, overview: { ...computed, registrationsTimeline }, insights, insightsByPeriod, eventRows }
   }
 
   // ---------- utilidades ----------

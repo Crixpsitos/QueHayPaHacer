@@ -36,6 +36,8 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
       { label: "Resumen", short: "Resumen", href: "/studio", icon: LayoutDashboard, exact: true, bar: true },
       { label: "Eventos", short: "Eventos", href: "/studio/events", icon: CalendarDays, bar: true },
       { label: "Calendario", short: "Calendario", href: "/studio/calendar", icon: CalendarRange },
+      { label: "Mensajes", short: "Mensajes", href: "/studio/messages", icon: Mail, bar: true },
+      { label: "Audiencia", short: "Audiencia", href: "/studio/audience", icon: UsersRound },
     ],
   },
   {
@@ -43,13 +45,6 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
     items: [
       { label: "Visitas y enlaces", short: "Visitas", href: "/studio/links", icon: Link2, bar: true },
       { label: "Embajadores", short: "Embajadores", href: "/studio/ambassadors", icon: Megaphone },
-    ],
-  },
-  {
-    title: "Comunidad",
-    items: [
-      { label: "Mensajes", short: "Mensajes", href: "/studio/messages", icon: Mail, bar: true },
-      { label: "Audiencia", short: "Audiencia", href: "/studio/audience", icon: UsersRound },
     ],
   },
   {

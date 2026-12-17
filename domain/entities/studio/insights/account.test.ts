@@ -93,3 +93,11 @@ test("toques menores que inscritos = dato a medias: el paso se omite", () => {
   const r = buildAccountInsights([snap("a", { opens60: 5 }), snap("b", { opens60: 5 })], NOW)
   assert.deepEqual(r.funnel.stages.map((s) => s.key), ["view", "registered"])
 })
+
+test("período distinto: 7 días cuenta menos que 30 y la gráfica nunca baja de 7 puntos", () => {
+  const s = snap("a", { viewsByDay: { [dayStr(2)]: 10, [dayStr(20)]: 100 } })
+  assert.equal(buildAccountInsights([s], NOW, 7).kpis.views.value, 10)
+  assert.equal(buildAccountInsights([s], NOW, 30).kpis.views.value, 110)
+  assert.equal(buildAccountInsights([s], NOW, 1).series.days.length, 7)
+  assert.equal(buildAccountInsights([s], NOW, 7).periodDays, 7)
+})

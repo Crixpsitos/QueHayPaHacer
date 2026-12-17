@@ -52,8 +52,8 @@ export function SeriesCard({ insights }: { insights: AccountInsights }) {
   const { series } = insights
   const has = series.views.some((v) => v > 0) || series.regs.some((v) => v > 0)
   return (
-    <Card title="Visitas e inscripciones por día" subtitle="Últimos 30 días · cada gráfica con su propia escala">
-      {!has ? <p className="text-sm text-zinc-600">Todavía no hay movimiento en los últimos 30 días.</p> : (
+    <Card title="Visitas e inscripciones por día" subtitle={`Últimos ${series.days.length} días · cada gráfica con su propia escala`}>
+      {!has ? <p className="text-sm text-zinc-600">Todavía no hay movimiento en los últimos {series.days.length} días.</p> : (
         <>
           <p className="mb-0.5 text-[13px] font-semibold text-zinc-600">Visitas por día</p>
           <AreaSeries days={series.days} values={series.views} label="Visitas" />

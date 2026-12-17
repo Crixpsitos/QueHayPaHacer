@@ -46,15 +46,15 @@ function Kpi({ label, icon: Icon, value, note, spark, right }: { label: string; 
   )
 }
 
-/** Series en 10 puntos para la miniatura (suma de 3 días cada uno). */
-const mini = (xs: number[]) => Array.from({ length: 10 }, (_, i) => xs.slice(i * 3, i * 3 + 3).reduce((s, v) => s + v, 0))
+/** Serie en 10 puntos para la miniatura (suma de tramos iguales; sirve para cualquier período). */
+const mini = (xs: number[]) => Array.from({ length: 10 }, (_, i) => xs.slice(Math.floor((i * xs.length) / 10), Math.floor(((i + 1) * xs.length) / 10)).reduce((s, v) => s + v, 0))
 
-export function KpiRow({ insights }: { insights: AccountInsights }) {
+export function KpiRow({ insights, note = "últimos 30 días" }: { insights: AccountInsights; note?: string }) {
   const { kpis, series } = insights
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Kpi label="Vistas de tus eventos" icon={Eye} value={num(kpis.views.value)} note="últimos 30 días" spark={mini(series.views)} right={<ChangePill change={kpis.views} />} />
-      <Kpi label="Inscritos" icon={Ticket} value={num(kpis.registrations.value)} note="últimos 30 días" spark={mini(series.regs)} right={<ChangePill change={kpis.registrations} />} />
+      <Kpi label="Vistas de tus eventos" icon={Eye} value={num(kpis.views.value)} note={note} spark={mini(series.views)} right={<ChangePill change={kpis.views} />} />
+      <Kpi label="Inscritos" icon={Ticket} value={num(kpis.registrations.value)} note={note} spark={mini(series.regs)} right={<ChangePill change={kpis.registrations} />} />
       <Kpi label="Asistencia real" icon={CircleCheck} value={kpis.attendancePct === null ? "—" : `${kpis.attendancePct} %`} note={kpis.attendancePct === null ? "aún no termina ningún evento con inscritos" : "de quienes se inscribieron a eventos ya terminados"} />
       <Kpi label="Ingresos confirmados" icon={Banknote} value={kpis.incomeConfirmed === null ? "—" : copShort(kpis.incomeConfirmed)} note={kpis.incomeConfirmed === null ? "sin pagos confirmados todavía" : "pagos confirmados en tus eventos"} />
     </div>

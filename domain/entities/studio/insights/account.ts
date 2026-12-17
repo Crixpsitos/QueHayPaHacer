@@ -31,14 +31,15 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.le
 const daysAheadOf = (s: EventSnapshot): number => (s.startDate !== null ? Math.max(0, Math.floor((s.startDate - (s.publishedAt ?? s.createdAt ?? s.startDate)) / DAY)) : 0)
 
 /** Convierte los archivos de los eventos (ya leídos) en lo que pinta el Resumen. Puro: ninguna lectura aquí. */
-export function buildAccountInsights(all: EventSnapshot[], now: number): AccountInsights {
+export function buildAccountInsights(all: EventSnapshot[], now: number, periodDays: number = PERIOD_DAYS): AccountInsights {
   const snaps = all.filter((s) => s.status === "published")
   const today = bogotaDay(now)
-  const periodStart = bogotaDay(now - (PERIOD_DAYS - 1) * DAY)
-  const prevEnd = bogotaDay(now - PERIOD_DAYS * DAY)
-  const prevStart = bogotaDay(now - (2 * PERIOD_DAYS - 1) * DAY)
+  const periodStart = bogotaDay(now - (periodDays - 1) * DAY)
+  const prevEnd = bogotaDay(now - periodDays * DAY)
+  const prevStart = bogotaDay(now - (2 * periodDays - 1) * DAY)
 
-  const days = Array.from({ length: PERIOD_DAYS }, (_, i) => bogotaDay(now - (PERIOD_DAYS - 1 - i) * DAY))
+  const span = Math.max(periodDays, 7) // la gráfica nunca baja de 7 días: con 1 solo punto no se vería nada
+  const days = Array.from({ length: span }, (_, i) => bogotaDay(now - (span - 1 - i) * DAY))
   const views = days.map((d) => snaps.reduce((s, e) => s + (e.viewsByDay?.[d] ?? 0), 0))
   const regs = days.map((d) => snaps.reduce((s, e) => s + (e.regsByDay[d] ?? 0), 0))
   const sumBoth = (pick: (e: EventSnapshot) => Record<string, number> | undefined) => {
@@ -92,7 +93,7 @@ export function buildAccountInsights(all: EventSnapshot[], now: number): Account
   const allMeasured = withViews.length > 0 && withViews.every((e) => (e.opens60 ?? 0) > 0) && openedIsComplete(opensTotal, totals.regs)
 
   return {
-    periodDays: PERIOD_DAYS,
+    periodDays,
     kpis: { views: sumBoth((e) => e.viewsByDay), registrations: regChange, attendancePct, incomeConfirmed: income > 0 ? income : null },
     series: { days, views, regs },
     funnel: buildFunnel({ views: totals.views, opened: allMeasured ? opensTotal : null, registered: totals.regs, attended: finished.reduce((s, e) => s + e.counts.attended, 0), attendedBase: finRegs }),

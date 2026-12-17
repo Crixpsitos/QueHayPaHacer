@@ -83,6 +83,8 @@ export interface AccountSummary {
   overview: import("./Studio").OrganizerOverview
   /** Análisis del Resumen profesional (`studio-insights`). Los resúmenes anteriores no lo traen: se recalculan al abrir. */
   insights?: import("./insights/account").AccountInsights
+  /** Lo mismo para Hoy / 7 días / Este año (el de 30 días es `insights`). Los resúmenes anteriores no lo traen: el selector usa `insights`. */
+  insightsByPeriod?: Partial<Record<import("./insights/periods").PeriodKey, import("./insights/account").AccountInsights>>
   /** Una fila por evento para «Mis eventos» y el Calendario (`studio-events-calendar`). Los resúmenes anteriores no la traen: se recalculan al abrir. */
   eventRows?: import("./insights/eventRows").EventRow[]
 }
