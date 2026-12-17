@@ -39,3 +39,10 @@ export async function removePaymentMethodAction(id: string): Promise<Res> {
   try { return (await createServerContainer().paymentMethodsService.remove(uid, String(id))) ? { success: true } : { success: false, error: "No encontramos ese método." } }
   catch { return { success: false, error: "No se pudo quitar el método." } }
 }
+
+export async function myStatementAction(): Promise<Res<{ statement: import("@/domain/entities/commissions/statement").Statement }>> {
+  const uid = await uidOf()
+  if (!uid) return NO_SESSION
+  try { return { success: true, statement: await createServerContainer().statementService.forOwner(uid) } }
+  catch { return { success: false, error: "No se pudo cargar tu estado de cuenta." } }
+}

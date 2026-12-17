@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { StatementCard } from "./StatementCard"
 import { myPaymentMethodsAction, removePaymentMethodAction, savePaymentMethodAction, type MethodRow } from "@/app/actions/payments/payment-methods.action"
 import type { MethodInput } from "@/application/services/payments/PaymentMethodsService"
 import type { PaymentKind } from "@/domain/entities/payments/paymentMethod"
@@ -35,6 +36,7 @@ export function PaymentsView() {
         <h1 className="text-xl font-extrabold">Pagos</h1>
         <p className="mt-1 text-sm text-zinc-600">Así te pagan las entradas: el dinero va directo a ti. Sin costo y sin claves: solo datos públicos de cobro.</p>
       </div>
+      <StatementCard />
       <div className="rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
         <h2 className="mb-2 font-bold">Mis métodos</h2>
         {data?.methods.length === 0 && <p className="text-sm text-zinc-500">Aún no tienes métodos de pago.</p>}

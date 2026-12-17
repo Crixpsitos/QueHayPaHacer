@@ -117,6 +117,8 @@ import { DailyStatsFirebaseRepository } from "@/infraestructure/firebase/reposit
 import { LinksService } from "@/application/services/links/LinksService";
 import { PaymentMethodsService } from "@/application/services/payments/PaymentMethodsService";
 import { PaymentMethodsFirebaseRepository } from "@/infraestructure/firebase/repositories/payments/PaymentMethodsFirebaseRepository";
+import { StatementService } from "@/application/services/commissions/StatementService";
+import { StatementFirebaseRepository } from "@/infraestructure/firebase/repositories/commissions/StatementFirebaseRepository";
 import { ContractsService } from "@/application/services/contracts/ContractsService";
 import { ContractSourcesFirebase } from "@/infraestructure/firebase/repositories/contracts/ContractSourcesFirebase";
 import { ContractsFirebaseRepository } from "@/infraestructure/firebase/repositories/contracts/ContractsFirebaseRepository";
@@ -481,6 +483,7 @@ export const createServerContainer = () => {
   // correo con Resend (desactivado sin RESEND_API_KEY y EMAIL_FROM) y su cola con tope diario
   const emailService = new ResendEmailService(process.env.RESEND_API_KEY, process.env.EMAIL_FROM);
   const contractsService = new ContractsService(new ContractsFirebaseRepository(getFirebaseFirestore()), emailService, undefined, undefined, undefined, undefined, new ContractSourcesFirebase(getFirebaseFirestore()));
+  const statementService = new StatementService(new StatementFirebaseRepository(getFirebaseFirestore()));
   const paymentMethodsService = new PaymentMethodsService(new PaymentMethodsFirebaseRepository(getFirebaseFirestore()), (uid) => contractsService.list(uid));
   const emailOutboxRepo = new EmailOutboxFirebaseRepository(getFirebaseFirestore());
   const emailQueueService = new EmailQueueService({
@@ -682,6 +685,7 @@ export const createServerContainer = () => {
     emailService,
     contractsService,
     paymentMethodsService,
+    statementService,
     emailQueueService,
     valueEmailRunner,
     organizerEmailRunner,
