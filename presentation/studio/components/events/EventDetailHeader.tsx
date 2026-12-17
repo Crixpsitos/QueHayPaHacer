@@ -51,6 +51,9 @@ export function EventDetailHeader({ eventId, name, status, date, registrationTyp
         <div className="flex flex-wrap items-center gap-3">
           {published && <ShareButton kind="event" id={eventId} title={name} when={`${dateFmt.format(when)} · ${hourFmt.format(when)}`} className="h-11 rounded-full px-5 text-[15px] font-semibold" />}
           {(!viewerRole || can(viewerRole, "edit_event")) && (
+            <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-5 text-[15px] font-semibold"><Link href={`/studio/events/${eventId}/payments`}>Pagos</Link></Button>
+          )}
+          {(!viewerRole || can(viewerRole, "edit_event")) && (
             <Button asChild size="lg" className="h-11 px-5 text-[15px] font-bold"><Link href={`/eventos/${eventId}/edit`}><Pencil aria-hidden />Editar evento</Link></Button>
           )}
         </div>

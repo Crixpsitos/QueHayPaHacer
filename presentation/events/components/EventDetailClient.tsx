@@ -7,6 +7,7 @@ import { ExternalLink, Info, LayoutDashboard, MapPin, Pencil, Users } from "luci
 import { Section } from "@/app/components/layout/shared/Section";
 import { cn } from "@/app/lib/utils/cn";
 import type { EventViewModel } from "../view-models/EventViewModel";
+import { PayDialog } from "./payments/PayDialog";
 import { registerEventAction } from "@/app/actions/events/register-event.action";
 import { landingSource, trackEventAction } from "@/app/lib/eventTrack";
 import { eventOutHref } from "@/app/r/_lib/outHref";
@@ -71,6 +72,7 @@ export function EventDetailClient({
 }: EventDetailClientProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const [gate, setGate] = useState<InterestGate>(null);
   // La página es igual para todos (cacheable); lo de la persona (like, inscripción, dueño, equipo) llega aparte.
   const viewer = useEventViewer(event.id, sessionId);
@@ -283,6 +285,8 @@ export function EventDetailClient({
         onClose={() => setGate(null)}
       />
 
+      <PayDialog open={payOpen} eventId={event.id} sessionId={sessionId} tiers={externalTiers} onClose={() => setPayOpen(false)} />
+
       {registrationModalOpen && (
         <Suspense fallback={null}>
           <EventRegistrationModal
@@ -301,6 +305,7 @@ export function EventDetailClient({
                 src: landingSource({ href: window.location.href, referrer: document.referrer }),
                 ...(formData ? { formData: formData as Record<string, string | string[] | number | boolean | null | Record<string, unknown>> } : {}),
               });
+              if (result.paymentRequired) { setRegistrationModalOpen(false); setPayOpen(true); return undefined; }
               void invalidateMyData();
               if (result.success) ga.track("register_event", { item_type: "event", item_id: event.id });
               if (result.success || result.alreadyRegistered) setIsRegistered(true);

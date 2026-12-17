@@ -8,6 +8,7 @@ import { registrationSource } from "@/domain/entities/analytics/trafficSource";
 import { snapshotDirty, snapshotRegistered } from "@/app/actions/studio/_snapshotHooks";
 import { eventRegistrationConfirmedNotification, eventRegistrationNotification } from "@/domain/entities/notification/messages";
 import { cookies } from "next/headers";
+import { chargesThroughQhpa } from "@/domain/entities/contracts/gate";
 import { studioRegistrationsTag } from "@/presentation/studio/lib/cachedStudioData";
 
 export interface RegisterEventActionInput {
@@ -24,6 +25,8 @@ export interface RegisterEventActionResult {
   success?: boolean;
   authRequired?: boolean;
   alreadyRegistered?: boolean;
+  /** Evento con cobro por QHPA: hay que pagar (y subir comprobante) en lugar de inscribirse directo. */
+  paymentRequired?: boolean;
   /** Sin cupo: quedó en la lista de espera (se le escribe si se libera). */
   waitlisted?: boolean;
   error?: string;
@@ -63,6 +66,13 @@ export async function registerEventAction(
       }
     } else if (event && new Date(event.endDate).getTime() < Date.now()) {
       return { error: "Este evento ya finalizó y no acepta nuevos registros." };
+    }
+
+    // Evento con cobro por QHPA y organizador con cobro listo (contrato vigente + método activo): se paga primero, no se inscribe directo.
+    if (process.env.CONTRACTS_ENABLED === "1" && event && chargesThroughQhpa(event)) {
+      const { contractsService, paymentMethodsService } = createServerContainer();
+      const ownerUid = event.author?.id;
+      if (ownerUid && (await contractsService.canCharge(ownerUid)) && (await paymentMethodsService.list(ownerUid)).some((m) => m.active)) return { paymentRequired: true };
     }
 
     const alreadyRegistered = await eventRegistrationService.isUserRegistered(
