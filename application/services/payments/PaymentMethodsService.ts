@@ -2,7 +2,7 @@ import { activeAfterReports, checkMethod, type PaymentMethod } from "@/domain/en
 import { isActive, type ContractDoc } from "@/domain/entities/contracts/contract"
 
 export type StoredMethod = PaymentMethod & { ownerUid: string; createdAt: number; reports: string[]; verifiedHolder: boolean }
-export interface MethodsRepo { list(ownerUid: string): Promise<StoredMethod[]>; get(id: string): Promise<StoredMethod | null>; put(m: StoredMethod): Promise<void>; remove(id: string): Promise<void> }
+export interface MethodsRepo { addReport(id: string, reporterUid: string): Promise<void>; list(ownerUid: string): Promise<StoredMethod[]>; get(id: string): Promise<StoredMethod | null>; put(m: StoredMethod): Promise<void>; remove(id: string): Promise<void> }
 type ContractLite = Pick<ContractDoc, "status" | "validUntil"> & { party: { fullName: string; document: string } }
 export type SaveResult = { ok: true; method: StoredMethod } | { ok: false; error: string }
 export type MethodInput = Omit<PaymentMethod, "id">
@@ -30,6 +30,14 @@ export class PaymentMethodsService {
     const method: StoredMethod = { ...clean, ownerUid: uid, createdAt: this.now(), reports: [], verifiedHolder: true }
     await this.repo.put(method)
     return { ok: true, method }
+  }
+
+  /** Quien iba a pagar avisa que algo no cuadra. Cuenta una vez por persona; con 2 distintas el método queda en revisión. */
+  async report(reporterUid: string, methodId: string): Promise<boolean> {
+    const m = await this.repo.get(methodId)
+    if (!m || m.ownerUid === reporterUid) return false
+    await this.repo.addReport(methodId, reporterUid)
+    return true
   }
 
   async remove(uid: string, id: string): Promise<boolean> {

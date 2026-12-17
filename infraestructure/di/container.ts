@@ -119,6 +119,8 @@ import { PaymentMethodsService } from "@/application/services/payments/PaymentMe
 import { PaymentMethodsFirebaseRepository } from "@/infraestructure/firebase/repositories/payments/PaymentMethodsFirebaseRepository";
 import { StatementService } from "@/application/services/commissions/StatementService";
 import { StatementFirebaseRepository } from "@/infraestructure/firebase/repositories/commissions/StatementFirebaseRepository";
+import { PaymentRequestsService } from "@/application/services/payments/PaymentRequestsService";
+import { PaymentRequestsFirebaseRepository } from "@/infraestructure/firebase/repositories/payments/PaymentRequestsFirebaseRepository";
 import { ContractsService } from "@/application/services/contracts/ContractsService";
 import { ContractSourcesFirebase } from "@/infraestructure/firebase/repositories/contracts/ContractSourcesFirebase";
 import { ContractsFirebaseRepository } from "@/infraestructure/firebase/repositories/contracts/ContractsFirebaseRepository";
@@ -485,6 +487,25 @@ export const createServerContainer = () => {
   const contractsService = new ContractsService(new ContractsFirebaseRepository(getFirebaseFirestore()), emailService, undefined, undefined, undefined, undefined, new ContractSourcesFirebase(getFirebaseFirestore()));
   const statementService = new StatementService(new StatementFirebaseRepository(getFirebaseFirestore()));
   const paymentMethodsService = new PaymentMethodsService(new PaymentMethodsFirebaseRepository(getFirebaseFirestore()), (uid) => contractsService.list(uid));
+  const paymentRequestsService = new PaymentRequestsService(new PaymentRequestsFirebaseRepository(getFirebaseFirestore()), {
+    event: async (id) => {
+      const e = await eventsService.getEventById(id);
+      return e && e.author?.id ? { id: e.id, title: e.title, ownerUid: e.author.id, endDate: new Date(e.endDate).getTime(), price: e.price ?? {}, eventType: e.eventType, registrationType: e.registrationType } : null;
+    },
+    canCharge: (uid) => contractsService.canCharge(uid),
+    activeMethods: async (uid) => (await paymentMethodsService.list(uid)).filter((m) => m.active),
+    register: async (x) => {
+      const placed = await eventRegistrationService.registerUserToEvent({ userId: x.buyerUid, eventId: x.eventId, ...(x.sessionId ? { sessionId: x.sessionId } : {}), name: x.buyerName, email: x.buyerEmail, registrationType: "internal" });
+      if (placed === "registered") {
+        const base = x.sessionId ? getFirebaseFirestore().collection("events").doc(x.eventId).collection("sessions").doc(x.sessionId) : getFirebaseFirestore().collection("events").doc(x.eventId);
+        await base.collection("registrations").doc(x.buyerUid).update({ tier: x.tier, paidAmount: x.amount, paymentId: x.paymentId });
+      }
+      return placed;
+    },
+    recordSale: async (s) => { await getFirebaseFirestore().collection("commissionSales").doc(s.id).set({ ownerUid: s.ownerUid, eventId: s.eventId, eventTitle: s.eventTitle, amount: s.amount, eventEnd: s.eventEnd, createdAt: Date.now() }); },
+    signUpload: (path, contentType) => storageService.generateSignedUrl(path, false, contentType),
+    signRead: (path) => storageService.generateReadUrl(path),
+  });
   const emailOutboxRepo = new EmailOutboxFirebaseRepository(getFirebaseFirestore());
   const emailQueueService = new EmailQueueService({
     repo: emailOutboxRepo,
@@ -685,6 +706,7 @@ export const createServerContainer = () => {
     emailService,
     contractsService,
     paymentMethodsService,
+    paymentRequestsService,
     statementService,
     emailQueueService,
     valueEmailRunner,

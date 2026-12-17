@@ -6,7 +6,7 @@ const NOW = 1_000
 const contract = { status: "active" as const, validUntil: NOW + 10, party: { fullName: "Ana María Gómez Ruiz", document: "1098765432" } }
 function setup(active = true) {
   const db = new Map<string, StoredMethod>(); let n = 0
-  const repo: MethodsRepo = { list: async (o) => [...db.values()].filter((m) => m.ownerUid === o), get: async (id) => db.get(id) ?? null, put: async (m) => { db.set(m.id, m) }, remove: async (id) => { db.delete(id) } }
+  const repo: MethodsRepo = { addReport: async (id, u) => { const m = db.get(id)!; m.reports = [...new Set([...m.reports, u])] }, list: async (o) => [...db.values()].filter((m) => m.ownerUid === o), get: async (id) => db.get(id) ?? null, put: async (m) => { db.set(m.id, m) }, remove: async (id) => { db.delete(id) } }
   return { svc: new PaymentMethodsService(repo, async () => (active ? [contract] : []), () => NOW, () => `m${++n}`), db }
 }
 
@@ -32,4 +32,14 @@ test("no deja borrar el método de otra persona", async () => {
   assert.equal(r.ok, true); const id = r.ok ? r.method.id : ""
   assert.equal(await svc.remove("u2", id), false)
   assert.equal(await svc.remove("u1", id), true)
+})
+
+test("2 reportes de personas distintas dejan el método en revisión", async () => {
+  const { svc } = setup()
+  const r = await svc.save("u1", { kind: "nequi", holderName: "Ana María Gómez Ruiz", phone: "3001234567" }); const id = r.ok ? r.method.id : ""
+  await svc.report("b1", id); await svc.report("b1", id)
+  assert.equal((await svc.list("u1"))[0].active, true)
+  await svc.report("b2", id)
+  assert.equal((await svc.list("u1"))[0].active, false)
+  assert.equal(await svc.report("u1", id), false)
 })

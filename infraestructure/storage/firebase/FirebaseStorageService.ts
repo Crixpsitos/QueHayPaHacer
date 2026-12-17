@@ -109,6 +109,12 @@ export class StorageService implements IStorageService {
   }
 }
 
+  /** URL de lectura temporal (10 min) para archivos privados. */
+  async generateReadUrl(path: string): Promise<string> {
+    const [url] = await this.bucket.file(path).getSignedUrl({ version: "v4", action: "read", expires: Date.now() + 10 * 60 * 1000 });
+    return url;
+  }
+
   async delete(path: string): Promise<void> {
     try {
       const fileRef = this.bucket.file(path);
