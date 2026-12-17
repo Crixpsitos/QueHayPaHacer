@@ -1,0 +1,8 @@
+- [ ] A1 Capa genérica: studioJson (API: acceso+ETag hash), useStudioQuery (persist por meta), tests
+- [ ] A2 Resumen por cliente
+- [ ] A3 Evento → Rendimiento por cliente (API con permiso por evento)
+- [ ] A4 Visitas y enlaces
+- [ ] A5 Mensajes
+- [ ] A6 Embajadores, Audiencia, Colaboradores, Soporte (solo memoria)
+- [ ] A7 Invalidación tras acciones de cada pantalla
+- [ ] A8 Medición ampliada antes/después, typecheck/test/build, push

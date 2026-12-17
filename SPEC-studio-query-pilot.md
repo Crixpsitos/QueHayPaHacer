@@ -34,3 +34,17 @@ API exige sesión y Premium; sin datos de otras cuentas; sin PII en IndexedDB; l
 | Total del guion (incluye 4 cargas de página) | 25 | 16 (−36 %) |
 Lo que queda (16) son cargas de página y llamadas propias de la app (`/api/auth/me`, `/api/version`), fuera del piloto. El criterio «≥70 % menos en el guion» NO se cumple porque el guion está dominado por cargas de página; sí se cumple en lo que el piloto ataca (interacciones: −100 %). Recarga con caché (<5 min): pinta desde IndexedDB sin llamar a `/api/studio/summary`. «Actualizar ahora» → acción + 1 llamada a la API → dato nuevo.
 Interruptor `STUDIO_QUERY=1` (encendido en `apphosting.yaml` de develop; en prod sin definir = apagado).
+
+## Fase 2: todo Studio (decisión del dueño, 2026-12-17: «extiende el patrón a todo Studio»)
+Mismo patrón, mismo interruptor `STUDIO_QUERY`. Cada pantalla: la página del servidor hace SOLO el control de acceso y entrega el esqueleto; los datos vienen de una API propia `GET /api/studio/<recurso>` (Premium, `private, no-store`, ETag por hash del cuerpo → 304) y se guardan con React Query.
+| Pantalla | API | Persistida en IndexedDB |
+|---|---|---|
+| Resumen | `/api/studio/summary` (ya existe) | sí |
+| Evento → Rendimiento | `/api/studio/events/[id]/performance` (permiso `view_event_studio`) | sí (sin PII) |
+| Visitas y enlaces | `/api/studio/links` | sí |
+| Mensajes | `/api/studio/messages` | sí (cifras y plantillas, sin destinatarios) |
+| Embajadores | `/api/studio/ambassadors` | NO (nombres de terceros): solo memoria |
+| Audiencia, Colaboradores, Soporte | `/api/studio/<recurso>` | NO (personas y correos): solo memoria |
+| Evento → Asistencia (inscritos) | se queda en servidor | NO (PII y paginación) |
+Regla: solo se persiste lo marcado `meta.persist`; lo demás vive en memoria mientras dura la sesión del navegador (volver a la pantalla no repite la petición dentro de `staleTime`). Cada acción que cambia esos datos invalida su clave (`invalidateQueries`) además de lo ya existente. Las pestañas/filtros por URL de cada pantalla pasan a enlaces «suaves».
+Medición: mismo guion ampliado a todas las pantallas, antes y después.
