@@ -9,6 +9,7 @@ function setup(over: Partial<PaymentDeps> = {}) {
   const sales: unknown[] = []; const registered: unknown[] = []
   const repo: PaymentsRepo = {
     create: async (r) => { db.set(r.id, r) }, get: async (id) => db.get(id) ?? null, update: async (id, p) => { db.set(id, { ...db.get(id)!, ...p }) },
+    findByTokenHash: async (h) => [...db.values()].find((r) => r.approveTokenHash === h) ?? null,
     listByEvent: async (e) => [...db.values()].filter((r) => r.eventId === e), findOpen: async (b, e) => [...db.values()].find((r) => r.buyerUid === b && r.eventId === e && (r.status === "awaiting_proof" || r.status === "in_review")) ?? null,
   }
   const deps: PaymentDeps = {
@@ -58,4 +59,20 @@ test("pedir otro comprobante devuelve la solicitud a «esperando» con más plaz
   const up = await svc.proofUploadUrl("buyer", id, { contentType: "image/png", size: 10 }); await svc.submitProof("buyer", id, up.ok ? up.path : "")
   const a = await svc.askAgain("org", id, "El monto no coincide")
   assert.equal(a.ok && a.request.status, "awaiting_proof")
+})
+
+test("enlace de un solo uso: aprueba sin sesión, no sirve dos veces ni vencido ni inventado", async () => {
+  const { svc, db } = setup(); const r = await svc.start("buyer", { name: "L", email: "x@x.co" }, { eventId: "e1" }); const id = r.ok ? r.request.id : ""
+  const up = await svc.proofUploadUrl("buyer", id, { contentType: "image/png", size: 10 })
+  const sub = await svc.submitProof("buyer", id, up.ok ? up.path : ""); const token = sub.ok ? sub.approveToken : ""
+  assert.equal((await svc.previewByToken("x".repeat(43))).ok, false)
+  assert.equal((await svc.previewByToken(token)).ok, true)
+  assert.equal((await svc.approveByToken(token)).ok, true)
+  assert.equal((await svc.approveByToken(token)).ok, false)
+  // vencido
+  const r2 = await svc.start("b2", { name: "M", email: "m@x.co" }, { eventId: "e1" }); const id2 = r2.ok ? r2.request.id : ""
+  const up2 = await svc.proofUploadUrl("b2", id2, { contentType: "image/png", size: 10 })
+  const s2 = await svc.submitProof("b2", id2, up2.ok ? up2.path : "")
+  db.set(id2, { ...db.get(id2)!, approveTokenExpires: 1 })
+  assert.equal((await svc.approveByToken(s2.ok ? s2.approveToken : "")).ok, false)
 })

@@ -1,4 +1,5 @@
-import { HOLD_HOURS, canTransition, effectiveStatus, newPaymentCode, proofError, type PaymentRequest } from "@/domain/entities/payments/paymentRequest"
+import { createHash, randomBytes } from "node:crypto"
+import { APPROVE_LINK_HOURS, HOLD_HOURS, canTransition, effectiveStatus, newPaymentCode, proofError, type PaymentRequest } from "@/domain/entities/payments/paymentRequest"
 import { resolvePayment } from "@/domain/entities/EventRegistration/payment"
 import { chargesThroughQhpa } from "@/domain/entities/contracts/gate"
 import type { PaymentMethod } from "@/domain/entities/payments/paymentMethod"
@@ -8,6 +9,7 @@ export interface PaymentsRepo {
   get(id: string): Promise<PaymentRequest | null>
   update(id: string, patch: Partial<PaymentRequest>): Promise<void>
   listByEvent(eventId: string): Promise<PaymentRequest[]>
+  findByTokenHash(hash: string): Promise<PaymentRequest | null>
   findOpen(buyerUid: string, eventId: string, sessionId?: string): Promise<PaymentRequest | null>
 }
 export interface EventLite { id: string; title: string; ownerUid: string; endDate: number; price: { isFree?: boolean; amount?: number; tiers?: { name: string; amount: number }[] }; eventType?: string; registrationType?: string }
@@ -21,6 +23,9 @@ export interface PaymentDeps {
   signRead(path: string): Promise<string>
 }
 type R<T = object> = ({ ok: true } & T) | { ok: false; error: string }
+
+const BURN = { approveTokenHash: undefined, approveTokenExpires: undefined }
+const hashToken = (t: string) => createHash("sha256").update(t).digest("hex")
 
 /** Pago directo al organizador: la persona paga, sube comprobante y el organizador aprueba. QHPA no toca el dinero. */
 export class PaymentRequestsService {
@@ -69,14 +74,15 @@ export class PaymentRequestsService {
     return { ok: true, path, uploadUrl: await this.d.signUpload(path, f.contentType) }
   }
 
-  async submitProof(buyerUid: string, id: string, path: string): Promise<R<{ request: PaymentRequest }>> {
+  async submitProof(buyerUid: string, id: string, path: string): Promise<R<{ request: PaymentRequest; approveToken: string }>> {
     const r = await this.repo.get(id)
     if (!r || r.buyerUid !== buyerUid) return { ok: false, error: "No encontramos ese pago." }
     if (!path.startsWith(`private/payment-proofs/${id}/`)) return { ok: false, error: "Comprobante no válido." }
     if (!canTransition(effectiveStatus(r, this.now()), "in_review")) return { ok: false, error: "Este pago ya no espera comprobante." }
-    const patch = { status: "in_review" as const, proofPath: path, proofAt: this.now() }
+    const approveToken = randomBytes(32).toString("base64url")
+    const patch = { status: "in_review" as const, proofPath: path, proofAt: this.now(), approveTokenHash: hashToken(approveToken), approveTokenExpires: this.now() + APPROVE_LINK_HOURS * 3_600_000 }
     await this.repo.update(id, patch)
-    return { ok: true, request: { ...r, ...patch } }
+    return { ok: true, request: { ...r, ...patch }, approveToken }
   }
 
   /** Solo del organizador del evento. */
@@ -100,7 +106,7 @@ export class PaymentRequestsService {
     if (r.status !== "in_review" || !r.proofPath) return { ok: false, error: "Solo se aprueba un pago que ya tiene comprobante." }
     const ev = await this.d.event(r.eventId)
     const placed = await this.d.register({ buyerUid: r.buyerUid, buyerName: r.buyerName, buyerEmail: r.buyerEmail, eventId: r.eventId, ...(r.sessionId ? { sessionId: r.sessionId } : {}), tier: r.tier, amount: r.amount, paymentId: r.id })
-    const patch = { status: "approved" as const, reviewedAt: this.now() }
+    const patch = { status: "approved" as const, reviewedAt: this.now(), ...BURN }
     await this.repo.update(id, patch)
     await this.d.recordSale({ id: r.id, ownerUid, eventId: r.eventId, eventTitle: ev?.title ?? "Evento", amount: r.amount, eventEnd: ev?.endDate ?? this.now() })
     return { ok: true, request: { ...r, ...patch }, waitlisted: placed === "waitlist" }
@@ -110,7 +116,7 @@ export class PaymentRequestsService {
     const r = await this.owned(ownerUid, id)
     if (!r) return { ok: false, error: "No encontramos ese pago." }
     if (!canTransition(r.status, "awaiting_proof") || r.status !== "in_review") return { ok: false, error: "Este pago no está en revisión." }
-    const patch = { status: "awaiting_proof" as const, reviewNote: reason.slice(0, 160), expiresAt: this.now() + HOLD_HOURS * 3_600_000, proofPath: undefined, proofAt: undefined }
+    const patch = { status: "awaiting_proof" as const, ...BURN, reviewNote: reason.slice(0, 160), expiresAt: this.now() + HOLD_HOURS * 3_600_000, proofPath: undefined, proofAt: undefined }
     await this.repo.update(id, patch)
     return { ok: true, request: { ...r, ...patch } }
   }
@@ -119,8 +125,33 @@ export class PaymentRequestsService {
     const r = await this.owned(ownerUid, id)
     if (!r) return { ok: false, error: "No encontramos ese pago." }
     if (!canTransition(r.status, "rejected")) return { ok: false, error: "Este pago no está en revisión." }
-    const patch = { status: "rejected" as const, reviewNote: reason.slice(0, 160), reviewedAt: this.now() }
+    const patch = { status: "rejected" as const, ...BURN, reviewNote: reason.slice(0, 160), reviewedAt: this.now() }
     await this.repo.update(id, patch)
     return { ok: true, request: { ...r, ...patch } }
+  }
+
+  // ── Enlace de un solo uso (sin iniciar sesión) ────────────────────────────────────────────────────────────────
+  /** Solicitud a la que da acceso el enlace: existe, no venció y sigue en revisión. */
+  private async byToken(token: string): Promise<PaymentRequest | null> {
+    if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return null
+    const r = await this.repo.findByTokenHash(hashToken(token))
+    return r && r.status === "in_review" && (r.approveTokenExpires ?? 0) > this.now() ? r : null
+  }
+
+  /** Para pintar la página del enlace (no gasta el enlace). */
+  async previewByToken(token: string): Promise<R<{ buyerName: string; code: string; amount: number; tier: string | null; eventId: string; proofUrl: string | null }>> {
+    const r = await this.byToken(token)
+    if (!r) return { ok: false, error: "Este enlace ya se usó o venció." }
+    return { ok: true, buyerName: r.buyerName, code: r.code, amount: r.amount, tier: r.tier, eventId: r.eventId, proofUrl: r.proofPath ? await this.d.signRead(r.proofPath) : null }
+  }
+
+  async approveByToken(token: string) {
+    const r = await this.byToken(token)
+    return r ? this.approve(r.ownerUid, r.id) : ({ ok: false, error: "Este enlace ya se usó o venció." } as const)
+  }
+
+  async askAgainByToken(token: string, reason: string) {
+    const r = await this.byToken(token)
+    return r ? this.askAgain(r.ownerUid, r.id, reason) : ({ ok: false, error: "Este enlace ya se usó o venció." } as const)
   }
 }

@@ -54,7 +54,7 @@ export async function submitPaymentProofAction(id: string, path: string): Promis
     if (!r.ok) return { success: false, error: r.error }
     try {
       const ev = await c.eventsService.getEventById(r.request.eventId)
-      if (ev?.author?.id) await c.notifyUser(ev.author.id, { ...eventRegistrationNotification({ title: ev.title, ref: ev.slug || ev.id, who: u.name.slice(0, 40) }), title: `${u.name.slice(0, 40)} subió un comprobante de pago`, body: `Revísalo y apruébalo en «${ev.title}» (código ${r.request.code}).`, href: `/studio/events/${ev.id}/payments` }, `paysub_${r.request.id}`)
+      if (ev?.author?.id) await c.notifyUser(ev.author.id, { ...eventRegistrationNotification({ title: ev.title, ref: ev.slug || ev.id, who: u.name.slice(0, 40) }), title: `${u.name.slice(0, 40)} subió un comprobante de pago`, body: `Revísalo y apruébalo en «${ev.title}» (código ${r.request.code}).`, href: `/p/${r.approveToken}` }, `paysub_${r.request.id}`)
     } catch { /* el aviso nunca rompe el pago */ }
     return { success: true, payment: buyerView(r.request) }
   } catch (e) { return fail(e, "No se pudo enviar el comprobante.") }
@@ -95,22 +95,27 @@ export async function paymentProofUrlAction(id: string): Promise<Res<{ url: stri
   return r.ok ? { success: true, url: r.url } : { success: false, error: r.error }
 }
 
+type Container = ReturnType<typeof createServerContainer>
+/** Lo que sigue a una aprobación (JSON de Studio, cachés y aviso a quien pagó). Nunca revierte la aprobación. */
+async function afterApprove(c: Container, ownerUid: string, q: PaymentRequest, waitlisted: boolean) {
+  try {
+    if (waitlisted) await snapshotDirty(ownerUid, q.eventId, q.sessionId)
+    else await snapshotRegistered(ownerUid, q.eventId, q.sessionId)
+    updateTag(q.sessionId ? `event-sessions-${q.eventId}` : `event-${q.eventId}`)
+    updateTag(q.sessionId ? `event-registration-${q.buyerUid}-${q.eventId}-${q.sessionId}` : `event-registration-${q.buyerUid}-${q.eventId}`)
+    updateTag(studioRegistrationsTag(q.eventId, q.sessionId))
+    const ev = await c.eventsService.getEventById(q.eventId)
+    if (ev && !waitlisted) await c.notifyUser(q.buyerUid, eventRegistrationConfirmedNotification({ title: ev.title, ref: ev.slug || ev.id, whenLabel: null }), `payok_${q.id}`)
+  } catch { /* la aprobación ya quedó guardada */ }
+}
+
 export async function approvePaymentAction(id: string): Promise<Res<{ waitlisted: boolean }>> {
   const u = await me(); if (!u) return NO_SESSION
   try {
     const c = createServerContainer()
     const r = await c.paymentRequestsService.approve(u.uid, String(id))
     if (!r.ok) return { success: false, error: r.error }
-    const q = r.request
-    try {
-      if (r.waitlisted) await snapshotDirty(u.uid, q.eventId, q.sessionId)
-      else await snapshotRegistered(u.uid, q.eventId, q.sessionId)
-      updateTag(q.sessionId ? `event-sessions-${q.eventId}` : `event-${q.eventId}`)
-      updateTag(q.sessionId ? `event-registration-${q.buyerUid}-${q.eventId}-${q.sessionId}` : `event-registration-${q.buyerUid}-${q.eventId}`)
-      updateTag(studioRegistrationsTag(q.eventId, q.sessionId))
-      const ev = await c.eventsService.getEventById(q.eventId)
-      if (ev && !r.waitlisted) await c.notifyUser(q.buyerUid, eventRegistrationConfirmedNotification({ title: ev.title, ref: ev.slug || ev.id, whenLabel: null }), `payok_${q.id}`)
-    } catch { /* la aprobación ya quedó guardada */ }
+    await afterApprove(c, u.uid, r.request, r.waitlisted)
     return { success: true, waitlisted: r.waitlisted }
   } catch (e) { return fail(e, "No se pudo aprobar el pago.") }
 }
@@ -125,4 +130,30 @@ export async function rejectPaymentAction(id: string, reason: string): Promise<R
   const u = await me(); if (!u) return NO_SESSION
   const r = await createServerContainer().paymentRequestsService.reject(u.uid, String(id), String(reason ?? ""))
   return r.ok ? { success: true } : { success: false, error: r.error }
+}
+
+// ── Enlace de un solo uso (sin sesión): el token ES la credencial; vale 72 h y se gasta al decidir ───────────────
+export interface LinkPreview { buyerName: string; code: string; amount: number; tier: string | null; proofUrl: string | null }
+export async function previewPaymentLinkAction(token: string): Promise<Res<{ preview: LinkPreview }>> {
+  try {
+    const r = await createServerContainer().paymentRequestsService.previewByToken(String(token))
+    return r.ok ? { success: true, preview: { buyerName: r.buyerName, code: r.code, amount: r.amount, tier: r.tier, proofUrl: r.proofUrl } } : { success: false, error: r.error }
+  } catch (e) { return fail(e, "No se pudo abrir el enlace.") }
+}
+
+export async function approveByLinkAction(token: string): Promise<Res<{ waitlisted: boolean }>> {
+  try {
+    const c = createServerContainer()
+    const r = await c.paymentRequestsService.approveByToken(String(token))
+    if (!r.ok) return { success: false, error: r.error }
+    await afterApprove(c, r.request.ownerUid, r.request, r.waitlisted)
+    return { success: true, waitlisted: r.waitlisted }
+  } catch (e) { return fail(e, "No se pudo aprobar el pago.") }
+}
+
+export async function askByLinkAction(token: string, reason: string): Promise<Res> {
+  try {
+    const r = await createServerContainer().paymentRequestsService.askAgainByToken(String(token), String(reason ?? ""))
+    return r.ok ? { success: true } : { success: false, error: r.error }
+  } catch (e) { return fail(e, "No se pudo enviar el aviso.") }
 }

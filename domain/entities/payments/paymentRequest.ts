@@ -11,6 +11,8 @@ export interface PaymentRequest {
   createdAt: number; expiresAt: number
   proofPath?: string; proofAt?: number
   reviewedAt?: number; reviewNote?: string
+  /** Enlace de un solo uso para aprobar sin iniciar sesión: solo se guarda el hash. */
+  approveTokenHash?: string; approveTokenExpires?: number
 }
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -37,3 +39,6 @@ const NEXT: Record<PaymentStatus, PaymentStatus[]> = {
   approved: [], rejected: [], expired: ["awaiting_proof"],
 }
 export const canTransition = (from: PaymentStatus, to: PaymentStatus) => NEXT[from].includes(to)
+
+/** Vigencia del enlace de aprobación sin login. */
+export const APPROVE_LINK_HOURS = 72
