@@ -175,6 +175,8 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
         </p>
       </div>
 
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-6">
       {/* Invitar */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -296,8 +298,6 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
         </div>
       </div>
 
-      <RolesCard />
-
       {/* Invitaciones recibidas */}
       {received.length > 0 && (
         <Section title="Invitaciones recibidas" count={received.length} icon={Inbox}>
@@ -336,7 +336,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
         </Section>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="space-y-6">
         {/* Invitaciones enviadas */}
         <Section title="Invitaciones enviadas" count={sent.length} icon={Send}>
           {sent.length === 0 ? (
@@ -400,6 +400,31 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
             </ul>
           )}
         </Section>
+      </div>
+      </div>
+
+      <div className="min-w-0 space-y-6">
+        <RolesCard />
+        <Section title="Perfiles externos" count={network.filter((c) => c.kind === "external").length} icon={UserPlus}>
+          <p className="mb-3 text-xs text-slate-600">Para acreditar a quien no tiene cuenta (agrupaciones, artistas, aliados).</p>
+          {network.some((c) => c.kind === "external") && (
+            <ul className="mb-3 space-y-2">
+              {network.filter((c) => c.kind === "external").map((c) => (
+                <li key={c.refId} className="flex items-center gap-3 rounded-lg border border-gray-100 p-3">
+                  <Avatar className="h-9 w-9 border border-gray-200">
+                    <AvatarImage src={c.photoURL} alt={c.displayName} />
+                    <AvatarFallback className="bg-slate-100 text-xs font-semibold text-slate-600">{initials(c.displayName)}</AvatarFallback>
+                  </Avatar>
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{c.displayName}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" onClick={() => setShowExternal(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            <UserPlus className="h-3.5 w-3.5" /> Crear perfil externo
+          </button>
+        </Section>
+      </div>
       </div>
     </div>
   );
