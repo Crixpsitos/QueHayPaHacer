@@ -10,7 +10,7 @@ Cobrar entradas dentro de QHPA **sin que QHPA toque el dinero**: la persona paga
 4. La persona sube comprobante (imagen/PDF, ≤5 MB, tipos validados). Obligatorio.
 5. El organizador aprueba/rechaza desde **Studio ▸ Evento ▸ Pagos por revisar** o desde un **enlace de un solo uso sin login** (token firmado, caduca, un solo uso) enviado por correo.
 6. Aprobado → inscrito + QR; rechazado → aviso con motivo y puede reintentar. Sin pagos divididos.
-7. Comisión de QHPA `[X] %` se **calcula y muestra** (cuenta del evento); el cobro de la comisión lo define el contrato (fuera de alcance de código).
+7. Comisión de QHPA: 10 % bajo $20.000 y 12 % desde $20.000 (ver contratos); se **calcula y muestra** (cuenta del evento); el cobro de la comisión lo define el contrato (fuera de alcance de código).
 8. Enlace corto `qhpa.co/p/…` solo si ya existe infraestructura de dominio corto; si no, ruta interna `/p/[token]`.
 9. Sin tareas programadas: recordatorios y caducidad de enlaces se resuelven al consultar.
 
