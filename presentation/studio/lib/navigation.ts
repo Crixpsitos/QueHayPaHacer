@@ -8,7 +8,7 @@ import {
   Mail,
   UsersRound,
   LifeBuoy,
-  FileSignature,
+  FileSignature, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,6 +53,7 @@ export const STUDIO_NAV_GROUPS: StudioNavGroup[] = [
     items: [
       { label: "Colaboradores", short: "Equipo", href: "/studio/collaborators", icon: Users },
       { label: "Contratos", short: "Contratos", href: "/studio/contracts", icon: FileSignature },
+      { label: "Pagos", short: "Pagos", href: "/studio/payments", icon: Wallet },
       { label: "Soporte", short: "Soporte", href: "/studio/support", icon: LifeBuoy },
     ],
   },

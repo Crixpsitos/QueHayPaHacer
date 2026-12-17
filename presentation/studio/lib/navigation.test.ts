@@ -11,7 +11,7 @@ test("grupos: Principal (con Mensajes y Audiencia), Crecimiento y Cuenta, como e
   assert.deepEqual(STUDIO_NAV_GROUPS.map((g) => g.title), ["Principal", "Crecimiento", "Cuenta"])
   assert.deepEqual(STUDIO_NAV_GROUPS[0].items.map((i) => i.href), ["/studio", "/studio/events", "/studio/calendar", "/studio/messages", "/studio/audience"])
   assert.deepEqual(STUDIO_NAV_GROUPS[1].items.map((i) => i.href), ["/studio/links", "/studio/ambassadors"])
-  assert.deepEqual(STUDIO_NAV_GROUPS[2].items.map((i) => i.href), ["/studio/collaborators", "/studio/contracts", "/studio/support"])
+  assert.deepEqual(STUDIO_NAV_GROUPS[2].items.map((i) => i.href), ["/studio/collaborators", "/studio/contracts", "/studio/payments", "/studio/support"])
 })
 test("la barra móvil lleva 4 destinos y el 5.º es «Más»", () => {
   assert.deepEqual(STUDIO_NAV.map((i) => i.href), ["/studio", "/studio/events", "/studio/messages", "/studio/links"])
