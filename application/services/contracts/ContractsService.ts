@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { allConsents, contractNumber, hasActiveContract, isActive, type ContractDoc, type Consents } from "@/domain/entities/contracts/contract"
 import { canResendOtp, checkOtp, generateOtp, newOtpState } from "@/domain/entities/contracts/otp"
-import { defaultTemplate, renderContractText, sha256Hex, verifyCodeOf, type PartyData } from "@/domain/entities/contracts/template"
+import { PENDING_QHPA, defaultTemplate, renderContractText, sha256Hex, verifyCodeOf, type ContractTemplate, type PartyData, type QhpaBilling } from "@/domain/entities/contracts/template"
 import type { IEmailService } from "@/domain/services/IEmailService"
 
 export interface ContractsRepo {
@@ -13,6 +13,9 @@ export interface ContractsRepo {
   findByVerifyCode(code: string): Promise<ContractDoc | null>
   update(id: string, patch: Partial<ContractDoc>): Promise<void>
 }
+
+/** Plantilla publicada por el admin y datos de QHPA. Sin plantilla publicada se usa la del código (solo develop: en producción la función está apagada). */
+export interface ContractSources { getPublishedTemplate(): Promise<ContractTemplate | null>; getBilling(): Promise<QhpaBilling | null> }
 
 export type SendCodeResult = { ok: true } | { ok: false; error: string }
 export type SignResult = { ok: true; contract: ContractDoc } | { ok: false; error: string }
@@ -30,7 +33,13 @@ export class ContractsService {
     private readonly newId: () => string = () => randomBytes(12).toString("hex"),
     private readonly newCode: () => string = () => generateOtp(),
     private readonly newSalt: () => string = () => randomBytes(8).toString("hex"),
+    private readonly sources?: ContractSources,
   ) {}
+
+  private async templateAndQhpa(): Promise<{ tpl: ContractTemplate; q: QhpaBilling }> {
+    const [tpl, q] = this.sources ? await Promise.all([this.sources.getPublishedTemplate(), this.sources.getBilling()]) : [null, null]
+    return { tpl: tpl ?? defaultTemplate(), q: q ?? PENDING_QHPA }
+  }
 
   /** ¿Puede cobrar? Tiene un contrato vigente (consulta, sin tareas programadas). */
   async canCharge(uid: string): Promise<boolean> {
@@ -60,14 +69,15 @@ export class ContractsService {
     const pending = mine.find((c) => c.status === "awaiting_signature" && c.kind === "default")
     if (pending) {
       // Datos corregidos antes de firmar → se vuelve a armar el texto (nueva huella).
-      const text = renderContractText(defaultTemplate(), pending.number, party)
-      const next = { party, text, textHash: sha256Hex(text), verifyCode: verifyCodeOf(sha256Hex(text)) }
+      const { tpl, q } = await this.templateAndQhpa()
+      const text = renderContractText(tpl, pending.number, party, q)
+      const next = { party, text, textHash: sha256Hex(text), verifyCode: verifyCodeOf(sha256Hex(text)), templateId: tpl.id, templateVersion: tpl.version }
       await this.repo.update(pending.id, { ...next, audit: [...pending.audit, { at: now, event: "datos_actualizados" }] })
       return { ...pending, ...next }
     }
-    const tpl = defaultTemplate()
+    const { tpl, q } = await this.templateAndQhpa()
     const number = contractNumber(new Date(now).getUTCFullYear(), await this.repo.nextSeq(new Date(now).getUTCFullYear()))
-    const text = renderContractText(tpl, number, party)
+    const text = renderContractText(tpl, number, party, q)
     const textHash = sha256Hex(text)
     const doc: ContractDoc = { id: this.newId(), number, ownerUid: uid, templateId: tpl.id, templateVersion: tpl.version, kind: "default", status: "awaiting_signature", party, text, textHash, verifyCode: verifyCodeOf(textHash), createdAt: now, audit: [{ at: now, event: "creado" }] }
     await this.repo.create(doc)

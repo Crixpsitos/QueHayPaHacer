@@ -74,3 +74,15 @@ test("vence al año; verificación pública solo da lo mínimo", async () => {
 test("contrato sin firmar no se verifica públicamente", async () => {
   const { svc } = setup(); const c = await svc.ensureDefault("u1", party); assert.equal(await svc.verify(c.verifyCode), null)
 })
+
+test("usa la plantilla publicada y los datos de QHPA del admin", async () => {
+  const { svc: base } = setup()
+  void base
+  const db = new Map<string, ContractDoc>(); let seq = 0
+  const repo: ContractsRepo = { nextSeq: async () => ++seq, create: async (d) => { db.set(d.id, d) }, get: async (id) => db.get(id) ?? null, listByOwner: async () => [...db.values()], findByVerifyCode: async () => null, update: async () => {} }
+  const email: IEmailService = { send: async () => ({ ok: true, id: "x" }), sendBatch: async () => [] }
+  const tpl = { id: "t9", version: 3, name: "Contrato X", commission: { cheapBelow: 20000, cheapPct: 10, pct: 12 }, termDays: 365, clauses: [{ title: "Partes", body: "QHPA es {qhpa_nombre}, cédula {qhpa_cedula}. Firma {nombre}." }] }
+  const svc = new ContractsService(repo, email, () => 1, () => "id1", () => "123456", () => "s", { getPublishedTemplate: async () => tpl, getBilling: async () => ({ fullName: "Dueño", document: "99", address: "x", email: "e@x.co", ivaResponsible: false, einvoice: false, ivaRate: 19 }) })
+  const c = await svc.ensureDefault("u1", party)
+  assert.equal(c.templateId, "t9"); assert.equal(c.templateVersion, 3); assert.match(c.text, /QHPA es Dueño, cédula 99\. Firma Ana María Gómez\./)
+})
