@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePanelNav } from "./PanelNav";
 import { Loader2, Plus } from "lucide-react";
 import { notify } from "@/presentation/shared/lib/notify";
 import { createLinkAction } from "@/app/actions/studio/create-link.action";
@@ -16,7 +16,7 @@ import { fmt } from "./format";
 
 /** Enlaces automáticos por canal (ya existen, solo se copian) con su rendimiento, y los enlaces propios opcionales. */
 export function ChannelLinksCard({ detail, baseUrl }: { detail: PanelDetail; baseUrl: string }) {
-  const router = useRouter();
+  const { refresh } = usePanelNav();
   const [composing, setComposing] = useState(false);
   const [label, setLabel] = useState("");
   const [pending, startTransition] = useTransition();
@@ -31,7 +31,7 @@ export function ChannelLinksCard({ detail, baseUrl }: { detail: PanelDetail; bas
       notify.success("Enlace creado.");
       setLabel("");
       setComposing(false);
-      router.refresh();
+      refresh();
     });
   };
 

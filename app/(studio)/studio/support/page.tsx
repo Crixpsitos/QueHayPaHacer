@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SupportClient } from "@/presentation/studio/query/screens";
 import type { Metadata } from "next";
 import { getStudioPageUid } from "@/app/actions/_session";
 import { createServerContainer } from "@/infraestructure/di/container";
@@ -6,7 +8,12 @@ import type { SupportTicketVM } from "@/presentation/studio/view-models/StudioSu
 
 export const metadata: Metadata = { title: "Soporte" };
 
-export default async function StudioSupportPage() {
+export default function StudioSupportPage() {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><SupportClient /></Suspense>;
+  return <LegacySupportPage />;
+}
+
+async function LegacySupportPage() {
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
   const uid = await getStudioPageUid();
   if (!uid) {

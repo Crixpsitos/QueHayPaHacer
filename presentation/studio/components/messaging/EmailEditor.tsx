@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import { useStudioRefresh } from "../../query/refresh"
 import Link from "next/link"
 import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
@@ -101,6 +102,7 @@ function Props({ b, set }: { b: Block; set: (p: Partial<Block>) => void }) {
 
 export function EmailEditor(p: EditorProps) {
   const router = useRouter()
+  const refresh = useStudioRefresh()
   const [doc, setDoc] = useState<EmailDoc>(p.initial)
   const [sel, setSel] = useState<string | null>(null)
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop")
@@ -170,7 +172,7 @@ export function EmailEditor(p: EditorProps) {
       const r = await sendCampaignAction(doc, audience)
       if (!r.success) return notify.error(r.error)
       notify.success(`En camino: ${r.recipients} ${r.recipients === 1 ? "persona" : "personas"}${r.skipped ? ` (${r.skipped} sin correo o que pidieron no recibir)` : ""}.`)
-      router.push("/studio/messages?tab=envios")
+      { refresh(); router.push("/studio/messages?tab=envios") }
     })
   }
 
@@ -190,7 +192,7 @@ export function EmailEditor(p: EditorProps) {
         </div>
         <Button variant="outline" size="sm" disabled={pending || blocking || !p.emailEnabled} onClick={() => run(() => sendTestEmailAction(doc), "Prueba en camino a tu correo.")}>Enviarme una prueba</Button>
         {p.mode.kind === "auto"
-          ? <Button size="sm" disabled={pending || blocking} onClick={() => run(() => saveAutomationDocAction((p.mode as { auto: "reminder24" }).auto, doc), "Correo automático guardado.", () => router.push("/studio/messages?tab=automaticos"))}>Guardar correo</Button>
+          ? <Button size="sm" disabled={pending || blocking} onClick={() => run(() => saveAutomationDocAction((p.mode as { auto: "reminder24" }).auto, doc), "Correo automático guardado.", () => { refresh(); router.push("/studio/messages?tab=automaticos") })}>Guardar correo</Button>
           : <>
             <Button variant="outline" size="sm" disabled={pending || blocking} onClick={() => setAsking("tpl")}>Guardar plantilla</Button>
             <Button size="sm" disabled={pending || blocking} onClick={() => setAsking("to")}>Siguiente: a quién</Button>

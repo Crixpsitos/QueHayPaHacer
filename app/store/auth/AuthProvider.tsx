@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AuthContext, useAuth, User } from "./AuthContext";
 import { getFirebaseAuth } from "@/infraestructure/firebase/config/client/firebase";
 import { signInWithCustomToken } from "firebase/auth";
+import { shouldRefreshOnNav } from "./navRefresh";
 import { clearClientCache, readCache, writeCache } from "@/app/lib/clientCache/clientCache";
 
 const AUTH_CACHE_KEY = "auth-user";
@@ -23,6 +24,7 @@ export const AuthProvider: React.FunctionComponent<AuthProviderProps> = ({
   const [user, setUser] = React.useState<User | null>(initialUser);
   const [isHydrating, setIsHydrating] = React.useState(true);
   const hasHydratedOnceRef = React.useRef(false);
+  const lastOkRef = React.useRef<number | null>(null); // cuándo /api/auth/me confirmó la sesión por última vez
 
   const refreshUser = React.useCallback(async () => {
     const shouldShowSkeleton = !hasHydratedOnceRef.current;
@@ -38,6 +40,7 @@ export const AuthProvider: React.FunctionComponent<AuthProviderProps> = ({
       const data: { user: User | null; customToken?: string } =
         await response.json();
       setUser(data.user ?? null);
+      lastOkRef.current = data.user ? Date.now() : null;
       if (data.user) void writeCache(AUTH_CACHE_KEY, AUTH_CACHE_OWNER, data.user);
       else void clearClientCache(); // sin sesión: ni rastro de la persona anterior (también barre escrituras tardías)
 
@@ -53,6 +56,14 @@ export const AuthProvider: React.FunctionComponent<AuthProviderProps> = ({
       }
     }
   }, []);
+
+  const userRef = React.useRef(user);
+  React.useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+  const refreshOnNavigation = React.useCallback(() => {
+    if (shouldRefreshOnNav(userRef.current !== null, lastOkRef.current, Date.now())) void refreshUser();
+  }, [refreshUser]);
 
   // Navbar y perfil salen ya con la última sesión conocida; /api/auth/me la confirma o la corrige enseguida.
   React.useEffect(() => {
@@ -81,6 +92,7 @@ export const AuthProvider: React.FunctionComponent<AuthProviderProps> = ({
         isHydrating,
         setUser,
         refreshUser,
+        refreshOnNavigation,
       }}
     >
       {children}
@@ -95,7 +107,7 @@ export const AuthProvider: React.FunctionComponent<AuthProviderProps> = ({
  */
 export function AuthPathWatcher() {
   const pathname = usePathname();
-  const { refreshUser } = useAuth();
+  const { refreshOnNavigation } = useAuth();
   const isFirstRender = React.useRef(true);
 
   React.useEffect(() => {
@@ -103,8 +115,8 @@ export function AuthPathWatcher() {
       isFirstRender.current = false;
       return;
     }
-    void refreshUser();
-  }, [pathname, refreshUser]);
+    refreshOnNavigation();
+  }, [pathname, refreshOnNavigation]);
 
   return null;
 }

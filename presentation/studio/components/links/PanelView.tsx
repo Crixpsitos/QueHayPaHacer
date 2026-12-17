@@ -1,6 +1,6 @@
 import type { PanelVM } from "@/presentation/studio/lib/panelModel";
 import type { GrowthVM } from "@/presentation/studio/lib/growthModel";
-import { PanelBody, PanelNavProvider } from "./PanelNav";
+import { PanelBody, PanelNavProvider, type SoftNav } from "./PanelNav";
 import { FichaChips } from "./FichaChips";
 import { PeriodTabs } from "./PeriodTabs";
 import { TypeFilter } from "./TypeFilter";
@@ -11,12 +11,12 @@ import { ChannelBarsCard } from "./ChannelBarsCard";
 import { NamedLinksCard } from "./NamedLinksCard";
 
 /** «Visitas y enlaces»: de dónde llega tu gente y un enlace por cada lugar donde compartes. */
-export function PanelView({ panel, baseUrl, growth }: { panel: PanelVM; baseUrl: string; growth: GrowthVM }) {
+export function PanelView({ panel, baseUrl, growth, soft }: { panel: PanelVM; baseUrl: string; growth: GrowthVM; soft?: SoftNav }) {
   const { detail } = panel;
   const selectedKey = panel.fichas.find((f) => f.selected)?.key ?? null;
   const options = panel.fichas.map((f) => ({ key: f.key, type: f.type, views30: f.views30 }));
   return (
-    <PanelNavProvider f={selectedKey} d={panel.period} t={panel.typeFilter} options={options}>
+    <PanelNavProvider f={selectedKey} d={panel.period} t={panel.typeFilter} options={options} soft={soft}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

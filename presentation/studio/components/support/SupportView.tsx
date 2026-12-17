@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/app/components/ui/dialog";
 import { cn } from "@/app/lib/utils/cn";
+import { useStudioRefresh } from "@/presentation/studio/query/refresh";
 import { notify } from "@/presentation/shared/lib/notify";
 import { uploadToGoogleStorage } from "@/presentation/events/lib/upload/uploadToGoogleStorage";
 import { createSupportTicketAction } from "@/app/actions/studio/create-support-ticket.action";
@@ -86,6 +87,7 @@ function ExpandableDescription({ text }: { text: string }) {
 }
 
 export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) {
+  const refresh = useStudioRefresh(); // modo cliente: tras cambiar datos, la caché se vuelve a pedir
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState<string>(SUPPORT_CATEGORIES[0]);
   const [description, setDescription] = useState("");
@@ -169,6 +171,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
       attachments: attachmentUrls,
     });
     setIsSubmitting(false);
+    if (res.success) refresh();
     if (!res.success || !res.ticket) {
       notify.error(res.error ?? "No se pudo enviar el ticket.");
       return;
@@ -195,6 +198,7 @@ export function SupportView({ uid, tickets: initialTickets }: SupportViewProps) 
     if (!detail) return;
     setIsClosing(true);
     const res = await closeSupportTicketAction(detail.id, closeReason);
+    if (res.success) refresh();
     setIsClosing(false);
     if (!res.success) {
       notify.error(res.error ?? "No se pudo cerrar el ticket.");

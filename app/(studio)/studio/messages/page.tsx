@@ -4,12 +4,14 @@ import { getStudioPageUid } from "@/app/actions/_session"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { SITE_URL } from "@/app/lib/site"
 import { MessagesView, TABS, type TabKey } from "@/presentation/studio/components/messaging/MessagesView"
+import { MessagesPageClient } from "@/presentation/studio/components/messaging/MessagesPageClient"
 import { nowMs } from "@/presentation/studio/lib/clock"
 
 export const metadata: Metadata = { title: "Mensajes" }
 type SP = Promise<{ tab?: string }>
 
 export default function StudioMessagesPage({ searchParams }: { searchParams: SP }) {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><MessagesPageClient /></Suspense>
   return (
     <Suspense fallback={<div className="h-96 animate-pulse rounded-[20px] bg-slate-100" aria-busy="true" aria-label="Cargando mensajes" />}>
       <MessagesData searchParams={searchParams} />

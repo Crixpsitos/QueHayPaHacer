@@ -10,6 +10,7 @@ import { Card } from "../insights/Card"
 import { dec1, num } from "../insights/theme"
 import { Chip } from "../ui/Chip"
 import { PillNav } from "../ui/PillNav"
+import { SoftLink } from "../../query/softNav"
 import { AutoRow, DeleteTemplate, SenderForm } from "./MessagesClient"
 
 export const TABS = [["resumen", "Resumen"], ["automaticos", "Automáticos"], ["plantillas", "Plantillas"], ["envios", "Envíos"], ["config", "Configuración"]] as const
@@ -26,7 +27,7 @@ function Thumb({ html, title }: { html: string; title: string }) {
   return <div className="h-44 overflow-hidden rounded-xl border border-zinc-200 bg-[#FAFAFC]"><iframe title={`Vista previa: ${title}`} sandbox="" srcDoc={html} tabIndex={-1} className="pointer-events-none h-[440px] w-[500px] origin-top-left scale-[0.52] border-0" /></div>
 }
 
-export function MessagesView(p: { tab: TabKey; siteUrl: string; now: number; summary: Summary; campaigns: Campaign[]; settings: MessageSettings; templates: SavedTemplate[]; emailEnabled: boolean }) {
+export function MessagesView(p: { tab: TabKey; siteUrl: string; now: number; summary: Summary; campaigns: Campaign[]; settings: MessageSettings; templates: SavedTemplate[]; emailEnabled: boolean; soft?: boolean }) {
   const { tab, summary: s, campaigns, settings, templates } = p
   const ctx = sampleCtx(p.siteUrl, p.now)
   const preview = (doc: Parameters<typeof renderEmail>[0]) => renderEmail(doc, ctx).html
@@ -37,7 +38,7 @@ export function MessagesView(p: { tab: TabKey; siteUrl: string; now: number; sum
         <div className="min-w-0 flex-1"><h1 className="font-heading text-2xl font-extrabold text-zinc-900">Mensajes</h1><p className="mt-1 text-sm text-zinc-600">Correos y avisos a quienes se inscribieron</p></div>
         <Button asChild><Link href="/studio/messages/editor"><Plus className="size-4" aria-hidden />Crear correo</Link></Button>
       </header>
-      <PillNav label="Secciones de Mensajes" active={tab} items={TABS.map(([key, label]) => ({ key, label, href: `/studio/messages?tab=${key}` }))} />
+      <PillNav soft={p.soft} label="Secciones de Mensajes" active={tab} items={TABS.map(([key, label]) => ({ key, label, href: `/studio/messages?tab=${key}` }))} />
 
       {tab === "resumen" && <>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -48,7 +49,7 @@ export function MessagesView(p: { tab: TabKey; siteUrl: string; now: number; sum
           <Kpi label="Se dan de baja" value={pct(s.complaintPct)} note="se quejaron del correo" />
         </dl>
         {!p.emailEnabled && <Card><p className="text-sm text-zinc-700">El envío de correo aún no está configurado en este ambiente: puedes preparar y guardar, pero no enviar.</p></Card>}
-        <Card title="Automáticos" subtitle="Se envían solos, a las personas inscritas" right={<Link href="/studio/messages?tab=automaticos" className="text-sm font-semibold text-primary">Ver todos</Link>}>
+        <Card title="Automáticos" subtitle="Se envían solos, a las personas inscritas" right={p.soft ? <SoftLink href="/studio/messages?tab=automaticos" className="text-sm font-semibold text-primary">Ver todos</SoftLink> : <Link href="/studio/messages?tab=automaticos" className="text-sm font-semibold text-primary">Ver todos</Link>}>
           <ul className="divide-y divide-zinc-100">{AUTO_KINDS.map((k) => <AutoRow key={k} kind={k} {...AUTO_META[k]} enabled={settings.enabled[k]} disabled={!p.emailEnabled} />)}</ul>
         </Card>
         <Envios campaigns={campaigns} />

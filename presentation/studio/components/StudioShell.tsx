@@ -39,5 +39,5 @@ export function StudioShell({
       <StudioMobileNav limited={limited} />
     </div>
   );
-  return uid && !limited && process.env.STUDIO_QUERY === "1" ? <StudioQueryProvider uid={uid}>{content}</StudioQueryProvider> : content;
+  return uid && process.env.STUDIO_QUERY === "1" ? <StudioQueryProvider uid={uid} limited={limited} displayName={displayName}>{content}</StudioQueryProvider> : content;
 }

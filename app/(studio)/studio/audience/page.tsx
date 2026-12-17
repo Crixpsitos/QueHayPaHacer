@@ -1,3 +1,4 @@
+import { AudienceClient } from "@/presentation/studio/query/screens"
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { getStudioPageUid } from "@/app/actions/_session"
@@ -7,6 +8,7 @@ import { AudienceView } from "@/presentation/studio/components/messaging/Audienc
 export const metadata: Metadata = { title: "Audiencia" }
 
 export default function StudioAudiencePage() {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><AudienceClient /></Suspense>
   return (
     <Suspense fallback={<div className="h-96 animate-pulse rounded-[20px] bg-slate-100" aria-busy="true" aria-label="Cargando tu audiencia" />}>
       <AudienceData />

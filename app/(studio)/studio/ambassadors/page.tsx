@@ -1,3 +1,4 @@
+import { AmbassadorsClient } from "@/presentation/studio/query/screens"
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { getStudioPageUid } from "@/app/actions/_session"
@@ -9,6 +10,7 @@ import { buildAmbassadors, type AmbEvent } from "@/presentation/studio/lib/ambas
 export const metadata: Metadata = { title: "Embajadores" }
 
 export default function StudioAmbassadorsPage() {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><AmbassadorsClient /></Suspense>
   return (
     <Suspense fallback={<div className="h-96 animate-pulse rounded-[20px] bg-slate-100" aria-busy="true" aria-label="Cargando embajadores" />}>
       <AmbassadorsData />

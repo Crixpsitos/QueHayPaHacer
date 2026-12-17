@@ -3,7 +3,7 @@
 import { Button } from "@/app/components/ui/button"
 
 export function SummaryLoading({ label }: { label: string }) {
-  return <div role="status" aria-busy="true" aria-label={label} className="h-96 animate-pulse rounded-3xl bg-slate-100"><span className="sr-only">{label}</span></div>
+  return <div role="status" aria-busy="true" aria-label={label} className="min-h-96 animate-pulse rounded-3xl bg-slate-100"><span className="sr-only">{label}</span></div>
 }
 export function SummaryError({ onRetry }: { onRetry: () => void }) {
   return (

@@ -1,8 +1,10 @@
+import { Suspense } from "react"
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getTokens } from "next-firebase-auth-edge";
 import { authConfig } from "@/infraestructure/firebase/config/admin/firebase";
 import { getStudioPageUid } from "@/app/actions/_session";
+import { OverviewClient } from "@/presentation/studio/components/overview/OverviewClient";
 import { StudioOverviewPro } from "@/presentation/studio/components/overview/pro/StudioOverviewPro";
 import { StudioOverview } from "@/presentation/studio/components/overview/StudioOverview";
 import type { StudioOverviewViewModel } from "@/presentation/studio/view-models/StudioOverviewViewModel";
@@ -26,7 +28,13 @@ const EMPTY_OVERVIEW: StudioOverviewViewModel = {
   interactivity: [],
 };
 
-export default async function StudioOverviewPage() {
+/** Modo cliente (STUDIO_QUERY=1): página ESTÁTICA (sin cookies): navegar a ella no pide nada al servidor; los datos vienen de /api/studio/* y la caché del navegador. El acceso lo verifican el marco (servidor) y la API. */
+export default function StudioOverviewPage() {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><OverviewClient /></Suspense>;
+  return <LegacyOverviewPage />;
+}
+
+async function LegacyOverviewPage() {
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
   const uid = await getStudioPageUid();
   if (!uid) {

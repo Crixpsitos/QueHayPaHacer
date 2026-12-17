@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { Metadata } from "next";
 import { resolveStudioAccess, listMyTeamEvents } from "@/app/actions/_session";
 import { TeamEventsList } from "@/presentation/studio/components/events/TeamEventsList";
@@ -51,7 +52,13 @@ interface StudioEventsPageProps {
   searchParams: Promise<{ cursor?: string; direction?: string; limit?: string; q?: string; f?: string; s?: string }>;
 }
 
-export default async function StudioEventsPage({ searchParams }: StudioEventsPageProps) {
+/** Modo cliente (STUDIO_QUERY=1): página ESTÁTICA; filtros y búsqueda salen de la caché del navegador. */
+export default function StudioEventsPage(props: StudioEventsPageProps) {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><EventsClient /></Suspense>;
+  return <LegacyEventsPage {...props} />;
+}
+
+async function LegacyEventsPage({ searchParams }: StudioEventsPageProps) {
   const sp = await searchParams;
   const limit = LIMIT_OPTIONS.includes(Number(sp.limit)) ? Number(sp.limit) : DEFAULT_LIMIT;
   const direction = sp.direction === "prev" ? "prev" : "next";
@@ -76,16 +83,6 @@ export default async function StudioEventsPage({ searchParams }: StudioEventsPag
         nextCursor={null}
         prevCursor={null}
       />
-    );
-  }
-
-  // Modo cliente (piloto studio-query-pilot): el servidor solo entrega el esqueleto; las cifras salen de la API + caché del navegador.
-  if (process.env.STUDIO_QUERY === "1") {
-    return (
-      <div className="space-y-10">
-        <EventsClient uid={uid} />
-        {teamEvents.length > 0 && <TeamEventsList events={teamEvents} />}
-      </div>
     );
   }
 

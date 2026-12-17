@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { useStudioRefresh } from "../../query/refresh"
 import { Plus } from "lucide-react"
 import { createAmbassadorAction, deliverAmbassadorRewardAction, setAmbassadorActiveAction } from "@/app/actions/studio/ambassadors.action"
 import { notify } from "@/presentation/shared/lib/notify"
@@ -12,7 +12,7 @@ import { BRAND } from "../insights/theme"
 const field = "h-11 rounded-xl border border-zinc-300 px-3 text-sm focus-visible:outline-2"
 
 export function NewAmbassadorForm({ events }: { events: { id: string; name: string }[] }) {
-  const router = useRouter()
+  const refresh = useStudioRefresh()
   const [name, setName] = useState("")
   const [eventId, setEventId] = useState(events[0]?.id ?? "")
   const [kind, setKind] = useState<"courtesy" | "amount" | "recognition">("courtesy")
@@ -29,7 +29,7 @@ export function NewAmbassadorForm({ events }: { events: { id: string; name: stri
       if (!res.success) return notify.error(res.error)
       notify.success("Embajador creado. Copia su enlace de la tabla.")
       setName("")
-      router.refresh()
+      refresh()
     })
   }
   return (
@@ -51,13 +51,13 @@ export function NewAmbassadorForm({ events }: { events: { id: string; name: stri
 }
 
 export function AmbassadorRowActions({ code, url, panelUrl, active, canDeliver, kind }: { code: string; url: string; panelUrl: string; active: boolean; canDeliver: boolean; kind: string }) {
-  const router = useRouter()
+  const refresh = useStudioRefresh()
   const [pending, start] = useTransition()
   const run = (fn: () => Promise<{ success: boolean; error?: string }>, ok: string) => start(async () => {
     const r = await fn()
     if (!r.success) return notify.error(r.error ?? "No se pudo guardar.")
     notify.success(ok)
-    router.refresh()
+    refresh()
   })
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5">

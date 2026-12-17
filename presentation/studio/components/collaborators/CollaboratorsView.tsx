@@ -28,12 +28,14 @@ import type {
   StudioCollaboratorsViewModel,
 } from "../../view-models/StudioCollaboratorsViewModel";
 import { invalidateMyData } from "@/app/lib/clientCache/clientCache";
+import { useStudioRefresh } from "@/presentation/studio/query/refresh";
 
 const initials = (name: string) => name.slice(0, 2).toUpperCase();
 const formatDate = (iso: string) =>
   new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "short" }).format(new Date(iso));
 
 export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel }) {
+  const refresh = useStudioRefresh(); // modo cliente: tras cambiar datos, la caché se vuelve a pedir
   const [received, setReceived] = useState<InvitationVM[]>(data.received);
   const [sent, setSent] = useState<SentInvitationVM[]>(data.sent);
   const [network, setNetwork] = useState<CollaboratorVM[]>(data.network);
@@ -83,6 +85,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
       })),
     );
     setSending(false);
+    if (res.success) refresh();
     if (!res.success) {
       notify.error(res.error ?? "No se pudieron enviar las invitaciones.");
       return;
@@ -106,6 +109,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
   const handleRespond = async (inv: InvitationVM, accept: boolean) => {
     setReceived((prev) => prev.filter((i) => i.id !== inv.id));
     const res = await respondCollaboratorInvitationAction(inv.id, accept);
+    if (res.success) refresh();
     void invalidateMyData();
     if (res.success) {
       if (accept) {
@@ -135,6 +139,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
   const handleCancel = async (inv: SentInvitationVM) => {
     setSent((prev) => prev.filter((i) => i.id !== inv.id));
     const res = await cancelInvitationAction(inv.id);
+    if (res.success) refresh();
     if (res.success) notify.success("Invitación cancelada.");
     else {
       setSent((prev) => [inv, ...prev]);
@@ -145,6 +150,7 @@ export function CollaboratorsView({ data }: { data: StudioCollaboratorsViewModel
   const handleRemove = async (c: CollaboratorVM) => {
     setNetwork((prev) => prev.filter((x) => x.refId !== c.refId));
     const res = await removeCollaboratorAction(c.refId, c.kind);
+    if (res.success) refresh();
     void invalidateMyData();
     if (res.success) notify.success(`${c.displayName} quitado de tu red.`);
     else {

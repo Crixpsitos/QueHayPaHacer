@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireEventPermission } from "@/app/actions/_session";
+import { can } from "@/domain/entities/events/teamAccess";
 import { fetchEventDetailById } from "@/presentation/events/data/eventDetailFetchers";
 import { EventTeamSection, TeamRoleBanner } from "@/presentation/studio/components/events/EventTeamSection";
 import { EventDetailHeader } from "@/presentation/studio/components/events/EventDetailHeader";
 import { EventTabs } from "@/presentation/studio/components/events/EventTabs";
 import { AttendanceTab } from "@/presentation/studio/components/events/tabs/AttendanceTab";
 import { MultiDateTab } from "@/presentation/studio/components/events/tabs/MultiDateTab";
+import { PerformanceClient } from "@/presentation/studio/components/events/tabs/PerformanceClient";
 import { PerformanceTab } from "@/presentation/studio/components/events/tabs/PerformanceTab";
 import { getEventStatsFromSnapshot } from "@/presentation/studio/lib/eventSnapshotStats";
 import { EVENT_TABS, resolveEventTab } from "@/presentation/studio/lib/eventTabs";
@@ -50,7 +52,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         viewerRole={stats.viewerRole}
       />
       <EventTabs eventId={id} active={tab} show={tabs} />
-      {tab === "rendimiento" && <PerformanceTab id={id} />}
+      {tab === "rendimiento" && (process.env.STUDIO_QUERY === "1" && can(access.role, "view_stats") ? <PerformanceClient id={id} /> : <PerformanceTab id={id} />)}
       {tab === "asistencia" && <AttendanceTab id={id} sp={sp} />}
       {tab === "equipo" && (
         <Suspense fallback={null}>

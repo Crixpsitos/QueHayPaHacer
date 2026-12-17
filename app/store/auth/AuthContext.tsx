@@ -35,6 +35,8 @@ export interface AuthContextValue {
   isHydrating: boolean;
   setUser: Dispatch<SetStateAction<User | null>>;
   refreshUser: () => Promise<void>;
+  /** Al cambiar de ruta: confirma la sesión solo si hace falta (ver `shouldRefreshOnNav`). */
+  refreshOnNavigation: () => void;
 }
  
 export const AuthContext = createContext<AuthContextValue>({
@@ -42,6 +44,7 @@ export const AuthContext = createContext<AuthContextValue>({
   isHydrating: true,
   setUser: () => undefined,
   refreshUser: async () => undefined,
+  refreshOnNavigation: () => undefined,
 });
  
 export const useAuth = () => useContext(AuthContext);

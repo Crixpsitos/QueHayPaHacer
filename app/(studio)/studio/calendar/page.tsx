@@ -13,6 +13,7 @@ import { isDay, parseMonth } from "@/domain/entities/studio/calendar/month"
 export const metadata: Metadata = { title: "Calendario" }
 
 export default function StudioCalendarPage({ searchParams }: { searchParams: Promise<{ m?: string; v?: string; d?: string }> }) {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><CalendarClient /></Suspense>
   return (
     <Suspense fallback={<div className="h-96 animate-pulse rounded-[20px] bg-slate-100" aria-busy="true" aria-label="Cargando el calendario" />}>
       <CalendarData searchParams={searchParams} />
@@ -24,7 +25,6 @@ async function CalendarData({ searchParams }: { searchParams: Promise<{ m?: stri
   const sp = await searchParams
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.
   const uid = await getStudioPageUid()
-  if (uid && process.env.STUDIO_QUERY === "1") return <CalendarClient uid={uid} />
   const { summary, refreshing, now } = uid ? await createServerContainer().studioSnapshotService.getAccountSummary(uid) : { summary: null, refreshing: false, now: nowMs() }
   const today = bogotaDay(now)
   const day = isDay(sp.d) ? sp.d : today

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CollaboratorsClient } from "@/presentation/studio/query/screens";
 import type { Metadata } from "next";
 import { getStudioPageUid } from "@/app/actions/_session";
 import { createServerContainer } from "@/infraestructure/di/container";
@@ -6,7 +8,12 @@ import type { StudioCollaboratorsViewModel } from "@/presentation/studio/view-mo
 
 export const metadata: Metadata = { title: "Colaboradores" };
 
-export default async function StudioCollaboratorsPage() {
+export default function StudioCollaboratorsPage() {
+  if (process.env.STUDIO_QUERY === "1") return <Suspense fallback={null}><CollaboratorsClient /></Suspense>;
+  return <LegacyCollaboratorsPage />;
+}
+
+async function LegacyCollaboratorsPage() {
   let data: StudioCollaboratorsViewModel = { received: [], sent: [], network: [] };
 
   // Premium verificado aquí también: el layout (StudioGate) no protege requests RSC directas.

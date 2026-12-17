@@ -2,9 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useOptimistic, useRef, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { softNavigate } from "@/presentation/studio/query/softNav";
 import { navToSearch, nextNav, type Nav, type NavOption } from "@/presentation/studio/lib/panelNav";
 
-interface Ctx { nav: Nav; pending: boolean; go: (patch: Partial<Nav>) => void }
+interface Ctx { nav: Nav; pending: boolean; go: (patch: Partial<Nav>) => void; /** Vuelve a pedir lo del panel tras crear/borrar un enlace. */ refresh: () => void }
+/** Modo cliente: la URL cambia sin pedir nada al servidor y los datos salen de la caché; `onRefresh` invalida la consulta. */
+export interface SoftNav { pending: boolean; onRefresh: () => void }
 const PanelNavContext = createContext<Ctx | null>(null);
 
 export function usePanelNav(): Ctx {
@@ -18,7 +21,7 @@ export function usePanelNav(): Ctx {
  * sobre el ÚLTIMO estado (una ref), no sobre la última pantalla dibujada: así dos clics rápidos ("90 días" y enseguida otra
  * ficha) no se pisan. La URL se actualiza dentro de una transición: si llega otro toque, el último gana.
  */
-export function PanelNavProvider({ f, d, t, options, children }: { f: Nav["f"]; d: Nav["d"]; t: Nav["t"]; options: NavOption[]; children: ReactNode }) {
+export function PanelNavProvider({ f, d, t, options, children, soft }: { f: Nav["f"]; d: Nav["d"]; t: Nav["t"]; options: NavOption[]; children: ReactNode; soft?: SoftNav }) {
   const router = useRouter();
   const pathname = usePathname();
   const server = useMemo<Nav>(() => ({ f, d, t }), [f, d, t]);
@@ -32,6 +35,7 @@ export function PanelNavProvider({ f, d, t, options, children }: { f: Nav["f"]; 
     (patch: Partial<Nav>) => {
       const next = nextNav(options, latest.current, patch);
       latest.current = next;
+      if (soft) return softNavigate(`${pathname}?${navToSearch(next)}`);
       startTransition(() => {
         setOptimistic(next);
         router.replace(`${pathname}?${navToSearch(next)}`, { scroll: false });
@@ -39,10 +43,11 @@ export function PanelNavProvider({ f, d, t, options, children }: { f: Nav["f"]; 
         router.refresh();
       });
     },
-    [options, pathname, router, setOptimistic],
+    [options, pathname, router, setOptimistic, soft],
   );
 
-  return <PanelNavContext.Provider value={{ nav, pending, go }}>{children}</PanelNavContext.Provider>;
+  const refresh = useCallback(() => (soft ? soft.onRefresh() : router.refresh()), [soft, router]);
+  return <PanelNavContext.Provider value={{ nav, pending: pending || !!soft?.pending, go, refresh }}>{children}</PanelNavContext.Provider>;
 }
 
 /** Atenúa el contenido mientras llega el nuevo, para que se vea que está cargando y no que se "trabó". */

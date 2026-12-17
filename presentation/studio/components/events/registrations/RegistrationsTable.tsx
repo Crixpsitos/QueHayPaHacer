@@ -107,7 +107,6 @@ export function RegistrationsTable({
   const canExport = permissions.export_registrations;
   // Sin contacto el servidor ya manda las respuestas vacías: no mostramos acciones que no llevan a nada.
   const showResponses = withFormResponses && permissions.view_attendee_contact;
-  const hasRowActions = showResponses || canConfirm || canRemove;
   const selectable = canConfirm || canRemove;
   const [local, setLocal] = useState("");
   const router = useRouter();

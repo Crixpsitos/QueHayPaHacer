@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { usePanelNav } from "./PanelNav"
 import { setLinkInvestmentAction } from "@/app/actions/studio/set-link-investment.action"
 import { notify } from "@/presentation/shared/lib/notify"
 import { CopyButton } from "@/presentation/shared/components/CopyButton"
@@ -22,7 +22,7 @@ export function NamedLinksCard({ rows, baseUrl }: { rows: NamedLinkRow[]; baseUr
 }
 
 function Row({ r, baseUrl }: { r: NamedLinkRow; baseUrl: string }) {
-  const router = useRouter()
+  const { refresh } = usePanelNav()
   const [value, setValue] = useState(r.investment === null ? "" : String(r.investment))
   const [pending, start] = useTransition()
   const url = `${baseUrl}/r/${r.code}`
@@ -30,7 +30,7 @@ function Row({ r, baseUrl }: { r: NamedLinkRow; baseUrl: string }) {
     const res = await setLinkInvestmentAction(r.code, value)
     if (!res.success) return notify.error(res.error)
     notify.success(res.investment === null ? "Inversión quitada." : "Inversión guardada.")
-    router.refresh()
+    refresh()
   })
   return (
     <li className="grid grid-cols-1 items-center gap-3 py-3 md:grid-cols-[minmax(0,1.4fr)_90px_90px_130px_minmax(0,1.2fr)]">

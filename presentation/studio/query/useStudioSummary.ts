@@ -17,6 +17,6 @@ export async function fetchSummary(prev: SummaryPayload | undefined, signal?: Ab
 /** El resumen de la cuenta desde caché (memoria + IndexedDB); refresca en segundo plano pasados 5 min. */
 export function useStudioSummary(uid: string) {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: summaryKey(uid), queryFn: ({ signal }) => fetchSummary(qc.getQueryData<SummaryPayload>(summaryKey(uid)), signal) })
+  const q = useQuery({ queryKey: summaryKey(uid), meta: { persist: true }, queryFn: ({ signal }) => fetchSummary(qc.getQueryData<SummaryPayload>(summaryKey(uid)), signal) })
   return { ...q, refetchFresh: () => qc.invalidateQueries({ queryKey: summaryKey(uid) }) }
 }
