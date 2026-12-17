@@ -34,6 +34,8 @@ export class ContractsService {
     private readonly newCode: () => string = () => generateOtp(),
     private readonly newSalt: () => string = () => randomBytes(8).toString("hex"),
     private readonly sources?: ContractSources,
+    /** Dibuja el correo del código; sin esto se usa un HTML mínimo (pruebas). */
+    private readonly renderCodeHtml?: (a: { title: string; intro: string; code: string; minutes: number; reference: string; referenceLabel: string }) => Promise<string>,
   ) {}
 
   private async templateAndQhpa(): Promise<{ tpl: ContractTemplate; q: QhpaBilling }> {
@@ -92,9 +94,11 @@ export class ContractsService {
     if (!canResendOtp(c.otp ?? null, now)) return { ok: false, error: "Espera un minuto para pedir otro código." }
     const code = this.newCode()
     const res = await this.email.send({
-      to: c.party.email, subject: `Tu código para firmar ${c.number}`, fromName: "Contratos",
+      to: c.party.email, subject: `Tu código para firmar ${c.number}`, fromName: "Qué Hay Pa Hacer",
       text: `Tu código para firmar el contrato ${c.number} es ${code}. Vale 10 minutos. Si no lo pediste, ignora este correo.`,
-      html: `<p>Tu código para firmar el contrato <b>${c.number}</b> es:</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${code}</p><p>Vale 10 minutos. Si no lo pediste, ignora este correo.</p>`,
+      html: this.renderCodeHtml
+        ? await this.renderCodeHtml({ title: "Tu código para firmar el contrato", intro: "Pediste firmar un contrato en Qué Hay Pa Hacer. Usa este código para confirmar que eres tú.", code, minutes: 10, reference: c.number, referenceLabel: "Contrato" })
+        : `<p>Tu código para firmar el contrato <b>${c.number}</b> es:</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${code}</p><p>Vale 10 minutos. Si no lo pediste, ignora este correo.</p>`,
       tags: [{ name: "kind", value: "contract_otp" }],
     })
     if (!res.ok) return { ok: false, error: "No pudimos enviar el código. Intenta de nuevo." }

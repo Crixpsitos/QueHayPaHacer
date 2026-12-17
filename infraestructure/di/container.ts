@@ -99,6 +99,7 @@ import { EmailQueueService } from "@/application/services/email/EmailQueueServic
 import { EmailOutboxFirebaseRepository } from "../firebase/repositories/email/EmailOutboxFirebaseRepository";
 import { ResendEmailService } from "../email/ResendEmailService";
 import { renderEmailHtml } from "../email/renderEmail";
+import { renderCodeEmailHtml } from "../email/CodeEmail";
 import { NotificationPrefsService } from "@/application/services/notificationPrefs/NotificationPrefsService";
 import { NotificationPrefsFirebaseRepository } from "../firebase/repositories/notificationPrefs/NotificationPrefsFirebaseRepository";
 import { ActivityStampService } from "@/application/services/activities/ActivityStampService";
@@ -485,7 +486,7 @@ export const createServerContainer = () => {
 
   // correo con Resend (desactivado sin RESEND_API_KEY y EMAIL_FROM) y su cola con tope diario
   const emailService = new ResendEmailService(process.env.RESEND_API_KEY, process.env.EMAIL_FROM);
-  const contractsService = new ContractsService(new ContractsFirebaseRepository(getFirebaseFirestore()), emailService, undefined, undefined, undefined, undefined, new ContractSourcesFirebase(getFirebaseFirestore()));
+  const contractsService = new ContractsService(new ContractsFirebaseRepository(getFirebaseFirestore()), emailService, undefined, undefined, undefined, undefined, new ContractSourcesFirebase(getFirebaseFirestore()), renderCodeEmailHtml);
   const statementService = new StatementService(new StatementFirebaseRepository(getFirebaseFirestore()));
   const paymentMethodsService = new PaymentMethodsService(new PaymentMethodsFirebaseRepository(getFirebaseFirestore()), (uid) => contractsService.list(uid));
   const paymentRequestsService = new PaymentRequestsService(new PaymentRequestsFirebaseRepository(getFirebaseFirestore()), {
