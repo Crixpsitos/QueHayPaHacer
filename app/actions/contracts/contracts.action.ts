@@ -51,12 +51,12 @@ export async function signContractAction(id: string, input: { code: string; read
 }
 
 /** Contratos propios (sin OTP) y si puede cobrar hoy. */
-export async function myContractsAction(): Promise<Res<{ contracts: ContractView[]; canCharge: boolean; email: string }>> {
+export async function myContractsAction(): Promise<Res<{ contracts: ContractView[]; canCharge: boolean; email: string; enabled: boolean }>> {
   const u = await sessionUser()
   if (!u) return NO_SESSION
   try {
     const s = createServerContainer().contractsService
     const [list, canCharge] = await Promise.all([s.list(u.uid), s.canCharge(u.uid)])
-    return { success: true, contracts: list.map(view), canCharge, email: u.email }
+    return { success: true, contracts: list.map(view), canCharge, email: u.email, enabled: process.env.CONTRACTS_ENABLED === "1" }
   } catch (e) { return fail(e, "No se pudieron cargar los contratos.") }
 }

@@ -92,6 +92,10 @@ env:
   value: "1"
   availability:
     - RUNTIME
+- variable: CONTRACTS_ENABLED # contratos y firma electrónica (texto legal con [X] pendientes: en producción NO se define = apagado)
+  value: "1"
+  availability:
+    - RUNTIME
 # - variable: NEXT_PUBLIC_FIREBASE_VAPID_KEY
 #   value: "PEGA_AQUI_LA_CLAVE_PUBLICA_VAPID"
 #   availability: [BUILD, RUNTIME]

@@ -8,9 +8,10 @@ const STATUS: Record<string, string> = { awaiting_signature: "Falta firmar", act
 const fmt = (ms?: number) => (ms ? new Date(ms).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" }) : "—")
 
 export function ContractsView() {
-  const [data, setData] = useState<{ contracts: ContractView[]; canCharge: boolean } | null>(null)
+  const [data, setData] = useState<{ contracts: ContractView[]; canCharge: boolean; enabled: boolean } | null>(null)
   const [tick, setTick] = useState(0)
   useEffect(() => { myContractsAction().then((r) => r.success && setData(r)) }, [tick])
+  if (data && !data.enabled) return <div className="mx-auto max-w-3xl p-6 text-sm text-zinc-600">Los contratos estarán disponibles pronto.</div>
   const signed = data?.contracts.filter((c) => c.status !== "awaiting_signature") ?? []
 
   return (

@@ -28,6 +28,7 @@ import { isQhpaAdmin } from "@/app/lib/sites/qhpaAdmin";
 import { enforcePlanFeatures, moderationFieldsForSubmission, withServerOwnedFields } from "./lib/eventModerationPolicy";
 import { withDefaultEnd } from "./lib/withDefaultEnd";
 import { externalLinkError } from "./lib/externalLink";
+import { contractGateError } from "@/domain/entities/contracts/gate";
 
 type PublishEventActionResult =
   | {
@@ -98,6 +99,15 @@ export async function publishEventAction(
   // Vínculo con un sitio: solo a uno propio del DUEÑO (publicado como dueño y aprobado), y solo si es nuevo o cambia.
   const linkError = await siteLinkError(ownerId, event.location?.siteId, existingEvent?.location?.siteId);
   if (linkError) return { success: false, error: linkError };
+
+  // Cobro por QHPA = contrato vigente del DUEÑO (solo con CONTRACTS_ENABLED=1; los ya publicados con cobro quedan como están).
+  const contractError = contractGateError({
+    enabled: process.env.CONTRACTS_ENABLED === "1",
+    event: { ...event, eventType },
+    existing: existingEvent,
+    hasContract: process.env.CONTRACTS_ENABLED === "1" && (await createServerContainer().contractsService.canCharge(ownerId)),
+  });
+  if (contractError) return { success: false, error: contractError };
 
   // Multi-fecha es exclusivo del plan Premium.
   if (

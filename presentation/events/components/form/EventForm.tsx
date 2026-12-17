@@ -28,6 +28,8 @@ import { Step7Pricing } from "../steps/Step7Pricing";
 import { Step8Review } from "../steps/Step8Review";
 import { StepSessionsManager } from "../steps/StepSessionsManager";
 import { StepCollaborators } from "../steps/StepCollaborators";
+import { StepContract } from "../steps/StepContract";
+import { myContractsAction } from "@/app/actions/contracts/contracts.action";
 import { useAuth } from "@/app/store/auth/AuthContext";
 import { Events } from "@/domain/entities/events/Events";
 import { notify } from "@/presentation/shared/lib/notify";
@@ -67,6 +69,7 @@ type StepKey =
   | "dates"
   | "registration"
   | "pricing"
+  | "contract"
   | "sessions"
   | "collab"
   | "review"
@@ -86,6 +89,7 @@ function computeCompletedSteps(
   values: Partial<FormEventDto>,
   steps: StepDef[],
   sessionCount: number,
+  contractOk = false,
 ): number[] {
   const completed: number[] = [];
   for (let i = 0; i < steps.length; i++) {
@@ -134,6 +138,9 @@ function computeCompletedSteps(
           ((values.price?.amount ?? 0) > 0 &&
             Boolean(values.price?.currency?.trim()));
         break;
+      case "contract":
+        ok = contractOk;
+        break;
       case "sessions":
         ok = sessionCount >= 2;
         break;
@@ -181,6 +188,13 @@ export const EventForm = ({
   // del último paso (Revisión / Promoción). Todo se deriva de `stepDefs`.
   const isPremium = user?.profile?.plan === "premium";
 
+  // «Contrato» aparece solo si el evento cobra por QHPA: pagado + registro en la plataforma.
+  const [needsContract, setNeedsContract] = useState(
+    () => !isMultiDate && initialData?.registrationType === "internal" && initialData?.price?.isFree === false,
+  );
+  const [contractOk, setContractOk] = useState(false);
+  const [contractsOn, setContractsOn] = useState(false);
+
   const stepDefs: StepDef[] = useMemo(() => {
     const collab: StepDef = { key: "collab", label: "Colaboradores", icon: "Users", schema: step8Schema };
     if (isMultiDate) {
@@ -203,8 +217,10 @@ export const EventForm = ({
       { key: "pricing", label: "Precios", icon: "DollarSign", schema: step7Schema },
       { key: "review", label: "Revisión", icon: "CheckCircle", schema: step8Schema },
     ];
-    return isPremium ? [...base.slice(0, 7), collab, base[7]] : base;
-  }, [isMultiDate, isPremium]);
+    const contract: StepDef = { key: "contract", label: "Contrato", icon: "FileSignature", schema: step8Schema };
+    const withContract: StepDef[] = needsContract && contractsOn ? [...base.slice(0, 7), contract, base[7]] : base;
+    return isPremium ? [...withContract.slice(0, -1), collab, withContract[withContract.length - 1]] : withContract;
+  }, [isMultiDate, isPremium, needsContract, contractsOn]);
 
   const stepSchema = useMemo(() => stepDefs.map((s) => s.schema), [stepDefs]);
   const ACTIVE_STEPS = useMemo(
@@ -341,10 +357,18 @@ export const EventForm = ({
   });
 
   useEffect(() => {
+    const sub = form.watch((v) => setNeedsContract(!isMultiDate && v.registrationType === "internal" && v.price?.isFree === false));
+    return () => sub.unsubscribe();
+  }, [form, isMultiDate]);
+  useEffect(() => {
+    if (needsContract) myContractsAction().then((r) => { if (r.success) { setContractsOn(r.enabled); setContractOk(r.canCharge); } });
+  }, [needsContract]);
+
+  useEffect(() => {
     // Se ejecuta una sola vez al montar en modo edición para calcular completitud real.
     // sessionCount=0: el efecto de conteo de sesiones actualizará ese paso al cargar.
     if (mode === "edit" && initialData && !mountedRef.current) {
-      const validSteps = computeCompletedSteps(defaultFormValues, stepDefs, 0);
+      const validSteps = computeCompletedSteps(defaultFormValues, stepDefs, 0, contractOk);
 
       let firstIncomplete = 1;
       let hasIncomplete = false;
@@ -415,6 +439,11 @@ export const EventForm = ({
         '[aria-invalid="true"]',
       );
       firstError?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    if (stepDefs[currentStep - 1]?.key === "contract" && !contractOk) {
+      notify.error("Firma el contrato para poder cobrar este evento.");
       return;
     }
 
@@ -530,6 +559,13 @@ export const EventForm = ({
       return;
     }
 
+    if (needsContract && contractsOn && !contractOk) {
+      notify.error("Firma el contrato para publicar un evento con cobro.");
+      const at = stepDefs.findIndex((d) => d.key === "contract");
+      if (at >= 0) goToStep(at + 1);
+      return;
+    }
+
     const isValid = await form.trigger();
     if (!isValid) {
       const firstError = formRef.current?.querySelector(
@@ -565,6 +601,8 @@ export const EventForm = ({
         return <Step6Registration form={form} />;
       case "pricing":
         return <Step7Pricing form={form} />;
+      case "contract":
+        return <StepContract signed={contractOk} onSigned={() => setContractOk(true)} />;
       case "sessions":
         return <StepSessionsManager form={form} onSaveDraft={handleDraftSubmit} onSessionsChange={setSessionCount} />;
       case "collab":
