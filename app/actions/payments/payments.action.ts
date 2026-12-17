@@ -3,6 +3,7 @@
 import { cookies } from "next/headers"
 import { getTokens } from "next-firebase-auth-edge"
 import { updateTag } from "next/cache"
+import { requireEventPermission } from "@/app/actions/_session"
 import { authConfig } from "@/infraestructure/firebase/config/admin/firebase"
 import { createServerContainer } from "@/infraestructure/di/container"
 import { snapshotDirty, snapshotRegistered } from "@/app/actions/studio/_snapshotHooks"
@@ -54,7 +55,7 @@ export async function submitPaymentProofAction(id: string, path: string): Promis
     if (!r.ok) return { success: false, error: r.error }
     try {
       const ev = await c.eventsService.getEventById(r.request.eventId)
-      if (ev?.author?.id) await c.notifyUser(ev.author.id, { ...eventRegistrationNotification({ title: ev.title, ref: ev.slug || ev.id, who: u.name.slice(0, 40) }), title: `${u.name.slice(0, 40)} subió un comprobante de pago`, body: `Revísalo y apruébalo en «${ev.title}» (código ${r.request.code}).`, href: `/p/${r.approveToken}` }, `paysub_${r.request.id}`)
+      if (ev?.author?.id) await c.notifyUser(ev.author.id, { ...eventRegistrationNotification({ title: ev.title, ref: ev.slug || ev.id, who: u.name.slice(0, 40) }), title: `${u.name.slice(0, 40)} subió un comprobante de pago`, body: `Revísalo y apruébalo en «${ev.title}» (código ${r.request.code}).`, href: `/p/${r.approveToken}` }, `paysub_${r.request.id}_${r.request.proofAt ?? 0}`)
     } catch { /* el aviso nunca rompe el pago */ }
     return { success: true, payment: buyerView(r.request) }
   } catch (e) { return fail(e, "No se pudo enviar el comprobante.") }
@@ -73,25 +74,35 @@ export async function reportPaymentMethodAction(paymentId: string, methodId: str
     const c = createServerContainer()
     const p = await c.paymentRequestsService.forBuyer(u.uid, String(paymentId))
     if (!p) return { success: false, error: "No encontramos ese pago." }
-    const ok = await c.paymentMethodsService.report(u.uid, String(methodId))
+    const ok = await (p.effective === "in_review" || p.effective === "approved") ? await c.paymentMethodsService.report(u.uid, String(methodId), p.ownerUid) : false
     return ok ? { success: true } : { success: false, error: "No pudimos registrar tu reporte." }
   } catch (e) { return fail(e, "No se pudo enviar el reporte.") }
 }
 
-// ── Organizador ───────────────────────────────────────────────────────────────────────────────────────────────────
-export type OwnerPayment = Pick<PaymentRequest, "id" | "code" | "buyerName" | "amount" | "tier" | "createdAt" | "proofAt" | "reviewNote"> & { status: PaymentRequest["status"]; hasProof: boolean }
+// ── Organizador (dueño o editor del evento: permiso `manage_payments`) ───────────────────────────────────────────
+export type OwnerPayment = Pick<PaymentRequest, "id" | "code" | "buyerName" | "amount" | "tier" | "createdAt" | "proofAt" | "reviewNote" | "refundNote"> & { status: PaymentRequest["status"]; hasProof: boolean }
+
+/** Dueño del evento si quien llama puede gestionar sus pagos (dueño o editor); si no, null. */
+async function payerOwner(paymentId: string): Promise<{ ownerUid: string } | null> {
+  const eventId = await createServerContainer().paymentRequestsService.eventIdOf(String(paymentId))
+  const a = eventId ? await requireEventPermission(eventId, "manage_payments") : null
+  return a ? { ownerUid: a.ownerId } : null
+}
+const NO_PERMISSION = { success: false as const, error: "No tienes permiso para gestionar estos pagos." }
 
 export async function eventPaymentsAction(eventId: string): Promise<Res<{ payments: OwnerPayment[] }>> {
   const u = await me(); if (!u) return NO_SESSION
+  const a = await requireEventPermission(String(eventId), "manage_payments")
+  if (!a) return NO_PERMISSION
   try {
-    const list = await createServerContainer().paymentRequestsService.listForOwner(u.uid, String(eventId))
-    return { success: true, payments: list.map((r) => ({ id: r.id, code: r.code, buyerName: r.buyerName, amount: r.amount, tier: r.tier, createdAt: r.createdAt, proofAt: r.proofAt, reviewNote: r.reviewNote, status: r.effective, hasProof: !!r.proofPath })) }
+    const list = await createServerContainer().paymentRequestsService.listForOwner(a.ownerId, String(eventId))
+    return { success: true, payments: list.map((r) => ({ id: r.id, code: r.code, buyerName: r.buyerName, amount: r.amount, tier: r.tier, createdAt: r.createdAt, proofAt: r.proofAt, reviewNote: r.reviewNote, refundNote: r.refundNote, status: r.effective, hasProof: !!r.proofPath })) }
   } catch (e) { return fail(e, "No se pudieron cargar los pagos.") }
 }
 
 export async function paymentProofUrlAction(id: string): Promise<Res<{ url: string }>> {
-  const u = await me(); if (!u) return NO_SESSION
-  const r = await createServerContainer().paymentRequestsService.proofUrl(u.uid, String(id))
+  const o = await payerOwner(id); if (!o) return NO_PERMISSION
+  const r = await createServerContainer().paymentRequestsService.proofUrl(o.ownerUid, String(id))
   return r.ok ? { success: true, url: r.url } : { success: false, error: r.error }
 }
 
@@ -110,26 +121,38 @@ async function afterApprove(c: Container, ownerUid: string, q: PaymentRequest, w
 }
 
 export async function approvePaymentAction(id: string): Promise<Res<{ waitlisted: boolean }>> {
-  const u = await me(); if (!u) return NO_SESSION
+  const o = await payerOwner(id); if (!o) return NO_PERMISSION
   try {
     const c = createServerContainer()
-    const r = await c.paymentRequestsService.approve(u.uid, String(id))
+    const r = await c.paymentRequestsService.approve(o.ownerUid, String(id))
     if (!r.ok) return { success: false, error: r.error }
-    await afterApprove(c, u.uid, r.request, r.waitlisted)
+    await afterApprove(c, o.ownerUid, r.request, r.waitlisted)
     return { success: true, waitlisted: r.waitlisted }
   } catch (e) { return fail(e, "No se pudo aprobar el pago.") }
 }
 
 export async function askAnotherProofAction(id: string, reason: string): Promise<Res> {
-  const u = await me(); if (!u) return NO_SESSION
-  const r = await createServerContainer().paymentRequestsService.askAgain(u.uid, String(id), String(reason ?? ""))
+  const o = await payerOwner(id); if (!o) return NO_PERMISSION
+  const r = await createServerContainer().paymentRequestsService.askAgain(o.ownerUid, String(id), String(reason ?? ""))
   return r.ok ? { success: true } : { success: false, error: r.error }
 }
 
 export async function rejectPaymentAction(id: string, reason: string): Promise<Res> {
-  const u = await me(); if (!u) return NO_SESSION
-  const r = await createServerContainer().paymentRequestsService.reject(u.uid, String(id), String(reason ?? ""))
+  const o = await payerOwner(id); if (!o) return NO_PERMISSION
+  const r = await createServerContainer().paymentRequestsService.reject(o.ownerUid, String(id), String(reason ?? ""))
   return r.ok ? { success: true } : { success: false, error: r.error }
+}
+
+/** El reembolso lo entrega el organizador por su cuenta (contacto directo); aquí solo queda el estado, el cupo y la comisión. */
+export async function refundPaymentAction(id: string, note: string): Promise<Res> {
+  const o = await payerOwner(id); if (!o) return NO_PERMISSION
+  try {
+    const c = createServerContainer()
+    const r = await c.paymentRequestsService.refund(o.ownerUid, String(id), String(note ?? ""))
+    if (!r.ok) return { success: false, error: r.error }
+    await afterApprove(c, o.ownerUid, r.request, true) // cachés y Studio al día (sin aviso de inscripción)
+    return { success: true }
+  } catch (e) { return fail(e, "No se pudo marcar el reembolso.") }
 }
 
 // ── Enlace de un solo uso (sin sesión): el token ES la credencial; vale 72 h y se gasta al decidir ───────────────

@@ -23,19 +23,20 @@ export type TeamAction =
   | "edit_event"
   | "publish_event" // publicar/republicar: quien publica firma la declaración del autor
   | "delete_event"
-  | "manage_team";
+  | "manage_team"
+  | "manage_payments"; // aprobar, pedir otro comprobante, rechazar y marcar reembolsos
 
 const ALL: TeamAction[] = [
   "view_event_studio", "view_stats", "view_registrations", "view_attendee_contact", "export_registrations",
   "scan_attendance", "confirm_attendance", "remove_participant", "edit_event", "publish_event",
-  "delete_event", "manage_team",
+  "delete_event", "manage_team", "manage_payments",
 ];
 
 const MATRIX: Record<EventAccessRole, readonly TeamAction[]> = {
   owner: ALL,
   editor: [
     "view_event_studio", "view_stats", "view_registrations", "view_attendee_contact", "export_registrations",
-    "scan_attendance", "confirm_attendance", "remove_participant", "edit_event", "publish_event",
+    "scan_attendance", "confirm_attendance", "remove_participant", "edit_event", "publish_event", "manage_payments",
   ],
   viewer: ["view_event_studio", "view_stats", "view_registrations"],
   checkin: ["view_event_studio", "view_registrations", "scan_attendance", "confirm_attendance"],

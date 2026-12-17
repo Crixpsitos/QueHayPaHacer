@@ -6,19 +6,21 @@ import type { PaymentRequest } from "@/domain/entities/payments/paymentRequest"
 const NOW = 1_000_000
 function setup(over: Partial<PaymentDeps> = {}) {
   const db = new Map<string, PaymentRequest>(); let n = 0
-  const sales: unknown[] = []; const registered: unknown[] = []
+  const sales: unknown[] = []; const registered: unknown[] = []; const log: string[] = []
   const repo: PaymentsRepo = {
     create: async (r) => { db.set(r.id, r) }, get: async (id) => db.get(id) ?? null, update: async (id, p) => { db.set(id, { ...db.get(id)!, ...p }) },
+    claim: async (id, from, p) => { const c = db.get(id); if (!c || c.status !== from) return false; db.set(id, { ...c, ...p }); return true },
     findByTokenHash: async (h) => [...db.values()].find((r) => r.approveTokenHash === h) ?? null,
     listByEvent: async (e) => [...db.values()].filter((r) => r.eventId === e), findOpen: async (b, e) => [...db.values()].find((r) => r.buyerUid === b && r.eventId === e && (r.status === "awaiting_proof" || r.status === "in_review")) ?? null,
   }
   const deps: PaymentDeps = {
     event: async () => ({ id: "e1", title: "Jazz", ownerUid: "org", endDate: NOW + 1e9, price: { isFree: false, amount: 40000 } }),
     canCharge: async () => true, activeMethods: async () => [{ id: "m1", kind: "nequi", holderName: "Ana Gómez", phone: "3001234567" }],
-    register: async (x) => { registered.push(x); return "registered" }, recordSale: async (s) => { sales.push(s) },
+    seat: { hold: async () => { log.push("hold"); return "held" }, confirm: async (x) => { registered.push(x); return "registered" }, release: async () => { log.push("release") }, refund: async () => { log.push("refund") } },
+    recordSale: async (s) => { sales.push(s) }, voidSale: async () => { log.push("void") },
     signUpload: async (p) => `https://up/${p}`, signRead: async (p) => `https://read/${p}`, ...over,
   }
-  return { svc: new PaymentRequestsService(repo, deps, () => NOW, () => `r${++n}`, () => "QH-AAAAA"), db, sales, registered }
+  return { svc: new PaymentRequestsService(repo, deps, () => NOW, () => `r${++n}`, () => "QH-AAAAA"), db, sales, registered, log }
 }
 
 test("start: toma el valor del precio del evento, nunca del cliente; reutiliza una solicitud abierta", async () => {
@@ -75,4 +77,24 @@ test("enlace de un solo uso: aprueba sin sesión, no sirve dos veces ni vencido 
   const s2 = await svc.submitProof("b2", id2, up2.ok ? up2.path : "")
   db.set(id2, { ...db.get(id2)!, approveTokenExpires: 1 })
   assert.equal((await svc.approveByToken(s2.ok ? s2.approveToken : "")).ok, false)
+})
+
+test("cupo apartado: sin cupos no se crea el pago; al rechazar se libera", async () => {
+  const full = setup({ seat: { hold: async () => "full", confirm: async () => "registered", release: async () => {}, refund: async () => {} } })
+  assert.equal((await full.svc.start("b", { name: "L", email: "x@x.co" }, { eventId: "e1" })).ok, false)
+  const { svc, log } = setup(); const r = await svc.start("buyer", { name: "L", email: "x@x.co" }, { eventId: "e1" }); const id = r.ok ? r.request.id : ""
+  assert.deepEqual(log, ["hold"])
+  const up = await svc.proofUploadUrl("buyer", id, { contentType: "image/png", size: 10 }); await svc.submitProof("buyer", id, up.ok ? up.path : "")
+  await svc.reject("org", id, "x")
+  assert.ok(log.includes("release"))
+})
+test("reembolso: solo el organizador, solo pagos aprobados; libera cupo y anula la venta", async () => {
+  const { svc, log } = setup(); const r = await svc.start("buyer", { name: "L", email: "x@x.co" }, { eventId: "e1" }); const id = r.ok ? r.request.id : ""
+  assert.equal((await svc.refund("org", id, "x")).ok, false) // aún no aprobado
+  const up = await svc.proofUploadUrl("buyer", id, { contentType: "image/png", size: 10 }); await svc.submitProof("buyer", id, up.ok ? up.path : ""); await svc.approve("org", id)
+  assert.equal((await svc.refund("intruso", id, "x")).ok, false)
+  const ok = await svc.refund("org", id, "Devuelto por Nequi")
+  assert.equal(ok.ok && ok.request.status, "refunded")
+  assert.ok(log.includes("refund") && log.includes("void"))
+  assert.equal((await svc.refund("org", id, "otra vez")).ok, false)
 })

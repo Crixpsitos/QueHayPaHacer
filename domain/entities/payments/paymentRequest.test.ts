@@ -26,5 +26,7 @@ test("transiciones permitidas", () => {
   assert.equal(canTransition("in_review", "approved"), true)
   assert.equal(canTransition("in_review", "awaiting_proof"), true)
   assert.equal(canTransition("approved", "rejected"), false)
+  assert.equal(canTransition("approved", "refunded"), true)
+  assert.equal(canTransition("refunded", "approved"), false)
   assert.equal(canTransition("awaiting_proof", "approved"), false)
 })

@@ -72,8 +72,8 @@ export class ContractsService {
       const { tpl, q } = await this.templateAndQhpa()
       const text = renderContractText(tpl, pending.number, party, q)
       const next = { party, text, textHash: sha256Hex(text), verifyCode: verifyCodeOf(sha256Hex(text)), templateId: tpl.id, templateVersion: tpl.version }
-      await this.repo.update(pending.id, { ...next, audit: [...pending.audit, { at: now, event: "datos_actualizados" }] })
-      return { ...pending, ...next }
+      await this.repo.update(pending.id, { ...next, otp: undefined, audit: [...pending.audit, { at: now, event: "datos_actualizados" }] })
+      return { ...pending, ...next, otp: undefined }
     }
     const { tpl, q } = await this.templateAndQhpa()
     const number = contractNumber(new Date(now).getUTCFullYear(), await this.repo.nextSeq(new Date(now).getUTCFullYear()))

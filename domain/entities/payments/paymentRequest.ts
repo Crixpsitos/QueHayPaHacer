@@ -1,4 +1,4 @@
-export type PaymentStatus = "awaiting_proof" | "in_review" | "approved" | "rejected" | "expired"
+export type PaymentStatus = "awaiting_proof" | "in_review" | "approved" | "rejected" | "expired" | "refunded"
 /** Horas que la persona tiene para pagar y subir el comprobante (se resuelve al consultar, sin tareas programadas). */
 export const HOLD_HOURS = 24
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024
@@ -10,7 +10,7 @@ export interface PaymentRequest {
   tier: string | null; amount: number
   createdAt: number; expiresAt: number
   proofPath?: string; proofAt?: number
-  reviewedAt?: number; reviewNote?: string
+  reviewedAt?: number; reviewNote?: string; refundedAt?: number; refundNote?: string
   /** Enlace de un solo uso para aprobar sin iniciar sesión: solo se guarda el hash. */
   approveTokenHash?: string; approveTokenExpires?: number
 }
@@ -36,9 +36,12 @@ export function proofError(contentType: string, size: number): string | null {
 const NEXT: Record<PaymentStatus, PaymentStatus[]> = {
   awaiting_proof: ["in_review", "expired"],
   in_review: ["approved", "rejected", "awaiting_proof"],
-  approved: [], rejected: [], expired: ["awaiting_proof"],
+  approved: ["refunded"], rejected: [], expired: ["awaiting_proof"], refunded: [],
 }
 export const canTransition = (from: PaymentStatus, to: PaymentStatus) => NEXT[from].includes(to)
 
 /** Vigencia del enlace de aprobación sin login. */
 export const APPROVE_LINK_HOURS = 72
+
+/** Mientras el organizador revisa un comprobante, el cupo sigue apartado este tiempo. */
+export const REVIEW_HOLD_HOURS = 72

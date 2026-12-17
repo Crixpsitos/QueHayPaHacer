@@ -12,6 +12,16 @@ export class PaymentRequestsFirebaseRepository implements PaymentsRepo {
     const body = Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v === undefined ? FieldValue.delete() : v]))
     await this.col().doc(id).update(body)
   }
+  async claim(id: string, from: PaymentRequest["status"], patch: Partial<PaymentRequest>) {
+    const ref = this.col().doc(id)
+    const body = Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v === undefined ? FieldValue.delete() : v]))
+    return this.db.runTransaction(async (tx) => {
+      const s = await tx.get(ref)
+      if (!s.exists || s.get("status") !== from) return false
+      tx.update(ref, body)
+      return true
+    })
+  }
   async listByEvent(eventId: string) { return (await this.col().where("eventId", "==", eventId).limit(500).get()).docs.map((d) => d.data() as PaymentRequest) }
   async findByTokenHash(hash: string) { const s = await this.col().where("approveTokenHash", "==", hash).limit(1).get(); return s.empty ? null : (s.docs[0].data() as PaymentRequest) }
   async findOpen(buyerUid: string, eventId: string, sessionId?: string) {

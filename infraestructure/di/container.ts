@@ -120,6 +120,7 @@ import { PaymentMethodsFirebaseRepository } from "@/infraestructure/firebase/rep
 import { StatementService } from "@/application/services/commissions/StatementService";
 import { StatementFirebaseRepository } from "@/infraestructure/firebase/repositories/commissions/StatementFirebaseRepository";
 import { PaymentRequestsService } from "@/application/services/payments/PaymentRequestsService";
+import { PaymentSeatsFirebaseRepository } from "@/infraestructure/firebase/repositories/payments/PaymentSeatsFirebaseRepository";
 import { PaymentRequestsFirebaseRepository } from "@/infraestructure/firebase/repositories/payments/PaymentRequestsFirebaseRepository";
 import { ContractsService } from "@/application/services/contracts/ContractsService";
 import { ContractSourcesFirebase } from "@/infraestructure/firebase/repositories/contracts/ContractSourcesFirebase";
@@ -494,15 +495,9 @@ export const createServerContainer = () => {
     },
     canCharge: (uid) => contractsService.canCharge(uid),
     activeMethods: async (uid) => (await paymentMethodsService.list(uid)).filter((m) => m.active),
-    register: async (x) => {
-      const placed = await eventRegistrationService.registerUserToEvent({ userId: x.buyerUid, eventId: x.eventId, ...(x.sessionId ? { sessionId: x.sessionId } : {}), name: x.buyerName, email: x.buyerEmail, registrationType: "internal" });
-      if (placed === "registered") {
-        const base = x.sessionId ? getFirebaseFirestore().collection("events").doc(x.eventId).collection("sessions").doc(x.sessionId) : getFirebaseFirestore().collection("events").doc(x.eventId);
-        await base.collection("registrations").doc(x.buyerUid).update({ tier: x.tier, paidAmount: x.amount, paymentId: x.paymentId });
-      }
-      return placed;
-    },
+    seat: new PaymentSeatsFirebaseRepository(getFirebaseFirestore()),
     recordSale: async (s) => { await getFirebaseFirestore().collection("commissionSales").doc(s.id).set({ ownerUid: s.ownerUid, eventId: s.eventId, eventTitle: s.eventTitle, amount: s.amount, eventEnd: s.eventEnd, createdAt: Date.now() }); },
+    voidSale: async (id) => { await getFirebaseFirestore().collection("commissionSales").doc(id).set({ refunded: true }, { merge: true }); },
     signUpload: (path, contentType) => storageService.generateSignedUrl(path, false, contentType),
     signRead: (path) => storageService.generateReadUrl(path),
   });

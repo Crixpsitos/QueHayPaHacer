@@ -1,10 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { approvePaymentAction, askAnotherProofAction, eventPaymentsAction, paymentProofUrlAction, rejectPaymentAction, type OwnerPayment } from "@/app/actions/payments/payments.action"
+import { approvePaymentAction, askAnotherProofAction, eventPaymentsAction, paymentProofUrlAction, refundPaymentAction, rejectPaymentAction, type OwnerPayment } from "@/app/actions/payments/payments.action"
 
 const cop = (n: number) => `$${Math.round(n).toLocaleString("es-CO")}`
-const STATUS: Record<string, [string, string]> = { awaiting_proof: ["Esperando comprobante", "bg-zinc-100 text-zinc-700"], in_review: ["Por revisar", "bg-amber-50 text-amber-800"], approved: ["Aprobado", "bg-emerald-50 text-emerald-800"], rejected: ["Rechazado", "bg-red-50 text-red-800"], expired: ["Vencido", "bg-zinc-100 text-zinc-500"] }
+const STATUS: Record<string, [string, string]> = { awaiting_proof: ["Esperando comprobante", "bg-zinc-100 text-zinc-700"], in_review: ["Por revisar", "bg-amber-50 text-amber-800"], approved: ["Aprobado", "bg-emerald-50 text-emerald-800"], rejected: ["Rechazado", "bg-red-50 text-red-800"], refunded: ["Reembolsado", "bg-blue-50 text-blue-800"], expired: ["Vencido", "bg-zinc-100 text-zinc-500"] }
 const REASONS = ["El monto no coincide", "El comprobante no se ve", "Aún no me llega el dinero", "Otro motivo"]
 type Tab = "review" | "approved" | "all"
 
@@ -50,6 +50,10 @@ export function PaymentsReview({ eventId }: { eventId: string }) {
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}`}>{label}</span>
               </div>
               {p.reviewNote && <div className="mt-1 text-xs text-zinc-500">Nota: {p.reviewNote}</div>}
+              {p.refundNote && <div className="mt-1 text-xs text-zinc-500">Reembolso: {p.refundNote}</div>}
+              {p.status === "approved" && (
+                <div className="mt-3"><button className="rounded-full border border-zinc-200 px-3 py-1.5 font-semibold" onClick={() => { const n = window.prompt("¿Cómo le devolviste el dinero? (ej. Nequi, efectivo). Se libera su cupo y deja de contar en tu comisión."); if (n !== null) void run(p.id, () => refundPaymentAction(p.id, n)) }}>Marcar como reembolsado</button></div>
+              )}
               {p.status === "in_review" && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {p.hasProof && <button className="rounded-full border border-zinc-200 px-3 py-1.5 font-semibold" onClick={() => open(p.id)}>Ver comprobante</button>}

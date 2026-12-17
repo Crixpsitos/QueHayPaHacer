@@ -37,9 +37,16 @@ test("no deja borrar el método de otra persona", async () => {
 test("2 reportes de personas distintas dejan el método en revisión", async () => {
   const { svc } = setup()
   const r = await svc.save("u1", { kind: "nequi", holderName: "Ana María Gómez Ruiz", phone: "3001234567" }); const id = r.ok ? r.method.id : ""
-  await svc.report("b1", id); await svc.report("b1", id)
+  await svc.report("b1", id, "u1"); await svc.report("b1", id, "u1")
   assert.equal((await svc.list("u1"))[0].active, true)
-  await svc.report("b2", id)
+  await svc.report("b2", id, "u1")
   assert.equal((await svc.list("u1"))[0].active, false)
-  assert.equal(await svc.report("u1", id), false)
+  assert.equal(await svc.report("u1", id, "u1"), false)
+})
+
+test("no se puede reportar el método de otro organizador ni guardar un tipo inventado", async () => {
+  const { svc } = setup()
+  const r = await svc.save("u1", { kind: "nequi", holderName: "Ana María Gómez Ruiz", phone: "3001234567" }); const id = r.ok ? r.method.id : ""
+  assert.equal(await svc.report("b1", id, "otro-organizador"), false)
+  assert.equal((await svc.save("u1", { kind: "inventado" as never, holderName: "Ana María Gómez Ruiz" })).ok, false)
 })

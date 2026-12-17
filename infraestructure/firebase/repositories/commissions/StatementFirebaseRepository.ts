@@ -10,7 +10,7 @@ export class StatementFirebaseRepository implements StatementRepo {
   constructor(private readonly db: Firestore) {}
   async sales(ownerUid: string): Promise<Sale[]> {
     const s = await this.db.collection("commissionSales").where("ownerUid", "==", ownerUid).get()
-    return s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Sale, "id">) }))
+    return s.docs.filter((d) => d.get("refunded") !== true).map((d) => ({ id: d.id, ...(d.data() as Omit<Sale, "id">) }))
   }
   async settlements(ownerUid: string): Promise<Settlement[]> {
     const s = await this.db.collection("commissionPayments").where("ownerUid", "==", ownerUid).get()

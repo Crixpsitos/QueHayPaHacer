@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto"
-import { APPROVE_LINK_HOURS, HOLD_HOURS, canTransition, effectiveStatus, newPaymentCode, proofError, type PaymentRequest } from "@/domain/entities/payments/paymentRequest"
+import { APPROVE_LINK_HOURS, HOLD_HOURS, REVIEW_HOLD_HOURS, canTransition, effectiveStatus, newPaymentCode, proofError, type PaymentRequest } from "@/domain/entities/payments/paymentRequest"
 import { resolvePayment } from "@/domain/entities/EventRegistration/payment"
 import { chargesThroughQhpa } from "@/domain/entities/contracts/gate"
 import type { PaymentMethod } from "@/domain/entities/payments/paymentMethod"
@@ -8,17 +8,29 @@ export interface PaymentsRepo {
   create(r: PaymentRequest): Promise<void>
   get(id: string): Promise<PaymentRequest | null>
   update(id: string, patch: Partial<PaymentRequest>): Promise<void>
+  /** Cambio de estado atómico: solo si sigue en `from`. false = otro ya lo decidió (doble clic, panel + enlace a la vez). */
+  claim(id: string, from: PaymentRequest["status"], patch: Partial<PaymentRequest>): Promise<boolean>
   listByEvent(eventId: string): Promise<PaymentRequest[]>
   findByTokenHash(hash: string): Promise<PaymentRequest | null>
   findOpen(buyerUid: string, eventId: string, sessionId?: string): Promise<PaymentRequest | null>
 }
 export interface EventLite { id: string; title: string; ownerUid: string; endDate: number; price: { isFree?: boolean; amount?: number; tiers?: { name: string; amount: number }[] }; eventType?: string; registrationType?: string }
+export interface SeatKey { eventId: string; sessionId?: string; userId: string }
 export interface PaymentDeps {
   event(id: string): Promise<EventLite | null>
   canCharge(ownerUid: string): Promise<boolean>
   activeMethods(ownerUid: string): Promise<PaymentMethod[]>
-  register(x: { buyerUid: string; buyerName: string; buyerEmail: string; eventId: string; sessionId?: string; tier: string | null; amount: number; paymentId: string }): Promise<"registered" | "waitlist">
+  /** Cupo apartado para quien va a pagar (cuenta como ocupado pero no como inscrito hasta que se apruebe). */
+  seat: {
+    hold(x: SeatKey & { name: string; email: string }, until: number): Promise<"held" | "full">
+    /** Pasa de apartado a inscrito con su pago; si el apartado se perdió, se inscribe normal (o queda en espera). */
+    confirm(x: SeatKey & { name: string; email: string; tier: string | null; amount: number; paymentId: string }): Promise<"registered" | "waitlist">
+    release(x: SeatKey): Promise<void>
+    /** Reembolso: la persona deja de estar inscrita y se libera el cupo. */
+    refund(x: SeatKey): Promise<void>
+  }
   recordSale(s: { id: string; ownerUid: string; eventId: string; eventTitle: string; amount: number; eventEnd: number }): Promise<void>
+  voidSale(id: string): Promise<void>
   signUpload(path: string, contentType: string): Promise<string>
   signRead(path: string): Promise<string>
 }
@@ -49,6 +61,8 @@ export class PaymentRequestsService {
     if (!can || methods.length === 0) return { ok: false, error: "El organizador aún no tiene el cobro listo." }
     const open = await this.repo.findOpen(buyerUid, i.eventId, i.sessionId)
     if (open && effectiveStatus(open, this.now()) !== "expired") return { ok: true, request: open, methods }
+    const until = this.now() + HOLD_HOURS * 3_600_000
+    if ((await this.d.seat.hold({ eventId: i.eventId, sessionId: i.sessionId, userId: buyerUid, name: buyer.name, email: buyer.email }, until)) === "full") return { ok: false, error: "Este evento ya no tiene cupos." }
     const request: PaymentRequest = {
       id: this.newId(), code: this.newCode(), status: "awaiting_proof", eventId: i.eventId, ...(i.sessionId ? { sessionId: i.sessionId } : {}),
       buyerUid, buyerName: buyer.name.slice(0, 60), buyerEmail: buyer.email, ownerUid: ev.ownerUid, tier: pay.tier, amount: pay.amountCop,
@@ -81,6 +95,7 @@ export class PaymentRequestsService {
     if (!canTransition(effectiveStatus(r, this.now()), "in_review")) return { ok: false, error: "Este pago ya no espera comprobante." }
     const approveToken = randomBytes(32).toString("base64url")
     const patch = { status: "in_review" as const, proofPath: path, proofAt: this.now(), approveTokenHash: hashToken(approveToken), approveTokenExpires: this.now() + APPROVE_LINK_HOURS * 3_600_000 }
+    await this.d.seat.hold({ eventId: r.eventId, sessionId: r.sessionId, userId: r.buyerUid, name: r.buyerName, email: r.buyerEmail }, this.now() + REVIEW_HOLD_HOURS * 3_600_000)
     await this.repo.update(id, patch)
     return { ok: true, request: { ...r, ...patch }, approveToken }
   }
@@ -105,9 +120,11 @@ export class PaymentRequestsService {
     if (!r) return { ok: false, error: "No encontramos ese pago." }
     if (r.status !== "in_review" || !r.proofPath) return { ok: false, error: "Solo se aprueba un pago que ya tiene comprobante." }
     const ev = await this.d.event(r.eventId)
-    const placed = await this.d.register({ buyerUid: r.buyerUid, buyerName: r.buyerName, buyerEmail: r.buyerEmail, eventId: r.eventId, ...(r.sessionId ? { sessionId: r.sessionId } : {}), tier: r.tier, amount: r.amount, paymentId: r.id })
     const patch = { status: "approved" as const, reviewedAt: this.now(), ...BURN }
-    await this.repo.update(id, patch)
+    if (!(await this.repo.claim(id, "in_review", patch))) return { ok: false, error: "Este pago ya fue revisado." }
+    let placed: "registered" | "waitlist"
+    try { placed = await this.d.seat.confirm({ eventId: r.eventId, sessionId: r.sessionId, userId: r.buyerUid, name: r.buyerName, email: r.buyerEmail, tier: r.tier, amount: r.amount, paymentId: r.id }) }
+    catch (e) { await this.repo.update(id, { status: "in_review" }); throw e }
     await this.d.recordSale({ id: r.id, ownerUid, eventId: r.eventId, eventTitle: ev?.title ?? "Evento", amount: r.amount, eventEnd: ev?.endDate ?? this.now() })
     return { ok: true, request: { ...r, ...patch }, waitlisted: placed === "waitlist" }
   }
@@ -117,7 +134,8 @@ export class PaymentRequestsService {
     if (!r) return { ok: false, error: "No encontramos ese pago." }
     if (!canTransition(r.status, "awaiting_proof") || r.status !== "in_review") return { ok: false, error: "Este pago no está en revisión." }
     const patch = { status: "awaiting_proof" as const, ...BURN, reviewNote: reason.slice(0, 160), expiresAt: this.now() + HOLD_HOURS * 3_600_000, proofPath: undefined, proofAt: undefined }
-    await this.repo.update(id, patch)
+    if (!(await this.repo.claim(id, "in_review", patch))) return { ok: false, error: "Este pago ya fue revisado." }
+    await this.d.seat.hold({ eventId: r.eventId, sessionId: r.sessionId, userId: r.buyerUid, name: r.buyerName, email: r.buyerEmail }, patch.expiresAt)
     return { ok: true, request: { ...r, ...patch } }
   }
 
@@ -126,9 +144,25 @@ export class PaymentRequestsService {
     if (!r) return { ok: false, error: "No encontramos ese pago." }
     if (!canTransition(r.status, "rejected")) return { ok: false, error: "Este pago no está en revisión." }
     const patch = { status: "rejected" as const, ...BURN, reviewNote: reason.slice(0, 160), reviewedAt: this.now() }
-    await this.repo.update(id, patch)
+    if (!(await this.repo.claim(id, "in_review", patch))) return { ok: false, error: "Este pago ya fue revisado." }
+    await this.d.seat.release({ eventId: r.eventId, sessionId: r.sessionId, userId: r.buyerUid })
     return { ok: true, request: { ...r, ...patch } }
   }
+
+  /** Reembolso: lo entrega el organizador por su contacto; aquí solo queda el estado, se libera el cupo y la venta deja de generar comisión. */
+  async refund(ownerUid: string, id: string, note: string): Promise<R<{ request: PaymentRequest }>> {
+    const r = await this.owned(ownerUid, id)
+    if (!r) return { ok: false, error: "No encontramos ese pago." }
+    if (!canTransition(r.status, "refunded")) return { ok: false, error: "Solo se reembolsa un pago aprobado." }
+    const patch = { status: "refunded" as const, refundedAt: this.now(), refundNote: note.slice(0, 160) }
+    if (!(await this.repo.claim(id, "approved", patch))) return { ok: false, error: "Este pago ya fue reembolsado." }
+    await this.d.seat.refund({ eventId: r.eventId, sessionId: r.sessionId, userId: r.buyerUid })
+    await this.d.voidSale(r.id)
+    return { ok: true, request: { ...r, ...patch } }
+  }
+
+  /** Evento de un pago (para validar el permiso del equipo antes de actuar). */
+  async eventIdOf(id: string): Promise<string | null> { return (await this.repo.get(id))?.eventId ?? null }
 
   // ── Enlace de un solo uso (sin iniciar sesión) ────────────────────────────────────────────────────────────────
   /** Solicitud a la que da acceso el enlace: existe, no venció y sigue en revisión. */

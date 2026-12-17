@@ -15,7 +15,7 @@ export async function externalLinkError(
   freeOnly: boolean = process.env.EXTERNAL_FREE_ONLY === "1",
 ): Promise<string | null> {
   if (registrationType !== "external") return null
-  if (freeOnly && price && price.isFree === false) return EXTERNAL_PRICE_MESSAGE
+  if (freeOnly && price && (price.isFree === false || (price.amount ?? 0) > 0)) return EXTERNAL_PRICE_MESSAGE
   if (!externalUrl?.trim()) return null
   const first = checkExternalUrl(externalUrl)
   if (!first.ok) return first.reason === "payment" ? PAYMENT_MESSAGE : INVALID_MESSAGE

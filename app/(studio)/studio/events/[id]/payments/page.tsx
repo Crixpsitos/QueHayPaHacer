@@ -6,7 +6,7 @@ export const metadata = { title: "Pagos por revisar" }
 
 export default async function EventPaymentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const access = await requireEventPermission(id, "view_event_studio")
+  const access = await requireEventPermission(id, "manage_payments")
   if (!access) notFound()
   return <PaymentsReview eventId={id} />
 }
