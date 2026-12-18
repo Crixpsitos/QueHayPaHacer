@@ -29,7 +29,7 @@ export interface MessagingDeps {
 }
 export interface SendResult { id: string; recipients: number; skipped: number; truncated: boolean }
 
-const toRenderEvent = (e: OwnerEvent): RenderEvent => ({ id: e.id, title: e.title, when: when.format(new Date(e.startMs)), place: e.venue ?? "", startMs: e.startMs, href: `/eventos/${e.id}` })
+const toRenderEvent = (e: OwnerEvent): RenderEvent => ({ id: e.id, title: e.title, when: when.format(new Date(e.startMs)), place: e.venue ?? "", imageUrl: e.imageUrl ?? null, startMs: e.startMs, href: `/eventos/${e.id}` })
 
 /** Mensajes del organizador: envíos a un grupo o a los inscritos de un evento, automáticos, plantillas y ajustes. Todo el control de acceso es del servidor. */
 export class MessagingService {
@@ -162,7 +162,7 @@ export class MessagingService {
     const owner = await this.d.contact(a.ownerUid)
     const sender = a.s.senderName || owner.name || "tu organizador"
     const others = (await this.d.repo.ownerEvents(a.ownerUid, 50)).filter((e) => e.status === "published" && e.startMs > this.d.clock() && e.id !== a.event?.id).sort((x, y) => x.startMs - y.startMs).slice(0, 4)
-    const ctx: RenderCtx = { siteUrl: this.d.siteUrl, event: a.event ? toRenderEvent(a.event) : null, others: others.map((o) => ({ title: o.title, when: when.format(new Date(o.startMs)), href: `/eventos/${o.id}` })), recipientName: a.name, senderName: sender, unsubscribeUrl: u.link, now: this.d.clock() }
+    const ctx: RenderCtx = { siteUrl: this.d.siteUrl, event: a.event ? toRenderEvent(a.event) : null, others: others.map((o) => ({ imageUrl: o.imageUrl ?? null, title: o.title, when: when.format(new Date(o.startMs)), href: `/eventos/${o.id}` })), recipientName: a.name, senderName: sender, unsubscribeUrl: u.link, now: this.d.clock() }
     const r = renderEmail(a.doc, ctx)
     const now = new Date(this.d.clock())
     const subject = a.doc.subject.replace(/\{nombre\}/g, a.name.trim().split(/\s+/)[0] || "").replace(/\{evento\}/g, a.event?.title ?? "").replace(/\{fecha\}/g, ctx.event?.when ?? "")

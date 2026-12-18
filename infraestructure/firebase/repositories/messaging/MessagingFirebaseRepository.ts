@@ -5,8 +5,10 @@ import { contactKey, didAttend, guestKey } from "@/domain/entities/messaging/aud
 import { ZERO, type Counters } from "@/domain/entities/messaging/metrics"
 
 const ms = (v: unknown): number | null => (v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis() : typeof v === "string" && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : null)
-const EVENT_FIELDS = ["title", "status", "startDate", "endDate", "author.id", "location.venue", "categoryInfo.title"] as const
-const toEvent = (d: FirebaseFirestore.QueryDocumentSnapshot): OwnerEvent => ({ id: d.id, ownerUid: String(d.get("author.id") ?? ""), title: String(d.get("title") ?? ""), startMs: ms(d.get("startDate")) ?? 0, endMs: ms(d.get("endDate")), status: String(d.get("status") ?? ""), category: (d.get("categoryInfo.title") as string | undefined) || null, venue: (d.get("location.venue") as string | undefined) || null })
+const EVENT_FIELDS = ["title", "status", "startDate", "endDate", "author.id", "location.venue", "categoryInfo.title", "mainImage.url", "mainImage.status"] as const
+/** Solo una foto lista y https (los clientes de correo no cargan otra cosa). */
+const imageOf = (url: unknown, status: unknown): string | null => (typeof url === "string" && url.startsWith("https://") && status !== "processing" && status !== "error" ? url : null)
+const toEvent = (d: FirebaseFirestore.QueryDocumentSnapshot): OwnerEvent => ({ id: d.id, ownerUid: String(d.get("author.id") ?? ""), title: String(d.get("title") ?? ""), startMs: ms(d.get("startDate")) ?? 0, endMs: ms(d.get("endDate")), status: String(d.get("status") ?? ""), category: (d.get("categoryInfo.title") as string | undefined) || null, venue: (d.get("location.venue") as string | undefined) || null, imageUrl: imageOf(d.get("mainImage.url"), d.get("mainImage.status")) })
 
 /**
  * Mensajes. `emailCampaigns/{id}` (contadores y asunto, sin destinatarios), `emailTemplates/{id}`, `messageSettings/{uid}`; solo Admin SDK.

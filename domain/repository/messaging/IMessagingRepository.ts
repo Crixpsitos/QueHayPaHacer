@@ -10,7 +10,7 @@ export interface SavedTemplate { id: string; ownerUid: string; name: string; doc
 /** `emailDrafts/{ownerUid}`: el borrador del editor, uno por cuenta. */
 export interface Draft { ownerUid: string; doc: EmailDoc; updatedAt: number }
 export interface MessageSettings { enabled: Record<AutoKind, boolean>; docs: Partial<Record<AutoKind, EmailDoc>>; senderName: string; replyTo: string }
-export interface OwnerEvent { id: string; ownerUid: string; title: string; startMs: number; endMs: number | null; status: string; category: string | null; venue: string | null }
+export interface OwnerEvent { id: string; ownerUid: string; title: string; startMs: number; endMs: number | null; status: string; category: string | null; venue: string | null; imageUrl?: string | null }
 /** `uid` = cuenta, o clave `g_…` si la persona fue anotada a mano. `contactKey` solo sirve para reconocerla entre eventos. */
 export interface Registrant { uid: string; status: string; checkedIn: boolean; registeredAt: number; contactKey?: string }
 
