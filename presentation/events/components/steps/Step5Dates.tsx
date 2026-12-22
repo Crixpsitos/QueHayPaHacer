@@ -18,6 +18,7 @@ import { CalendarIcon, Clock } from "lucide-react";
 import { Calendar } from "@/app/components/ui/calendar";
 import { Input } from "@/app/components/ui/input";
 import { useState } from "react";
+import { SoonEventNotice } from "../ui/SoonEventNotice";
 
 interface Step5DatesProps {
   form: UseFormReturn<FormEventDto>;
@@ -300,6 +301,7 @@ export const Step5Dates = ({ form, maxDurationMs }: Step5DatesProps) => {
         </p>
       </div>
 
+      {!maxDurationMs && <SoonEventNotice startDate={startDate} />}
     </div>
   );
 };

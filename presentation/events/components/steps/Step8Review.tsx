@@ -11,6 +11,7 @@ import {
 } from "@/app/components/ui/popover";
 import { Switch } from "@/app/components/ui/switch";
 import { SiteLinkNudge } from "../ui/SiteLinkNudge";
+import { SoonEventNotice } from "../ui/SoonEventNotice";
 import { cn } from "@/app/lib/utils/cn";
 import { FormEventDto } from "@/application/dto/events/EventDto";
 import { differenceInDays, format } from "date-fns";
@@ -37,6 +38,8 @@ interface Step8ReviewProps {
   onGoToStep: (step: number) => void;
   /** En multi-fecha, fecha/lugar/registro/precio viven en cada sesión, no en el evento. */
   isMultiDate?: boolean;
+  /** Evento pagado con contrato sin firmar: el aviso de «empieza pronto» lo menciona primero. */
+  contractPending?: boolean;
   declared: boolean;
   onDeclaredChange: (declared: boolean) => void;
 }
@@ -97,7 +100,7 @@ const ExpandableContent = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export const Step8Review = ({ form, onGoToStep, isMultiDate = false, declared, onDeclaredChange }: Step8ReviewProps) => {
+export const Step8Review = ({ form, onGoToStep, isMultiDate = false, contractPending = false, declared, onDeclaredChange }: Step8ReviewProps) => {
   const formData = form.watch();
   const isPromoted = form.watch("promotion.isPromoted");
   const promotedUntil = form.watch("promotion.promotedUntil");
@@ -128,6 +131,7 @@ export const Step8Review = ({ form, onGoToStep, isMultiDate = false, declared, o
 
   return (
     <div className="space-y-4">
+      {!isMultiDate && <SoonEventNotice startDate={formData.startDate} contractPending={contractPending} onChangeDate={() => onGoToStep(5)} />}
 
       {/* Información básica */}
       <SummarySection title="Información básica" onEdit={() => onGoToStep(1)}>

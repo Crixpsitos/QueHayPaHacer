@@ -609,7 +609,7 @@ export const EventForm = ({
         return <StepCollaborators form={form} />;
       case "promo":
       case "review":
-        return <Step8Review form={form} onGoToStep={handleStepClick} isMultiDate={isMultiDate} declared={declared} onDeclaredChange={setDeclared} />;
+        return <Step8Review form={form} onGoToStep={handleStepClick} isMultiDate={isMultiDate} contractPending={needsContract && contractsOn && !contractOk} declared={declared} onDeclaredChange={setDeclared} />;
       default:
         return null;
     }
