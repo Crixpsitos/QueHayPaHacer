@@ -18,7 +18,7 @@ export function PanelMobileNav() {
   return (
     <>
       <nav aria-label="Mi cuenta" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <ul className="mx-auto grid max-w-xl grid-cols-4">
+        <ul className="mx-auto grid max-w-xl grid-cols-5">
           {PANEL_NAV_BAR.map((item) => {
             const active = isPanelActive(pathname, item.href);
             return (

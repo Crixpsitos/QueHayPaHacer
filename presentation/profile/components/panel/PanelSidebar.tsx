@@ -8,7 +8,7 @@ import { SITE_NAME } from "@/app/lib/site";
 import { useAuth } from "@/app/store/auth/AuthContext";
 import { useLogout } from "@/app/components/layout/home/useLogout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/app/components/ui/avatar";
-import { PANEL_NAV_GROUPS, isPanelActive } from "../../lib/panelNavigation";
+import { PANEL_NAV_GROUPS, PANEL_NAV_HOME, isPanelActive } from "../../lib/panelNavigation";
 
 /** Menú lateral de la cuenta básica (desde `lg`). En celular manda la barra inferior. */
 export function PanelSidebar() {
@@ -27,9 +27,9 @@ export function PanelSidebar() {
       </div>
 
       <nav aria-label="Mi cuenta" className="flex-1 space-y-5 overflow-y-auto px-4 pb-4">
-        {PANEL_NAV_GROUPS.map((group) => (
-          <div key={group.title} className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-600">{group.title}</p>
+        {[{ title: "", items: [PANEL_NAV_HOME] }, ...PANEL_NAV_GROUPS].map((group) => (
+          <div key={group.title || "inicio"} className="space-y-1">
+            {group.title && <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-600">{group.title}</p>}
             {group.items.map((item) => {
               const active = isPanelActive(pathname, item.href);
               return (

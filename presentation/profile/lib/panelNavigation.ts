@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, Flag, Heart, MailPlus, MapPin, Ticket, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, House, Flag, Heart, MailPlus, MapPin, Ticket, UserRound, type LucideIcon } from "lucide-react";
 
 export interface PanelNavItem {
   label: string;
@@ -10,6 +10,8 @@ export interface PanelNavItem {
   bar?: boolean;
 }
 export interface PanelNavGroup { title: string; items: PanelNavItem[] }
+
+export const PANEL_NAV_HOME: PanelNavItem = { label: "Resumen", short: "Resumen", href: "/panel", icon: House, bar: true };
 
 /** Un ítem entra cuando existe su página (nunca enlaces muertos). */
 export const PANEL_NAV_GROUPS: PanelNavGroup[] = [
@@ -38,7 +40,7 @@ export const PANEL_NAV_GROUPS: PanelNavGroup[] = [
   },
 ];
 
-export const PANEL_NAV_BAR = PANEL_NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.bar);
+export const PANEL_NAV_BAR = [PANEL_NAV_HOME, ...PANEL_NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.bar)];
 export const PANEL_NAV_MORE = PANEL_NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.bar);
 
 /** Ítem activo: ruta exacta o subruta (`/sites/abc` activa «Mis sitios»). */
