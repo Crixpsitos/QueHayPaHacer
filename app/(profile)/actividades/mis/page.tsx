@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
-import { Container } from "@/app/components/layout/shared/Container"
 import { getMyActivitiesAction } from "@/app/actions/activities/my-activities.action"
 import { MyActivities } from "@/presentation/activities/components/MyActivities"
 
@@ -16,10 +15,10 @@ async function MineLoader() {
 
 export default function MisActividadesPage() {
   return (
-    <Container className="py-4">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">
       <Suspense fallback={<div className="mx-auto h-72 w-full max-w-3xl animate-pulse rounded-3xl bg-muted" aria-busy="true" />}>
         <MineLoader />
       </Suspense>
-    </Container>
+    </div>
   )
 }

@@ -51,7 +51,7 @@ export function MySpace() {
   const published: Tile[] = [
     { href: "/mis-eventos", label: "Eventos", icon: CalendarDays },
     { href: "/actividades/mis", label: "Actividades", icon: Compass },
-    { href: "/sites", label: "Sitios", icon: MapPin, badge: suggestions },
+    { href: "/mis-sitios", label: "Sitios", icon: MapPin, badge: suggestions },
   ];
   const studio = isPremium
     ? { href: "/studio", label: "Ir a Estudio", hint: "Tu panel de organizador" }
@@ -88,7 +88,7 @@ export function MySpace() {
               <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
             </button>
           </li>
-          <Row href="/contactanos" icon={HelpCircle} label="Ayuda y contacto" />
+          <Row href="/ayuda" icon={HelpCircle} label="Ayuda y contacto" />
           <li>
             <form action={handleLogout}>
               <button type="submit" className={`${rowClass} text-primary`}>

@@ -11,7 +11,7 @@ const KEY_TYPES = { document: "Cédula", phone: "Celular", email: "Correo", alia
 const field = "w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm"
 const detail = (m: MethodRow) => (m.kind === "bank" ? `${m.bank} · ${m.accountType} · ${m.account}` : m.kind === "breb" ? m.key : m.kind === "gateway" ? m.url : m.phone)
 
-export function PaymentsView() {
+export function PaymentsView({ contractsHref = "/studio/contracts" }: { contractsHref?: string } = {}) {
   const [data, setData] = useState<{ methods: MethodRow[]; holderName: string | null } | null>(null)
   const [kind, setKind] = useState<PaymentKind>("nequi")
   const [f, setF] = useState<Record<string, string>>({})
@@ -29,7 +29,8 @@ export function PaymentsView() {
     setF({}); void load()
   }
 
-  if (data && !data.holderName) return <div className="mx-auto max-w-3xl p-6 text-sm text-zinc-600">Primero firma tu contrato en <a className="font-semibold text-[#D42F3C] underline" href="/studio/contracts">Contratos</a>: el nombre del titular se compara con el del contrato.</div>
+  if (data && !data.holderName && contractsHref !== "/studio/contracts") return <p className="mx-auto max-w-3xl p-6 text-sm text-zinc-600">Cuando firmes tu contrato podrás agregar aquí tus métodos de cobro.</p>
+  if (data && !data.holderName) return <div className="mx-auto max-w-3xl p-6 text-sm text-zinc-600">Primero firma tu contrato en <a className="font-semibold text-[#D42F3C] underline" href={contractsHref}>Contratos</a>: el nombre del titular se compara con el del contrato.</div>
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <div>

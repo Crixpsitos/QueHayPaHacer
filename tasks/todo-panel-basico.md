@@ -5,4 +5,4 @@
 - [x] T4 Mis sitios
 - [x] T5 Mis inscripciones
 - [x] T6 Celular
-- [ ] T7 Tableros faltantes (planes, actividades, perfil, contratos y pagos, ayuda)
+- [x] T7 Planes, actividades, perfil, contratos y pagos, ayuda

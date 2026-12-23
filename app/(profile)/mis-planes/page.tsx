@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "@/app/components/ui/navigation/IntentLink"
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Container } from "@/app/components/layout/shared/Container";
 import { getMyPlansAction } from "@/app/actions/activities/my-plans.action";
 import { FollowChannel } from "@/presentation/shared/components/FollowChannel";
 import { MyPlans } from "@/presentation/activities/components/MyPlans";
@@ -26,10 +25,10 @@ async function PlansContent() {
 
 export default function MisPlanesPage() {
   return (
-    <Container className="py-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">
       <Suspense fallback={<div className="mx-auto h-96 w-full max-w-2xl animate-pulse rounded-3xl bg-muted" aria-busy="true" />}>
         <PlansContent />
       </Suspense>
-    </Container>
+    </div>
   );
 }

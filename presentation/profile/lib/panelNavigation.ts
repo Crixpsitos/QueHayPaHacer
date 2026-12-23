@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, House, Flag, Heart, MailPlus, MapPin, Ticket, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, House, Flag, Heart, MailPlus, MapPin, Ticket, UserRound, type LucideIcon, FileSignature, CircleHelp } from "lucide-react";
 
 export interface PanelNavItem {
   label: string;
@@ -35,7 +35,9 @@ export const PANEL_NAV_GROUPS: PanelNavGroup[] = [
     title: "Cuenta",
     items: [
       { label: "Avisos", short: "Avisos", href: "/avisos", icon: Bell },
+      { label: "Contratos y pagos", short: "Contratos", href: "/contratos-y-pagos", icon: FileSignature },
       { label: "Mi perfil", short: "Perfil", href: "/profile", icon: UserRound },
+      { label: "Ayuda", short: "Ayuda", href: "/ayuda", icon: CircleHelp },
     ],
   },
 ];

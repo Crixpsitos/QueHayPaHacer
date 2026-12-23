@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Container } from "@/app/components/layout/shared/Container";
 import { ProfileHeader } from "@/presentation/profile/components";
 import { ProfileTimeline } from "@/presentation/profile/components/ProfileTimeline";
 import { MySpace } from "@/presentation/profile/components/MySpace";
@@ -27,11 +26,12 @@ export const metadata: Metadata = { title: "Mi perfil" };
 
 export default function ProfilePage() {
     return (
-        <Container aria-label="Profile page" className="flex flex-col gap-6 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9 flex flex-col gap-6">
+            <p aria-hidden className="font-heading text-3xl font-bold tracking-tight">Mi perfil</p>
             <PendingInvitationsBanner />
             {/* Celular: una columna. Escritorio: tarjeta del perfil fija a la izquierda, pestañas a la derecha. */}
             <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
-                <div className="lg:sticky lg:top-20">
+                <div className="lg:sticky lg:top-6">
                     <ProfileHeader statsPromise={fetchStats} />
                 </div>
                 <ProfileTabs
@@ -40,6 +40,6 @@ export default function ProfilePage() {
                     badges={<ProfileBadges load={fetchUserBadges} />}
                 />
             </div>
-        </Container>
+        </div>
     );
 }
