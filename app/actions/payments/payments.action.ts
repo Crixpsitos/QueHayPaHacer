@@ -67,6 +67,23 @@ export async function myPaymentAction(id: string): Promise<Res<{ payment: BuyerP
   return r ? { success: true, payment: buyerView(r, r.effective) } : { success: false, error: "No encontramos ese pago." }
 }
 
+/** Pago pendiente de quien compra, con lo mínimo del evento para mostrarlo en Mis inscripciones. */
+export interface PendingPayment { payment: BuyerPayment; sessionId?: string; title: string; ref: string; startDate?: string; venue?: string; image?: string }
+
+export async function myOpenPaymentsAction(): Promise<Res<{ items: PendingPayment[] }>> {
+  const u = await me(); if (!u) return NO_SESSION
+  try {
+    const c = createServerContainer()
+    const open = await c.paymentRequestsService.openForBuyer(u.uid)
+    const items = (await Promise.all(open.map(async (r): Promise<PendingPayment | null> => {
+      const ev = await c.eventsService.getEventById(r.eventId)
+      if (!ev) return null
+      return { payment: buyerView(r, r.effective), ...(r.sessionId ? { sessionId: r.sessionId } : {}), title: ev.title, ref: ev.slug || ev.id, startDate: ev.startDate ? new Date(ev.startDate).toISOString() : undefined, venue: ev.location?.venue || undefined, image: ev.mainImage?.url }
+    }))).filter((x): x is PendingPayment => x !== null)
+    return { success: true, items }
+  } catch (e) { return fail(e, "No se pudieron cargar tus pagos.") }
+}
+
 /** «Algo no cuadra»: solo quien tiene un pago con ese organizador. 2 personas distintas dejan el método en revisión. */
 export async function reportPaymentMethodAction(paymentId: string, methodId: string): Promise<Res> {
   const u = await me(); if (!u) return NO_SESSION

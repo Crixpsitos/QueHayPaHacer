@@ -13,6 +13,7 @@ export interface PaymentsRepo {
   listByEvent(eventId: string): Promise<PaymentRequest[]>
   findByTokenHash(hash: string): Promise<PaymentRequest | null>
   findOpen(buyerUid: string, eventId: string, sessionId?: string): Promise<PaymentRequest | null>
+  listByBuyer(buyerUid: string): Promise<PaymentRequest[]>
 }
 export interface EventLite { id: string; title: string; ownerUid: string; endDate: number; price: { isFree?: boolean; amount?: number; tiers?: { name: string; amount: number }[] }; eventType?: string; registrationType?: string }
 export interface SeatKey { eventId: string; sessionId?: string; userId: string }
@@ -70,6 +71,15 @@ export class PaymentRequestsService {
     }
     await this.repo.create(request)
     return { ok: true, request, methods }
+  }
+
+  /** Pagos que la persona aún debe resolver (falta comprobante vigente o en revisión). El vencimiento se resuelve aquí, sin tareas programadas. */
+  async openForBuyer(buyerUid: string): Promise<(PaymentRequest & { effective: PaymentRequest["status"] })[]> {
+    const now = this.now()
+    return (await this.repo.listByBuyer(buyerUid))
+      .map((r) => ({ ...r, effective: effectiveStatus(r, now) }))
+      .filter((r) => r.effective === "awaiting_proof" || r.effective === "in_review")
+      .sort((a, b) => a.expiresAt - b.expiresAt)
   }
 
   async forBuyer(buyerUid: string, id: string): Promise<(PaymentRequest & { effective: PaymentRequest["status"] }) | null> {

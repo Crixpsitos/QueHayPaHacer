@@ -11,6 +11,7 @@ function setup(over: Partial<PaymentDeps> = {}) {
     create: async (r) => { db.set(r.id, r) }, get: async (id) => db.get(id) ?? null, update: async (id, p) => { db.set(id, { ...db.get(id)!, ...p }) },
     claim: async (id, from, p) => { const c = db.get(id); if (!c || c.status !== from) return false; db.set(id, { ...c, ...p }); return true },
     findByTokenHash: async (h) => [...db.values()].find((r) => r.approveTokenHash === h) ?? null,
+    listByBuyer: async (b) => [...db.values()].filter((r) => r.buyerUid === b),
     listByEvent: async (e) => [...db.values()].filter((r) => r.eventId === e), findOpen: async (b, e) => [...db.values()].find((r) => r.buyerUid === b && r.eventId === e && (r.status === "awaiting_proof" || r.status === "in_review")) ?? null,
   }
   const deps: PaymentDeps = {
@@ -97,4 +98,16 @@ test("reembolso: solo el organizador, solo pagos aprobados; libera cupo y anula 
   assert.equal(ok.ok && ok.request.status, "refunded")
   assert.ok(log.includes("refund") && log.includes("void"))
   assert.equal((await svc.refund("org", id, "otra vez")).ok, false)
+})
+
+test("openForBuyer: solo pagos vigentes por resolver; los vencidos y aprobados no salen", async () => {
+  const { svc, db } = setup()
+  const a = await svc.start("buyer", { name: "L", email: "x@x.co" }, { eventId: "e1" })
+  assert.equal((await svc.openForBuyer("buyer")).length, 1)
+  assert.equal((await svc.openForBuyer("otro")).length, 0)
+  const id = a.ok ? a.request.id : ""
+  db.set(id, { ...db.get(id)!, expiresAt: NOW - 1 }) // plazo vencido
+  assert.equal((await svc.openForBuyer("buyer")).length, 0)
+  db.set(id, { ...db.get(id)!, status: "approved" })
+  assert.equal((await svc.openForBuyer("buyer")).length, 0)
 })

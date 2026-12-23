@@ -3,6 +3,6 @@
 - [x] T2 Resumen /panel
 - [x] T3 Mis eventos
 - [x] T4 Mis sitios
-- [ ] T5 Mis inscripciones
+- [x] T5 Mis inscripciones
 - [ ] T6 Celular
 - [ ] T7 Tableros faltantes (planes, actividades, perfil, contratos y pagos, ayuda)
