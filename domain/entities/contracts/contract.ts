@@ -22,3 +22,13 @@ export const allConsents = (c: Partial<Consents>): c is Consents => c.read === t
 
 /** El organizador puede cobrar si tiene algún contrato vigente. */
 export const hasActiveContract = (list: Pick<ContractDoc, "status" | "validUntil">[], now: number) => list.some((c) => isActive(c, now))
+
+/** Para la pantalla: por firmar, vigentes y anteriores (incluye los vencidos por fecha). Más reciente arriba. */
+export function groupContracts<T extends Pick<ContractDoc, "status" | "validUntil" | "createdAt">>(list: T[], now: number) {
+  const sorted = [...list].sort((a, b) => b.createdAt - a.createdAt)
+  return {
+    pending: sorted.filter((c) => c.status === "awaiting_signature"),
+    current: sorted.filter((c) => isActive(c, now)),
+    past: sorted.filter((c) => c.status !== "awaiting_signature" && !isActive(c, now)),
+  }
+}

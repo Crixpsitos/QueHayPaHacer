@@ -18,9 +18,9 @@ export function CommissionNote() {
 }
 
 /** Flujo completo de firma: datos → texto → código al correo → 3 consentimientos → firmado. Mismo componente en Studio y en el editor. */
-export function ContractSigner({ onSigned }: { onSigned?: () => void }) {
+export function ContractSigner({ onSigned, initial }: { onSigned?: () => void; initial?: ContractView }) {
   const [pending, start] = useTransition()
-  const [contract, setContract] = useState<ContractView | null>(null)
+  const [contract, setContract] = useState<ContractView | null>(initial ?? null)
   const [f, setF] = useState({ fullName: "", document: "", city: "" })
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState("")
@@ -80,7 +80,7 @@ export function ContractSigner({ onSigned }: { onSigned?: () => void }) {
           {!sent ? (
             <div className="flex flex-wrap items-center gap-3">
               <button className={btn} disabled={pending} onClick={send}>Enviar código a {contract.party.email}</button>
-              <button className="text-sm font-semibold text-zinc-600 underline" onClick={() => setContract(null)}>Corregir mis datos</button>
+              {!initial && <button className="text-sm font-semibold text-zinc-600 underline" onClick={() => setContract(null)}>Corregir mis datos</button>}
             </div>
           ) : (
             <div className="space-y-3">
