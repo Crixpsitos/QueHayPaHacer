@@ -27,7 +27,7 @@ export const PANEL_NAV_GROUPS: PanelNavGroup[] = [
     title: "Organizo",
     items: [
       { label: "Mis eventos", short: "Eventos", href: "/mis-eventos", icon: CalendarDays, bar: true },
-      { label: "Mis sitios", short: "Sitios", href: "/sites", icon: MapPin, bar: true },
+      { label: "Mis sitios", short: "Sitios", href: "/mis-sitios", icon: MapPin, bar: true },
       { label: "Mis actividades", short: "Actividades", href: "/actividades/mis", icon: Flag },
     ],
   },
