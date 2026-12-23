@@ -47,3 +47,19 @@ test("totals y conversion no inventan números", () => {
   assert.equal(conversion(0, 5), null);
   assert.equal(conversion(undefined, 5), null);
 });
+
+import { capacityFill, chargesInPlatform } from "./myEvents";
+
+test("capacityFill: porcentaje con tope y null si no aplica", () => {
+  assert.equal(capacityFill({ capacity: 40, registrationType: "internal", analytics: { registrations: 34 } }), 85);
+  assert.equal(capacityFill({ capacity: 10, registrationType: "internal", analytics: { registrations: 30 } }), 100);
+  assert.equal(capacityFill({ capacity: undefined, registrationType: "internal" }), null);
+  assert.equal(capacityFill({ capacity: 40, registrationType: "external" }), null);
+});
+
+test("chargesInPlatform: solo inscripción interna de pago y una fecha", () => {
+  assert.equal(chargesInPlatform({ registrationType: "internal", isFree: false, eventType: "standard" }), true);
+  assert.equal(chargesInPlatform({ registrationType: "internal", isFree: true }), false);
+  assert.equal(chargesInPlatform({ registrationType: "internal", isFree: false, eventType: "multi-date" }), false);
+  assert.equal(chargesInPlatform({ registrationType: "external", isFree: false }), false);
+});

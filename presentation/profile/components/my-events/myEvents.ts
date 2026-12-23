@@ -56,3 +56,14 @@ export function conversion(views?: number, registrations?: number): string | nul
   if (!views || !registrations || views <= 0) return null;
   return `${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 }).format((registrations / views) * 100)} %`;
 }
+
+/** % de cupo ocupado (0–100), o `null` si el evento no tiene cupo o no inscribe dentro de la plataforma. */
+export function capacityFill(event: Pick<UserEvent, "capacity" | "registrationType" | "analytics">): number | null {
+  if (!event.capacity || event.capacity <= 0 || event.registrationType === "none" || event.registrationType === "external") return null;
+  return Math.min(100, Math.round(((event.analytics?.registrations ?? 0) / event.capacity) * 100));
+}
+
+/** Cobra dentro de la plataforma (inscripción interna, no gratis, una sola fecha): necesita contrato firmado. */
+export function chargesInPlatform(event: Pick<UserEvent, "registrationType" | "isFree" | "eventType">): boolean {
+  return event.registrationType === "internal" && event.isFree === false && event.eventType !== "multi-date";
+}

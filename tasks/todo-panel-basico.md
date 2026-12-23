@@ -1,7 +1,7 @@
 # Todo: panel básico
 - [x] T1 Marco (PanelShell + layout (profile))
 - [x] T2 Resumen /panel
-- [ ] T3 Mis eventos
+- [x] T3 Mis eventos
 - [ ] T4 Mis sitios
 - [ ] T5 Mis inscripciones
 - [ ] T6 Celular

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "@/app/components/ui/navigation/IntentLink"
 import { CalendarPlus } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
@@ -9,8 +9,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/components/ui/ta
 import { useAuth } from "@/app/store/auth/AuthContext";
 import { fetchMyProfileData } from "@/app/lib/api/profile-fetcher";
 import { useCachedFetch } from "@/app/lib/clientCache/useCachedFetch";
-import { EventPosterCard } from "./my-events/EventPosterCard";
-import { matchesTab, sortEvents, TABS, totals, type EventTab } from "./my-events/myEvents";
+import { Star } from "lucide-react";
+import { myContractsAction } from "@/app/actions/contracts/contracts.action";
+import { EventRow } from "./my-events/EventRow";
+import { chargesInPlatform, matchesTab, sortEvents, TABS, totals, type EventTab } from "./my-events/myEvents";
 
 const EMPTY: Record<EventTab, { title: string; body: string }> = {
   all: { title: "Todavía no tienes eventos", body: "Crea el primero y empieza a llenar tu cartelera." },
@@ -34,6 +36,14 @@ export function MyEventsManager() {
   const hasError = !!error && !data;
 
   const summary = useMemo(() => (events ? totals(events) : null), [events]);
+
+  // Solo se consulta el contrato si hay un evento de pago que lo necesite.
+  const unpaid = useMemo(() => events?.find((e) => chargesInPlatform(e) && e.status !== "rejected"), [events]);
+  const [contractMissing, setContractMissing] = useState(false);
+  useEffect(() => {
+    if (!unpaid) return;
+    myContractsAction().then((r) => setContractMissing(r.success && r.enabled && !r.canCharge));
+  }, [unpaid]);
 
   return (
     <div className="space-y-8">
@@ -83,27 +93,33 @@ export function MyEventsManager() {
                   {visible.length === 0 ? (
                     <EmptyState tab={t.value} />
                   ) : (
-                    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                      {visible.map((event, i) => (
-                        <EventPosterCard key={event.id} event={event} isPremium={isPremium} priority={i < 3} />
+                    <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-5">
+                      {visible.map((event) => (
+                        <EventRow key={event.id} event={event} isPremium={isPremium} />
                       ))}
-                    </div>
+                    </ul>
                   )}
                 </TabsContent>
               );
             })}
           </Tabs>
 
-          {!isPremium && (
-            <p className="text-sm text-muted-foreground">
-              Estadísticas de cada evento, control de asistencia y eventos de varias fechas están en Premium.{" "}
-              <Link
-                href="/premium"
-                className="font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Conocer Premium
-              </Link>
+          {contractMissing && unpaid && (
+            <p role="status" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <b>{unpaid.title} cobra dentro de la plataforma.</b> Para cobrar necesitas firmar un contrato.{" "}
+              <Link href={`/eventos/${unpaid.id}/edit`} className="font-medium underline underline-offset-4">Firmar contrato</Link>
             </p>
+          )}
+
+          {!isPremium && (
+            <aside className="flex flex-wrap items-center gap-4 rounded-2xl border border-brand-gold/40 bg-brand-gold/10 p-5">
+              <Star aria-hidden className="size-5 text-amber-600" />
+              <div className="min-w-0 flex-1">
+                <p className="font-heading font-semibold">Con Premium ves de dónde llegan tus inscritos</p>
+                <p className="text-sm text-muted-foreground">Código de asistencia en la puerta, correos a tus inscritos y estadísticas de cada evento.</p>
+              </div>
+              <Button asChild size="sm"><Link href="/premium">Conocer Premium</Link></Button>
+            </aside>
           )}
         </>
       )}
