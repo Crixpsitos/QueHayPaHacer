@@ -60,6 +60,12 @@ export class ContractsService {
     return rest as ContractDoc
   }
 
+  /** Texto para leer antes de dar datos: no crea nada ni consume número. */
+  async preview(): Promise<string> {
+    const { tpl, q } = await this.templateAndQhpa()
+    return renderContractText(tpl, "(se asigna al generarlo)", { fullName: "[tu nombre completo]", document: "[tu cédula o NIT]", email: "[tu correo]", city: "[tu ciudad]" }, q)
+  }
+
   /** Contrato por defecto: reutiliza uno vigente o pendiente; si no, crea uno nuevo con los datos de la parte. */
   async ensureDefault(uid: string, partyIn: PartyData): Promise<ContractDoc> {
     const party: PartyData = { fullName: clean(partyIn.fullName, 80), document: clean(partyIn.document, 20), email: clean(partyIn.email, 120).toLowerCase(), city: clean(partyIn.city, 60) }

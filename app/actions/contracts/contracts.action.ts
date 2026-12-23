@@ -20,6 +20,13 @@ async function sessionUser(): Promise<{ uid: string; email: string } | null> {
 export type ContractView = Pick<ContractDoc, "id" | "number" | "status" | "text" | "textHash" | "verifyCode" | "createdAt" | "signedAt" | "validUntil"> & { party: { fullName: string; city: string; email: string } }
 const view = (c: ContractDoc): ContractView => ({ id: c.id, number: c.number, status: c.status, text: c.text, textHash: c.textHash, verifyCode: c.verifyCode, createdAt: c.createdAt, signedAt: c.signedAt, validUntil: c.validUntil, party: { fullName: c.party.fullName, city: c.party.city, email: c.party.email } })
 
+/** El contrato en blanco, para leerlo antes de dar datos. */
+export async function previewContractAction(): Promise<Res<{ text: string }>> {
+  if (!(await sessionUser())) return NO_SESSION
+  try { return { success: true, text: await createServerContainer().contractsService.preview() } }
+  catch (e) { return fail(e, "No se pudo cargar el contrato.") }
+}
+
 /** Prepara (o reutiliza) el contrato por defecto con los datos de quien cobra. */
 export async function prepareContractAction(input: { fullName: string; document: string; city: string }): Promise<Res<{ contract: ContractView }>> {
   const u = await sessionUser()

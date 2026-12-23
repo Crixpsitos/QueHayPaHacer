@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { prepareContractAction, sendContractCodeAction, signContractAction, type ContractView } from "@/app/actions/contracts/contracts.action"
+import { prepareContractAction, previewContractAction, sendContractCodeAction, signContractAction, type ContractView } from "@/app/actions/contracts/contracts.action"
 import { DEFAULT_COMMISSION } from "@/domain/entities/contracts/commission"
 
 const field = "mt-1 w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#D42F3C]"
@@ -27,6 +27,12 @@ export function ContractSigner({ onSigned }: { onSigned?: () => void }) {
   const [c, setC] = useState({ read: false, electronic: false, data: false })
   const [err, setErr] = useState("")
   const [done, setDone] = useState<ContractView | null>(null)
+  const [preview, setPreview] = useState("")
+  const showPreview = () => start(async () => {
+    setErr("")
+    const r = await previewContractAction()
+    if (r.success) setPreview(r.text); else setErr(r.error)
+  })
 
   const prepare = () => start(async () => {
     setErr("")
@@ -57,9 +63,14 @@ export function ContractSigner({ onSigned }: { onSigned?: () => void }) {
     <div className="space-y-4">
       {!contract ? (
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="text-sm font-semibold">Nombre completo<input className={field} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoComplete="name" /></label>
-          <label className="text-sm font-semibold">Cédula o NIT<input className={field} value={f.document} onChange={(e) => setF({ ...f, document: e.target.value })} inputMode="numeric" /></label>
-          <label className="text-sm font-semibold">Ciudad<input className={field} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+          <p className="text-sm text-zinc-600 sm:col-span-3">Son 3 pasos: escribes tus datos, lees tu contrato ya lleno y lo firmas con un código que llega a tu correo. Nada queda firmado sin ese código.</p>
+          <div className="sm:col-span-3">
+            {preview ? <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-2xl border border-zinc-200 bg-white p-4 font-sans text-[13px] leading-relaxed text-zinc-800">{preview}</pre>
+              : <button type="button" className="text-sm font-semibold text-[#D42F3C] underline" disabled={pending} onClick={showPreview}>Leer el contrato antes de dar mis datos</button>}
+          </div>
+          <label className="text-sm font-semibold">Nombre completo<input className={field} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoComplete="name" /><span className="mt-1 block text-xs font-normal text-zinc-500">Quien cobra, como aparece en el documento.</span></label>
+          <label className="text-sm font-semibold">Cédula o NIT<input className={field} value={f.document} onChange={(e) => setF({ ...f, document: e.target.value })} inputMode="numeric" /><span className="mt-1 block text-xs font-normal text-zinc-500">Identifica a la persona o empresa que firma.</span></label>
+          <label className="text-sm font-semibold">Ciudad<input className={field} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /><span className="mt-1 block text-xs font-normal text-zinc-500">Donde vives o está tu empresa.</span></label>
           <div className="sm:col-span-3"><button className={btn} disabled={pending} onClick={prepare}>Ver mi contrato</button></div>
         </div>
       ) : (
