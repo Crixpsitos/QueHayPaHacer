@@ -9,7 +9,7 @@ const fmt = (ms?: number) => (ms ? new Date(ms).toLocaleDateString("es-CO", { da
 const card = "rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm"
 const PAST: Record<string, string> = { active: "Vencido", ended: "Terminado", replaced: "Reemplazado", rejected: "Rechazado" }
 
-export function ContractsView() {
+export function ContractsView({ embedded = false }: { embedded?: boolean } = {}) {
   const [data, setData] = useState<{ contracts: ContractView[]; enabled: boolean; now: number } | null>(null)
   const [error, setError] = useState("")
   const [signing, setSigning] = useState<string | null>(null)
@@ -23,9 +23,9 @@ export function ContractsView() {
   const reload = () => setTick((t) => t + 1)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
+    <div className={embedded ? "max-w-[900px] space-y-5" : "mx-auto max-w-3xl space-y-6 p-4 sm:p-6"}>
       <div>
-        <h1 className="text-xl font-extrabold">Contratos</h1>
+        {!embedded && <h1 className="text-xl font-extrabold">Contratos</h1>}
         <p className="mt-1 text-sm text-zinc-600">Para cobrar entradas por QHPA firmas un contrato una sola vez; cubre todos tus eventos con cobro.</p>
       </div>
       <div className={card}><CommissionNote /></div>

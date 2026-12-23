@@ -11,7 +11,7 @@ const KEY_TYPES = { document: "Cédula", phone: "Celular", email: "Correo", alia
 const field = "w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm"
 const detail = (m: MethodRow) => (m.kind === "bank" ? `${m.bank} · ${m.accountType} · ${m.account}` : m.kind === "breb" ? m.key : m.kind === "gateway" ? m.url : m.phone)
 
-export function PaymentsView({ contractsHref = "/studio/contracts" }: { contractsHref?: string } = {}) {
+export function PaymentsView({ contractsHref = "/studio/contracts", embedded = false }: { contractsHref?: string; embedded?: boolean } = {}) {
   const [data, setData] = useState<{ methods: MethodRow[]; holderName: string | null } | null>(null)
   const [kind, setKind] = useState<PaymentKind>("nequi")
   const [f, setF] = useState<Record<string, string>>({})
@@ -29,15 +29,17 @@ export function PaymentsView({ contractsHref = "/studio/contracts" }: { contract
     setF({}); void load()
   }
 
-  if (data && !data.holderName && contractsHref !== "/studio/contracts") return <p className="mx-auto max-w-3xl p-6 text-sm text-zinc-600">Cuando firmes tu contrato podrás agregar aquí tus métodos de cobro.</p>
-  if (data && !data.holderName) return <div className="mx-auto max-w-3xl p-6 text-sm text-zinc-600">Primero firma tu contrato en <a className="font-semibold text-[#D42F3C] underline" href={contractsHref}>Contratos</a>: el nombre del titular se compara con el del contrato.</div>
   return (
-    <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
+    <div className={embedded ? "max-w-[900px] space-y-5" : "mx-auto max-w-3xl space-y-5 p-4 sm:p-6"}>
       <div>
-        <h1 className="text-xl font-extrabold">Pagos</h1>
+        {!embedded && <h1 className="text-xl font-extrabold">Pagos</h1>}
         <p className="mt-1 text-sm text-zinc-600">Así te pagan las entradas: el dinero va directo a ti. Sin costo y sin claves: solo datos públicos de cobro.</p>
       </div>
-      <StatementCard />
+      {data && !data.holderName && (
+        <p role="status" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Para agregar métodos de cobro primero <a className="font-semibold underline" href={contractsHref}>firma tu contrato</a>: el titular del método debe ser el mismo del contrato.
+        </p>
+      )}
       <div className="rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
         <h2 className="mb-2 font-bold">Mis métodos</h2>
         {data?.methods.length === 0 && <p className="text-sm text-zinc-500">Aún no tienes métodos de pago.</p>}
@@ -53,7 +55,7 @@ export function PaymentsView({ contractsHref = "/studio/contracts" }: { contract
           ))}
         </div>
       </div>
-      <div className="space-y-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+      {data?.holderName && <div className="space-y-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
         <h2 className="font-bold">Agregar un método</h2>
         <select className={field} value={kind} onChange={(e) => { setKind(e.target.value as PaymentKind); setErr(null) }}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <input className={field} placeholder={`Titular (debe coincidir con «${data?.holderName ?? "tu contrato"}»)`} value={f.holderName ?? ""} onChange={set("holderName")} />
@@ -64,7 +66,19 @@ export function PaymentsView({ contractsHref = "/studio/contracts" }: { contract
         {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
         <button disabled={busy} onClick={save} className="rounded-xl bg-[#D42F3C] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Guardar método</button>
         <p className="text-xs text-zinc-500">Comprobamos el formato y que el titular coincida con tu contrato. El comprador también verá el nombre del titular y podrá reportar si algo no cuadra.</p>
+      </div>}
+      <div className="rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+        <h2 className="font-bold">Así lo ve quien se inscribe</h2>
+        <p className="mb-3 text-sm text-zinc-500">Solo los métodos activos, con el nombre del titular.</p>
+        {data?.methods.some((m) => m.active) ? (
+          <div className="max-w-sm space-y-2">
+            {data.methods.filter((m) => m.active).map((m) => (
+              <div key={m.id} className="rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm"><b>{KINDS[m.kind]}</b><div className="text-zinc-600">{detail(m)}</div><div className="text-xs text-zinc-500">Titular: {m.holderName}</div></div>
+            ))}
+          </div>
+        ) : data && <p className="text-sm text-zinc-500">Aún no hay métodos activos: nadie puede pagarte dentro de la plataforma.</p>}
       </div>
+      <StatementCard />
     </div>
   )
 }

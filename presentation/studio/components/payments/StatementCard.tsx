@@ -28,13 +28,15 @@ export function StatementCard() {
       </div>
       {s.credit > 0 && <p className="text-sm text-zinc-600">Tienes {cop(s.credit)} a favor para próximas comisiones.</p>}
       {s.events.length === 0 ? <p className="text-sm text-zinc-500">Aún no tienes ventas. Cuando vendas boletas verás aquí cuánto te queda y cuánto debes a QHPA.</p> : (
-        <div className="divide-y divide-zinc-100 text-sm">
-          {s.events.map((e) => (
-            <div key={e.eventId} className="flex flex-wrap justify-between gap-2 py-2">
-              <div><b>{e.eventTitle}</b> · {e.tickets} boletas · vendido {cop(e.gross)}</div>
-              <div>comisión {cop(e.commission)} · pagar antes del {day(e.dueAt)}</div>
-            </div>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead><tr className="text-left text-xs uppercase text-zinc-500"><th className="py-2 font-semibold">Evento</th><th className="font-semibold">Entradas</th><th className="font-semibold">Vendido</th><th className="font-semibold">Comisión</th><th className="font-semibold">Pagar antes del</th></tr></thead>
+            <tbody className="divide-y divide-zinc-100 tabular-nums">
+              {s.events.map((e) => (
+                <tr key={e.eventId}><td className="py-2.5 font-semibold">{e.eventTitle}</td><td>{e.tickets}</td><td>{cop(e.gross)}</td><td className="font-bold text-[#D42F3C]">{cop(e.commission)}</td><td>{day(e.dueAt)}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
       {s.settlements.length > 0 && (

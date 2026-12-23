@@ -3,19 +3,15 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUid } from "@/app/actions/_session";
 import { Skeleton } from "@/app/components/ui/skeleton";
-import { ContractsView } from "@/presentation/studio/components/contracts/ContractsView";
-import { PaymentsView } from "@/presentation/studio/components/payments/PaymentsView";
+import { BillingTabs } from "@/presentation/profile/components/billing/BillingTabs";
 
 export const metadata: Metadata = { title: "Contratos y pagos" };
 
-// Mismas vistas del Estudio: cobrar dentro de la plataforma no depende del plan.
+// Cobrar dentro de la plataforma no depende del plan.
 async function Content() {
   if (!(await getSessionUid())) redirect("/login?redirect_to=%2Fcontratos-y-pagos");
   return (
-    <>
-      <ContractsView />
-      {process.env.CONTRACTS_ENABLED === "1" && <PaymentsView contractsHref="/contratos-y-pagos" />}
-    </>
+    <BillingTabs paymentsOn={process.env.CONTRACTS_ENABLED === "1"} />
   );
 }
 
