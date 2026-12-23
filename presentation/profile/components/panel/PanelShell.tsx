@@ -13,7 +13,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         <Link href="/" className="font-heading text-lg font-extrabold tracking-tight text-primary">{SITE_NAME}</Link>
       </header>
       <PanelSidebar />
-      <main id="main-content" className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</main>
+      <main id="main-content" className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
       <PanelMobileNav />
     </div>
   );
