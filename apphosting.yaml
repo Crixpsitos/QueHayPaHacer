@@ -77,29 +77,29 @@ env:
   #   availability:
   #     - RUNTIME
 
-# ── Correo (Resend) y push: ver docs/36-correo-y-push-pasos.md. Descomentar SOLO cuando los secretos existan (si no, falla el despliegue).
-# - variable: RESEND_API_KEY
-#   secret: resendApiKey
-# - variable: EMAIL_UNSUBSCRIBE_SECRET
-#   secret: emailUnsubscribeSecret
-# - variable: RESEND_WEBHOOK_SECRET
-#   secret: resendWebhookSecret
-# - variable: EMAIL_FROM
-#   value: "Qué Hay Pa Hacer <avisos@yquehaypahacer.com>"
-# - variable: EMAIL_DAILY_CAP
-#   value: "100"
-- variable: STUDIO_QUERY # piloto studio-query-pilot: Eventos y Calendario por React Query + IndexedDB (en producción NO se define = apagado)
-  value: "1"
-  availability:
-    - RUNTIME
-- variable: CONTRACTS_ENABLED # contratos y firma electrónica (texto legal con [X] pendientes: en producción NO se define = apagado)
-  value: "1"
-  availability:
-    - RUNTIME
-- variable: EXTERNAL_FREE_ONLY # inscripción por enlace externo solo para eventos gratis (cobrar = con QHPA). Solo develop; en producción NO se define hasta decidirlo
-  value: "1"
-  availability:
-    - RUNTIME
-# - variable: NEXT_PUBLIC_FIREBASE_VAPID_KEY
-#   value: "PEGA_AQUI_LA_CLAVE_PUBLICA_VAPID"
-#   availability: [BUILD, RUNTIME]
+  # ── Correo (Resend) y push: ver docs/36-correo-y-push-pasos.md. Descomentar SOLO cuando los secretos existan (si no, falla el despliegue).
+  # - variable: RESEND_API_KEY
+  #   secret: resendApiKey
+  # - variable: EMAIL_UNSUBSCRIBE_SECRET
+  #   secret: emailUnsubscribeSecret
+  # - variable: RESEND_WEBHOOK_SECRET
+  #   secret: resendWebhookSecret
+  # - variable: EMAIL_FROM
+  #   value: "Qué Hay Pa Hacer <avisos@yquehaypahacer.com>"
+  # - variable: EMAIL_DAILY_CAP
+  #   value: "100"
+  - variable: STUDIO_QUERY # piloto studio-query-pilot: Eventos y Calendario por React Query + IndexedDB (en producción NO se define = apagado)
+    value: "1"
+    availability:
+      - RUNTIME
+  - variable: CONTRACTS_ENABLED # contratos y firma electrónica (texto legal con [X] pendientes: en producción NO se define = apagado)
+    value: "1"
+    availability:
+      - RUNTIME
+  - variable: EXTERNAL_FREE_ONLY # inscripción por enlace externo solo para eventos gratis (cobrar = con QHPA). Solo develop; en producción NO se define hasta decidirlo
+    value: "1"
+    availability:
+      - RUNTIME
+  # - variable: NEXT_PUBLIC_FIREBASE_VAPID_KEY
+  #   value: "PEGA_AQUI_LA_CLAVE_PUBLICA_VAPID"
+  #   availability: [BUILD, RUNTIME]
